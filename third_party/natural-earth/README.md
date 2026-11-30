@@ -1,6 +1,6 @@
 # Natural Earth (world map)
 
-`kernel/worldmap_data.h` (the world map of Settings > Date/Time > Time Zone) is a 256x102 one-bit rasterization of the **Natural Earth 1:110m
+`generated/include/worldmap_data.h` (the world map of Settings > Date/Time > Time Zone) is a 256x102 one-bit rasterization of the **Natural Earth 1:110m
 land polygons**, made by `tools/gen_worldmap.py`. Source: https://github.com/nvkelso/natural-earth-vector (`geojson/ne_110m_land.geojson`).
 
 Natural Earth is in the **public domain** ("All versions of Natural Earth raster + vector map data found on this website are in the public

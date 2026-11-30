@@ -8,9 +8,9 @@
     offset 4   u32  unpacked length (the size of kernel.bin)
     offset 8        the LZ4 block (plain LZ4 block format; the last sequence is literals only)
 
-boot/stage2.asm reads this to 0x10000 (low memory, only a staging area now), switches to protected mode and unpacks it to 0x900000, where
-kernel/link.ld links the kernel. Why: below 1 MB there is room for ~560 KB of kernel including .bss; up there it only has to fit in the
-512 KB the disk reserves for it *packed* (see kernel/memmap.h MW_KERNEL_BASE/END). Uses the LZ4 compressor of tools/gen_hangul_font.py."""
+src/arch/i386/boot/stage2.asm reads this to 0x10000 (low memory, only a staging area now), switches to protected mode and unpacks it to 0x900000, where
+linker/i386/link.ld links the kernel. Why: below 1 MB there is room for ~560 KB of kernel including .bss; up there it only has to fit in the
+512 KB the disk reserves for it *packed* (see src/arch/i386/mm/memmap.h MW_KERNEL_BASE/END). Uses the LZ4 compressor of tools/gen_hangul_font.py."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_hangul_font as ghf

@@ -6,13 +6,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../../kernel/io.h"
-#include "../../kernel/sha512.h"
-#include "../../kernel/hmac_sha384.h"
-#include "../../kernel/aes.h"
-#include "../../kernel/gcm.h"
-#include "../../kernel/x509.h"
-#include "../../kernel/trusted_roots.h"
+#include "../../src/arch/i386/cpu/io.h"
+#include "../../src/security/crypto/sha512.h"
+#include "../../src/security/crypto/hmac_sha384.h"
+#include "../../src/security/crypto/aes.h"
+#include "../../src/security/crypto/gcm.h"
+#include "../../src/security/crypto/x509.h"
+#include "../../generated/include/trusted_roots.h"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

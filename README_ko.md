@@ -11,7 +11,7 @@
 libc도 부트로더 프레임워크도 남의 커널 코드도 쓰지 않는 창 시스템을 갖췄습니다.
 
 **현재 버전: 1.1-alpha-14** ([변경 내역](docs/en/project/CHANGELOG.md), 영어). QEMU에서 개발·시험했고,
-VMware / VirtualBox는 [가상 머신 안내](docs/en/user/VIRTUAL-MACHINES.md)(영어)를 보세요.
+VMware / VirtualBox는 [가상 머신 안내](docs/ko/user/VIRTUAL-MACHINES.md)를 보세요.
 
 **다른 언어:** [English](README.md) · 한국어 문서 목차: [docs/ko/README.md](docs/ko/README.md)
 
@@ -78,12 +78,12 @@ IPv4만, CPU 하나에 스케줄러 없음(한 번에 프로그램 하나, 커�
 ```bash
 ./build.sh && tools/install_all.sh                 # 두 번째 단계가 아이콘과 데모 프로그램을 이미지에 넣습니다
 ./build.sh && tools/install_all.sh --no-demos      # GREETER와 SDK 예제 없이(빈 /progs)
-THEME=dark ./build.sh && tools/install_all.sh      # 다른 모양(kernel/ui/themes/<이름>.h)
+THEME=dark ./build.sh && tools/install_all.sh      # 다른 모양(src/ui/themes/<이름>.h)
 ```
 
 `install_all.sh`는 배포용 이미지 둘을 만듭니다. **`build/os-image.iso`**(기본값: 라이브 디스크로 쓰는 전체 시스템, 최대 5 MB; 부팅해서 오른쪽 아래 INSTALL을 더블클릭하면
 디스크에 설치됩니다)와 **`build/os-image-floppy.img`**(1.44 MB 플로피 이미지에 담은 최소 시스템; VMware / VirtualBox의 "플로피 이미지 파일"용). `build/os-image.img`
-자체는 정확히 **1440 KB**(1,474,560바이트 = 2880섹터, 플로피 한 장)입니다. `build.sh`는 부트 예산과 저장소 배치를 `boot/boot.asm`·`kernel/fs.h`와 같은 상수에서 뽑아 쓰며,
+자체는 정확히 **1440 KB**(1,474,560바이트 = 2880섹터, 플로피 한 장)입니다. `build.sh`는 부트 예산과 저장소 배치를 `src/arch/i386/boot/boot.asm`·`src/fs/mwfs/fs.h`와 같은 상수에서 뽑아 쓰며,
 커널 `.bss`가 부트 스택과 만나거나, 커널이 로더 읽기 예산을 넘거나, 커널·아이콘 카탈로그·루트 파일 시스템이 겹치거나, 이미지가 정확한 자리에서 끝나지 않으면 조용히 넘어가지 않고
 큰 소리로 실패합니다. `build/` 디렉터리는 git에 올라가지 않고, 현재 버전의 미리 빌드한 내려받기는 없습니다.
 
@@ -97,7 +97,7 @@ PC 스피커 경고음(메모장의 저장 안 한 변경 경고)을 **듣고** 
 (다른 플랫폼에서는 `pa` 대신 `dsound`, `coreaudio`, `sdl`; `qemu-system-i386 -audio-help`로 목록이 나옵니다).
 네트워크 카드와 직렬 로그: `-netdev user,id=n0 -device rtl8139,netdev=n0 -serial file:serial.log`(`-nic user,model=e1000`도 됩니다).
 같은 이미지가 IDE, AHCI(`-device ich9-ahci`), 플로피(`build/os-image-floppy.img`, `-drive if=floppy -boot a`), SCSI(`-device mptsas1068`), NVMe(`-device nvme`)에서 부팅합니다.
-VMware / VirtualBox는 [VIRTUAL-MACHINES.md](docs/en/user/VIRTUAL-MACHINES.md)(영어)를 보세요.
+VMware / VirtualBox는 [VIRTUAL-MACHINES.md](docs/ko/user/VIRTUAL-MACHINES.md)를 보세요.
 
 ## 조작
 
@@ -127,7 +127,7 @@ third_party/     글꼴·아이콘 원본과 각각의 라이선스
 ## 이름: MWP
 
 여기 있는 모든 앱은 `.mwp`("**M**ini**W**in **P**rogram") 파일입니다. 메모장·설정·MiniWeb·MiniShell·MiniFiles는 로더보다 먼저 만들어져 커널 안에 있으면서 이름만 같이 씁니다.
-GREETER, 테트리스처럼 `programs/`와 `sdk/examples/`에 있는 프로그램이 진짜 적재형입니다(`kernel/mwp.h`, [MWP-PROGRAMS.md](docs/en/dev/MWP-PROGRAMS.md)).
+GREETER, 테트리스처럼 `programs/`와 `sdk/examples/`에 있는 프로그램이 진짜 적재형입니다(`src/kernel/syscall/mwp.h`, [MWP-PROGRAMS.md](docs/en/dev/MWP-PROGRAMS.md)).
 
 ## 라이선스
 

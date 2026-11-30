@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_engine_test.c -- deterministic tests for the HTML5 engine (kernel/dom.h, css.h, layout.h, render.h).
+/* host_engine_test.c -- deterministic tests for the HTML5 engine (src/web/dom.h, css.h, layout.h, render.h).
  * Pure logic, so the real kernel headers compile on the build host with the fixed-address arenas swapped for arrays.
  *   tools/test/run_host_engine.sh                                                                                   */
 #include "rd_host.h"
 #define RD_PUTPIXEL(x, y, c) ((void)(c))
 #define RD_FILLRECT(x, y, w, h, c) ((void)(c))
 #define RD_COLOR(rgb) (rgb)
-#include "../../kernel/render.h"
+#include "../../src/web/render.h"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)

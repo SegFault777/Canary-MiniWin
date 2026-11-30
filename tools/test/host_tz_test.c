@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* kernel/tz.h (1.1-alpha-14): the zone list, minute offsets and the daylight-saving rules, run on the real kernel code (only port I/O is stubbed).
+/* src/kernel/time/tz.h (1.1-alpha-14): the zone list, minute offsets and the daylight-saving rules, run on the real kernel code (only port I/O is stubbed).
  * The switch instants checked below are the real 2026 ones: US 8 March 02:00 local .. 1 November 02:00 local, EU 29 March .. 25 October 01:00 UTC,
  * Australia 4 October 02:00 .. 5 April 03:00 local, New Zealand 27 September 02:00 .. 5 April 03:00 local. */
 #include <stdio.h>
@@ -8,8 +8,8 @@ typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef int32_t 
 #define IO_H
 static void outb(u16 p, u8 v) { (void)p; (void)v; }
 static u8 inb(u16 p) { (void)p; return 0; }
-#include "../../kernel/rtc.h"
-#include "../../kernel/tz.h"
+#include "../../src/drivers/timer/rtc.h"
+#include "../../src/kernel/time/tz.h"
 
 static int fails, checks;
 #define CHECK(cond, ...) do { checks++; if (!(cond)) { fails++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

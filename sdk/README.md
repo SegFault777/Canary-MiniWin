@@ -116,6 +116,6 @@ A file written under `/home/docs` or `/progs` shows up on the desktop straight a
 
 ## Keeping the two sides in step
 
-`mwp_abi.h` is included by `kernel/mwp.h` and by `miniwin.h`, so the kernel and every program are compiled against the same
+`mwp_abi.h` is included by `src/kernel/syscall/mwp.h` and by `miniwin.h`, so the kernel and every program are compiled against the same
 layout. Fields are only ever **appended**; an existing field never moves or changes meaning. That is what lets a program built
 today keep running on a later kernel; the ring-3 call numbers (`MW_SYS_*`) follow the same rule.

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* browse.c -- a tiny folder browser built only from the SDK: dir_list, file_size, icons, mem_alloc, keyboard.
  * Up/Down (w/s) move, Enter (or d) opens a folder, Backspace (or a) goes up, ESC quits. */
-#include "miniwin.h"
+#include "../include/miniwin.h"
 
 #define MAXE 64
 typedef struct { char name[32]; int is_dir; u32 size; } entry_t;

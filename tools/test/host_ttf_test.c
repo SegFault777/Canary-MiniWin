@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Host test for kernel/ttf.h (the TrueType rasterizer of the Fonts folder).
+/* Host test for src/gfx/font/ttf.h (the TrueType rasterizer of the Fonts folder).
  *   host_ttf_test galmuri-dir ref-dir [other.ttf ...]
  *   - the Galmuri faces: the TTFs (galmuri-dir/Galmuri7.ttf ...) rasterized at ppem = cell + 1 must reproduce the font pack's faces
  *     (ref-dir/ttf_ref_<NAME>.raw, written by ttf_ref.py) -- Galmuri's outlines lie on the pixel grid, so a correct rasterizer is exact;
@@ -7,7 +7,7 @@
  *   - hostile input: bit flips, truncation, a random table directory and random glyph data never crash or read outside the file (ASan/UBSan);
  *   - the fallback face fills the glyphs a font lacks. */
 #include "rd_host.h"
-#include "../../kernel/ttf.h"
+#include "../../src/gfx/font/ttf.h"
 
 static int fails = 0, checks = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

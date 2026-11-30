@@ -36,7 +36,7 @@ a stock image of exactly 1440 KB; the docs in `docs/en/` and `docs/ko/`. See [CH
 
 The kernel is loaded by real-mode BIOS calls into conventional memory (`0x10000`-`0x9FC00`), so image + `.bss` must fit in
 about 576 KB, and the image has a 512 KB budget. Since alpha-2 the 245,784-byte Korean font ships LZ4-compressed (62,755
-bytes, `kernel/lz.h`) and is inflated to `0x7D0000` at boot: the image is about 337 KB and `.bss` has about 186 KB of
+bytes, `src/lib/lz/lz.h`) and is inflated to `0x7D0000` at boot: the image is about 337 KB and `.bss` has about 186 KB of
 headroom, so the budget is no longer the constraint it was. Still available if it ever is: more tables inflated the
 same way (`tools/gen_hangul_font.py` has the compressor), moving `.bss` tables to high memory, loading the kernel above 1 MB.
 
@@ -139,7 +139,7 @@ bars and dialogs, the memory manager, the SDK and MWP API version 2. What it did
 user/supervisor bits on exactly the pages a program owns, `int 0x80` gates in front of the syscall table with pointer validation, one address
 space per program -- which also lifts "one program window at a time"); the **built-in apps as dynamically loaded programs** (needs the SDK to
 grow first: sockets, Hangul input, settings, a text-and-HTML view -- MiniFiles-style apps are the easiest to start with); and the web engine
-work, **HTML5 and CSS3 implemented completely, JavaScript in part**. `kernel/paging.h` and `kernel/apps/progwin.h` are the base for ring 3.
+work, **HTML5 and CSS3 implemented completely, JavaScript in part**. `src/arch/i386/mm/paging.h` and `src/apps/progwin.h` are the base for ring 3.
 
 Other ideas, no order: more virtual-machine / hardware compatibility (NICs: e1000e, vmxnet3, PCnet, virtio-net; storage: virtio-scsi,
 VMware Paravirtual SCSI, NVMe namespaces beyond the first); USB hubs and USB storage; GPT/UEFI boot; Korean labels in MiniFiles' list.

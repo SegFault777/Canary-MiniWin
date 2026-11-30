@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# The .mwp metadata trailer (kernel/mwp_trailer.h, files made by tools/mwp_pack.py) and the SDK's small C library (sdk/include/mw_libc.h)
+# The .mwp metadata trailer (src/kernel/syscall/mwp_trailer.h, files made by tools/mwp_pack.py) and the SDK's small C library (sdk/include/mw_libc.h)
 # on the host, with the address and undefined-behaviour sanitizers on.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

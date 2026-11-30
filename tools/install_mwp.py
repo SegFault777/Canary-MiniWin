@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Puts a compiled .mwp flat binary (see tools/build_mwp.sh) into /progs of the root filesystem of an os-image.img -- the
-disk-image equivalent of what kernel/fs.h's prog_save_slot() does from inside a running kernel, run offline so a demo
+disk-image equivalent of what src/fs/mwfs/fs.h's prog_save_slot() does from inside a running kernel, run offline so a demo
 program is already sitting on the disk the first time the image boots.
 
-Since 1.1-alpha-9 programs are ordinary files of the MWFS root volume (tools/mwfs.py is the offline twin of kernel/mwfs.h);
+Since 1.1-alpha-9 programs are ordinary files of the MWFS root volume (tools/mwfs.py is the offline twin of src/fs/mwfs/mwfs.h);
 the program's entry offset lives in the file's inode ("aux"), exactly where prog_save_slot() puts it.
 
 Usage: tools/install_mwp.py build/os-image.img 0 GREETER.MWP build/greeter.mwp [entry_offset]
@@ -31,10 +31,10 @@ def main():
         sys.exit(f"usage: {sys.argv[0]} <image> <slot (ignored)> <NAME.MWP> <binary.mwp> [entry_offset]")
     image_path, _slot, name, bin_path = sys.argv[1:5]
     entry_offset = int(sys.argv[5]) if len(sys.argv) == 6 else 0
-    lba = read_define("kernel/fs.h", "MW_ROOTFS_LBA")
-    sectors = read_define("kernel/fs.h", "MW_ROOTFS_STOCK_SECTORS")
-    max_bytes = read_define("kernel/fs.h", "PROG_MAX_BYTES")
-    name_maxlen = read_define("kernel/fs.h", "PROG_NAME_MAXLEN")
+    lba = read_define("src/fs/mwfs/fs.h", "MW_ROOTFS_LBA")
+    sectors = read_define("src/fs/mwfs/fs.h", "MW_ROOTFS_STOCK_SECTORS")
+    max_bytes = read_define("src/fs/mwfs/fs.h", "PROG_MAX_BYTES")
+    name_maxlen = read_define("src/fs/mwfs/fs.h", "PROG_NAME_MAXLEN")
     data = open(bin_path, "rb").read()
     if len(data) > max_bytes:
         sys.exit(f"{bin_path} is {len(data)} bytes, exceeds PROG_MAX_BYTES ({max_bytes})")

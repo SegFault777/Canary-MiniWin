@@ -2,7 +2,7 @@
 /* hello.c -- the smallest useful MiniWin program: the clock, free memory, icons and a heap block. It runs in a window when started with
  * `run HELLO.MWP` (then it draws only the inside) and draws its own frame when started full-screen with `run -f HELLO.MWP`.
  *   sdk/build.sh sdk/examples/hello.c        sdk/install.sh sdk/examples/hello.c HELLO.MWP */
-#include "miniwin.h"
+#include "../include/miniwin.h"
 
 void mwp_entry(void) {
     if (!mw_has(2)) {                                   /* an older kernel: only the version-1 drawing calls exist */

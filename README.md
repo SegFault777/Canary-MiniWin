@@ -89,13 +89,13 @@ You need `nasm`, a `gcc` that can build 32-bit code (on a 64-bit Debian/Ubuntu: 
 ```bash
 ./build.sh && tools/install_all.sh                 # the second step puts the icons and the demo programs on the image
 ./build.sh && tools/install_all.sh --no-demos      # without GREETER and the SDK examples (an empty /progs)
-THEME=dark ./build.sh && tools/install_all.sh      # another look (kernel/ui/themes/<name>.h)
+THEME=dark ./build.sh && tools/install_all.sh      # another look (src/ui/themes/<name>.h)
 ```
 
 `install_all.sh` makes the two images to hand out: **`build/os-image.iso`** (the default: the whole system as a live disk, at most 5 MB; boot it and
 double-click INSTALL at the bottom right to put it on a disk) and **`build/os-image-floppy.img`** (the minimal system on a 1.44 MB floppy image, for the
 "floppy image file" of VMware / VirtualBox). `build/os-image.img` itself is exactly **1440 KB** (1,474,560 bytes = 2880 sectors, one 1.44 MB floppy).
-`build.sh` takes the boot budget and the storage layout from the same constants as `boot/boot.asm` and `kernel/fs.h` and fails loudly -- it does not
+`build.sh` takes the boot budget and the storage layout from the same constants as `src/arch/i386/boot/boot.asm` and `src/fs/mwfs/fs.h` and fails loudly -- it does not
 carry on -- when the kernel's `.bss` would meet the boot stack, the kernel outgrows the loader's read budget, the kernel, the icon catalogue and the root
 file system overlap, or the image does not end exactly where it should. The `build/` directory is not in git, and there are no prebuilt downloads of the
 current version.
@@ -141,7 +141,7 @@ The tests are described in [TESTING.md](docs/en/dev/TESTING.md); `tools/test/che
 
 Every app here is a `.mwp` file -- "**M**ini**W**in **P**rogram". Notepad, Setting, MiniWeb, MiniShell and MiniFiles were written before the loader existed,
 so they live inside the kernel and only carry the name; GREETER, Tetris and the other programs of `programs/` and `sdk/examples/` are the real loadable
-kind (`kernel/mwp.h`, [MWP-PROGRAMS.md](docs/en/dev/MWP-PROGRAMS.md)).
+kind (`src/kernel/syscall/mwp.h`, [MWP-PROGRAMS.md](docs/en/dev/MWP-PROGRAMS.md)).
 
 ## License
 

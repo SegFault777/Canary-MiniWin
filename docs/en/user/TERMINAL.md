@@ -23,7 +23,7 @@ are the familiar Unix ones; the Windows ones work too (shown in brackets), and M
 
 | command | what it does |
 |---|---|
-| `ls [dir]` (`dir`, `look`) | list a directory (`/` shows `docs/ progs/ mnt/ sys/`; `ls /mnt` shows the mounted disks) |
+| `ls [dir]` (`dir`, `look`) | list a directory (`/` shows `boot/ dev/ etc/ bin/ lib/ sys/ proc/ mnt/ tmp/ var/ home/ progs/`; `ls /mnt` shows the mounted disks) |
 | `cd <dir>` (`go`) | change directory; `cd` alone goes to `/`; `cd ..` goes up |
 | `pwd` (`where`) | show the current directory |
 | `mkdir <dir>` (`md`, `dig`) | make a directory (the parent must exist) |

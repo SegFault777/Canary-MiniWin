@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# End-to-end TLS test on the build host: kernel/tls.h <-> `openssl s_server` over loopback, no QEMU. Covers TLS 1.3 (RSA-PSS, ECDSA P-256 and
+# End-to-end TLS test on the build host: src/net/tls/tls.h <-> `openssl s_server` over loopback, no QEMU. Covers TLS 1.3 (RSA-PSS, ECDSA P-256 and
 # P-384 certificates, AES-128 and AES-256 suites), HelloRetryRequest (servers that only take P-256 / P-384), KeyUpdate in both modes, TLS 1.2
 # (regression), a client-certificate request, a wrong-CA negative, and crafted-input unit checks (downgrade sentinel, HRR validation, alerts,
 # record_overflow, duplicate ServerHello).
 # Needs: gcc, openssl, python3 + `cryptography`.   usage: tools/test/run_host_tls13.sh
 set -uo pipefail
 cd "$(dirname "$0")"
+export CPATH="$PWD/../../src:$PWD/../../generated/include:$PWD/../../include:$PWD/../.."   # the kernel headers include each other by their path under src/
 D=/tmp/tls13_test; rm -rf $D; mkdir -p $D /tmp/pki
 fails=0
 python3 gen_crypto_vectors.py /tmp/crypto_vectors.txt >/dev/null 2>&1 || true

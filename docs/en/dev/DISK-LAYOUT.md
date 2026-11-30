@@ -1,6 +1,6 @@
 # Disk layout and MWFS, the MiniWin file system
 
-*`kernel/fs.h` is the authority for where things sit on the disk, `kernel/mwfs.h` for the file system's format; the map in
+*`src/fs/mwfs/fs.h` is the authority for where things sit on the disk, `src/fs/mwfs/mwfs.h` for the file system's format; the map in
 `fs.h`'s header comment is the one to update when the layout changes, and `build.sh` checks it.*
 
 One MiniWin installation is laid out like this. Every LBA below is **relative to the installation's base**: 0 for an image
@@ -9,8 +9,8 @@ base, see [BOOT-PROCESS.md](BOOT-PROCESS.md)). The stock image is exactly **2880
 
 | LBA | what |
 |---|---|
-| 0 | boot sector (`boot/boot.asm`), install fields at offsets 432 (base) and 436 (install id) |
-| 1-4 | stage 2 (`boot/stage2.asm`): kernel loading, VBE mode search, A20, GDT, protected-mode jump |
+| 0 | boot sector (`src/arch/i386/boot/boot.asm`), install fields at offsets 432 (base) and 436 (install id) |
+| 1-4 | stage 2 (`src/arch/i386/boot/stage2.asm`): kernel loading, VBE mode search, A20, GDT, protected-mode jump |
 | 5-1028 | the kernel (budget 512 KB = 1024 sectors) |
 | 1029-1732 | the icon catalog: 64 slots x 11 sectors (1 header + 32x32 + 16x16 bitmaps; written offline by `tools/install_icons.py`, never by the running OS) |
 | 1733-2372 | the **font pack** (`MW_FONT_LBA`, 640 sectors): the glyph tables of the faces the OS can draw with, see [FONTS.md](FONTS.md) |
@@ -62,14 +62,14 @@ and by `tools/install_mwp.py` to put programs in it; the host test opens an imag
 
 ## The namespace, and the "slots" that are left
 
-`kernel/vfs.h` gives the volumes one namespace: `/` is the root volume, `/mnt/<id>` any mounted volume (`ide200`, `sata101`, ...),
+`src/fs/vfs/vfs.h` gives the volumes one namespace: `/` is the root volume, `/mnt/<id>` any mounted volume (`ide200`, `sata101`, ...),
 paths are absolute or relative to the shell's current directory, may use `.` and `..`, and nest as deep as the 96-character path
 buffer allows. `/mnt` is a real, empty directory on the root volume; what `ls /mnt` shows is the mount table, which exists only in
-RAM (mounting is a choice, not a setting). The root volume has the standard tree of `vfs_root_dirs[]` in `kernel/vfs.h` (`tools/mwfs.py` formats the stock image with the same list):
+RAM (mounting is a choice, not a setting). The root volume has the standard tree of `vfs_root_dirs[]` in `src/fs/vfs/vfs.h` (`tools/mwfs.py` formats the stock image with the same list):
 `/boot /dev /etc /bin /lib /sys /proc /mnt /tmp /var /home /progs`, and inside `/home`: `docs`, `dwns`, `start`. Mounting an older volume
 moves its `/docs` and `/start` into `/home` and its `/sys/ROOT.PWD` into `/etc` (a rename, at every mount, nothing once done).
 
-**Who may change what.** `vfs_priv` (kernel/vfs.h) is 0 for everyone but a root session of MiniShell, which sets it while a command runs
+**Who may change what.** `vfs_priv` (src/fs/vfs/vfs.h) is 0 for everyone but a root session of MiniShell, which sets it while a command runs
 (`term_run_input`). While it is 0, `vfs_mkdir`, `vfs_write`, `vfs_rm`, `vfs_cp` and `vfs_mv` refuse (`MWFS_E_RO`) any path that is `/` itself,
 a top-level entry, or inside `/boot /dev /etc /bin /lib /sys /proc /var` (`vfs_is_sys_path`, case-insensitive, after `.`/`..` are resolved).
 Reading is never restricted. MiniFiles, Notepad's Save As and programs (including Ring 3 ones) go through the same calls, so they are
@@ -86,7 +86,7 @@ points at "document 3" keeps working while the bytes live in ordinary files. A d
 
 | file | what | written by |
 |---|---|---|
-| `SYSTEM.CFG` | `oobe=1`, `user=`, `lang=`, `ime_en= ime_ko= ime_cur=`, `desk=`, `tz=`, `dst=`: text, one `key=value` per line, every key optional (`kernel/syscfg.h`) | the first-run setup; Settings (`syscfg_touch()`) |
+| `SYSTEM.CFG` | `oobe=1`, `user=`, `lang=`, `ime_en= ime_ko= ime_cur=`, `desk=`, `tz=`, `dst=`: text, one `key=value` per line, every key optional (`src/kernel/core/syscfg.h`) | the first-run setup; Settings (`syscfg_touch()`) |
 | `USER.PWD` | the user's logon password: 16 bytes of salt and a stretched SHA-256, both in hex (96 bytes); no file = no password | the first-run setup |
 | `ROOT.PWD` | the same format, for MiniShell's `root` | MiniShell |
 | `FONT.CFG` | the TrueType font kept as the system font (path, size) | Settings > Font |

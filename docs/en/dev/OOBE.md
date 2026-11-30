@@ -1,4 +1,4 @@
-# The first-run setup and the logon prompt (`kernel/apps/oobe.h`, `kernel/syscfg.h`)
+# The first-run setup and the logon prompt (`src/apps/oobe.h`, `src/kernel/core/syscfg.h`)
 
 *What the user sees is in [INSTALLING.md](../user/INSTALLING.md); this is how it works.*
 

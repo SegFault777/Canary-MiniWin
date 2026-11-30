@@ -5,7 +5,7 @@
  * story. Proves the whole chain works end to end: this file is compiled
  * completely separately from the kernel (see tools/build_mwp.sh), never
  * linked against kernel.c in any way, then loaded off disk at runtime
- * by kernel/mwp.h's mwp_run() and jumped into -- and it still manages
+ * by src/kernel/syscall/mwp.h's mwp_run() and jumped into -- and it still manages
  * to draw on screen and read the keyboard, using nothing but the fixed
  * syscall table both sides agreed on in advance (see mwp_api.h).
  *
@@ -29,7 +29,7 @@ void mwp_entry(void) {
 
     sys.draw_string(40, 40, "GREETER.MWP", MWP_COL_WHITE);
     sys.draw_string_ko(40, 60, "\xec\x95\x88\xeb\x85\x95, MiniWin!", MWP_COL_WHITE);
-    /* "안녕, MiniWin!" in UTF-8 -- see kernel/font_ko.h's
+    /* "안녕, MiniWin!" in UTF-8 -- see src/gfx/font/font_ko.h's
      * ko_draw_mixed_string() for why a mixed Latin+Hangul string is
      * passed as one plain byte string rather than through any special
      * wide-char type: this kernel has no wchar_t, no libc, and
@@ -45,7 +45,7 @@ void mwp_entry(void) {
     sys.present();
 
     /* Block until a key comes in. key_poll() never blocks on its own
-     * (see kernel/mwp.h's syscall table comment -- it's the same
+     * (see src/kernel/syscall/mwp.h's syscall table comment -- it's the same
      * never-blocks contract the kernel's own main loop relies on), so
      * "wait for a key" here just means "keep asking until it's not 0,"
      * exactly the same busy-poll pattern kernel.c's own main loop uses

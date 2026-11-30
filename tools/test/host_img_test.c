@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* kernel/img.h (the PNG / JPEG / GIF decoders of MiniWeb's <img>) on the real kernel code, against reference decodes made by Pillow.
+/* src/gfx/img.h (the PNG / JPEG / GIF decoders of MiniWeb's <img>) on the real kernel code, against reference decodes made by Pillow.
  * run_host_img.sh builds the corpus (tools/test/gen_img_corpus.py), then this reads manifest.txt: "file width height lossy".
  * Lossless formats (PNG, GIF) must match the reference exactly (a picture with transparency is flattened onto white first); JPEG may differ by the
  * IDCT's rounding -- a mean error under 3 levels per channel and no pixel off by more than 24 -- and a JPEG the decoder does not support (progressive)
@@ -11,7 +11,7 @@
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32;
 #define IMG_ALLOC(n) malloc(n)
 #define IMG_FREE(p)  free(p)
-#include "../../kernel/img.h"
+#include "../../src/gfx/img.h"
 
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

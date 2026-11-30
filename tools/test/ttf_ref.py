@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Writes the reference faces for host_ttf_test.c: every face of the checked-in font pack (third_party/galmuri-font/fontpack-full.bin),
-inflated, as  /tmp/ttf_ref_<NAME>.raw  =  u8 cell, u8 desc, then the raw u16 rows (the layout kernel/fontpack.h describes).
+inflated, as  /tmp/ttf_ref_<NAME>.raw  =  u8 cell, u8 desc, then the raw u16 rows (the layout src/gfx/font/fontpack.h describes).
 usage: ttf_ref.py [outdir]"""
 import os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_css_bg_test.c -- CSS background colours, checked on real pixels: the page is laid out and painted by kernel/render.h into a small
+/* host_css_bg_test.c -- CSS background colours, checked on real pixels: the page is laid out and painted by src/web/render.h into a small
  * framebuffer and the colour of a chosen pixel is compared. tools/test/run_host_css_bg.sh */
 #include "rd_host.h"
 #define FB_W 220
@@ -8,7 +8,7 @@ static unsigned int fb[FB_W * FB_H];
 #define RD_PUTPIXEL(x, y, c) do { int _x = (x), _y = (y); if (_x >= 0 && _x < FB_W && _y >= 0 && _y < FB_H) fb[_y * FB_W + _x] = (c); } while (0)
 #define RD_FILLRECT(x, y, w, h, c) do { int _x0 = (x), _y0 = (y), _x1 = _x0 + (w), _y1 = _y0 + (h); for (int _y = _y0 < 0 ? 0 : _y0; _y < _y1 && _y < FB_H; _y++) for (int _x = _x0 < 0 ? 0 : _x0; _x < _x1 && _x < FB_W; _x++) fb[_y * FB_W + _x] = (c); } while (0)
 #define RD_COLOR(rgb) (rgb)
-#include "../../kernel/render.h"
+#include "../../src/web/render.h"
 
 static int checks, fails;
 /* Paints `html` into a FB_W x FB_H viewport and returns the pixel at (x, y). */

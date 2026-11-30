@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_mm_test.c -- kernel/mm.h on an ordinary array: the page allocator (contiguous runs, exhaustion, refused bad frees),
+/* host_mm_test.c -- src/mm/heap/mm.h on an ordinary array: the page allocator (contiguous runs, exhaustion, refused bad frees),
  * the heap (alignment, split/merge, chunk growth and release, krealloc, double free, wild pointers, a smashed header found by
  * mm_check) and a randomized run where every live block carries a pattern that must still be intact when it is freed.
  *   tools/test/run_host_mm.sh */
@@ -12,7 +12,7 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef int            i32;
-#include "../../kernel/mm.h"
+#include "../../src/mm/heap/mm.h"
 
 static int checks, failed;
 #define CHECK(c) do { checks++; if (!(c)) { failed++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)

@@ -4,6 +4,7 @@
 #   tools/test/run_host_engine.sh [fuzz-iterations]
 set -euo pipefail
 cd "$(dirname "$0")"
+export CPATH="$PWD/../../src:$PWD/../../generated/include:$PWD/../../include:$PWD/../.."   # the kernel headers include each other by their path under src/
 FLAGS="-O1 -g -Wall -Wextra -Wno-unused-function -Wno-misleading-indentation -Wno-unused-parameter -Wno-unused-variable -Wno-unused-but-set-variable -fsanitize=address,undefined -fno-sanitize-recover=undefined"
 gcc $FLAGS -o /tmp/host_engine_test host_engine_test.c
 /tmp/host_engine_test

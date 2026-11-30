@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Generates kernel/cursor_data.h: the mouse cursor shapes, from the MiniWin icon pack's Images/Cursor/*.png
+"""Generates generated/include/cursor_data.h: the mouse cursor shapes, from the MiniWin icon pack's Images/Cursor/*.png
 (third_party/icon-bundle/, CC BY-SA 4.0, by SegFault777).
 
 Each PNG is a tiny two-colour image with transparency: black outline, white fill. The header holds them as rows of characters
-('.' transparent, 'A' outline, 'B' fill) -- the same pixel-art-as-strings form kernel/ui/cursor.h has always drawn, now with
+('.' transparent, 'A' outline, 'B' fill) -- the same pixel-art-as-strings form src/ui/cursor.h has always drawn, now with
 the second colour that makes a pointer visible on any background. The result is art data derived from CC BY-SA 4.0 material, so
 the generated header carries that license (not the project's GPL line) and says so.
 
-    tools/gen_cursors.py            rewrite kernel/cursor_data.h
+    tools/gen_cursors.py            rewrite generated/include/cursor_data.h
     tools/gen_cursors.py --check    exit 1 if the checked-in header is out of date (used by tools/test/run_host_font.sh)
 """
 import os
@@ -17,7 +17,7 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SRC = os.path.join(ROOT, "third_party", "icon-bundle", "Images", "Cursor")
-OUT = os.path.join(ROOT, "kernel", "cursor_data.h")
+OUT = os.path.join(ROOT, "generated", "include", "cursor_data.h")
 # (C name, PNG file). The "classic" set; a different style would be another set of files with the same shape names.
 # (C name, PNG file, hot spot). The hot spot is the pixel that "is" the pointer: the arrows' tip is their top-left pixel, the hand's the tip of
 # its index finger, the pen's its top-left pixel (1.1-alpha-14: it used to be the nib at the lower right, which clicked 10..13 px away from where
@@ -98,7 +98,7 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         cur = open(OUT).read() if os.path.exists(OUT) else ""
         if cur != text:
-            sys.exit("kernel/cursor_data.h is out of date -- run tools/gen_cursors.py")
+            sys.exit("generated/include/cursor_data.h is out of date -- run tools/gen_cursors.py")
         print("cursor_data.h up to date")
     else:
         open(OUT, "w").write(text)

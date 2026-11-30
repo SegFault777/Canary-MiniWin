@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# End-to-end QUIC / HTTP/3 test on the build host: kernel/quic.h + h3.h + tls.h (QUIC mode) <-> tools/test/quic_server.py over loopback UDP, no QEMU.
+# End-to-end QUIC / HTTP/3 test on the build host: src/net/quic/quic.h + h3.h + tls.h (QUIC mode) <-> tools/test/quic_server.py over loopback UDP, no QEMU.
 # Covers: a plain GET (RSA and ECDSA certificates), a 150 KB body, redirects, POST, Huffman-coded headers, Alt-Svc, loss in both directions,
 # HelloRetryRequest, a server key update, and the refusals: untrusted certificate, wrong ALPN, wrong transport parameters, Retry, Version
 # Negotiation, no answer at all. Plus unit checks (RFC 9001 Appendix A key vectors, varints, QPACK/Huffman, reassembly, ACK ranges).
 # Needs: gcc, openssl, python3 + `cryptography`.   usage: tools/test/run_host_quic.sh
 set -uo pipefail
 cd "$(dirname "$0")"
+export CPATH="$PWD/../../src:$PWD/../../generated/include:$PWD/../../include:$PWD/../.."   # the kernel headers include each other by their path under src/
 D=/tmp/quic_test; rm -rf $D; mkdir -p $D /tmp/pki
 fails=0
 build() { gcc -O1 -g -Wall -Wno-unused-function -Wno-unused-variable -DMW_TLS_TEST_ROOTS="\"$1\"" -o $D/t host_quic_test.c 2>$D/cc.log || { cat $D/cc.log; exit 1; }; }

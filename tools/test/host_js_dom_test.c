@@ -6,7 +6,7 @@
 #define RD_PUTPIXEL(x, y, c) do { } while (0)
 #define RD_FILLRECT(x, y, w, h, c) do { } while (0)
 #define RD_COLOR(rgb) ((unsigned int)(rgb))
-#include "../../kernel/render.h"
+#include "../../src/web/render.h"
 #define NETCLOCK_H
 static u32 fake_secs = 100;
 static u32 net_wall_seconds(void) { return fake_secs; }
@@ -15,7 +15,7 @@ static u32 net_wall_seconds(void) { return fake_secs; }
 static char logbuf[4096];
 static void host_log(const char *s) { size_t l = strlen(logbuf), k = strlen(s); if (l + k < sizeof(logbuf) - 1) strcpy(logbuf + l, s); }
 #define JS_LOG(s) host_log(s)
-#include "../../kernel/js_dom.h"
+#include "../../src/web/js_dom.h"
 
 static int checks, failures;
 static void load(const char *html) { logbuf[0] = 0; rd_load_html((const u8 *)html, (u32)strlen(html)); rd_relayout(620, 400, 1); js_dom_load("example.com", "/t"); rd_relayout(620, 400, 1); }

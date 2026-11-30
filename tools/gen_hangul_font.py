@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Generates kernel/font_ko_data.h: an 11x11 bitmap glyph table for all
+"""Generates generated/include/font_ko_data.h: an 11x11 bitmap glyph table for all
 11172 modern Hangul syllables (U+AC00-U+D7A3) plus the 51 standalone
 compatibility jamo (U+3131-U+3163), extracted from Galmuri11
 (third_party/galmuri-font/, SIL Open Font License 1.1).
@@ -30,7 +30,7 @@ into source for convenience (no Python/BDF toolchain needed to build the
 kernel).
 
 Since 1.1-alpha-2 the 11172-syllable table is stored COMPRESSED (standard LZ4
-block format, see kernel/lz.h) and inflated into high memory at boot
+block format, see src/lib/lz/lz.h) and inflated into high memory at boot
 (memmap.h: MW_KFONT_ADDR): the raw table was 245,784 bytes, nearly half of the
 kernel image, and the image has a hard 512 KB budget. The inflated bytes are
 exactly what the old `static const u16 font8x8_ko[11172][11]` held, so no
@@ -46,7 +46,7 @@ from bdf_common import parse_bdf, place_glyph, CELL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BDF_PATH = os.path.join(HERE, "..", "third_party", "galmuri-font", "Galmuri11-subset.bdf")
-OUT_PATH = os.path.join(HERE, "..", "kernel", "font_ko_data.h")
+OUT_PATH = os.path.join(HERE, "..", "generated", "include", "font_ko_data.h")
 
 BASE = 0xAC00
 COUNT = 11172  # 0xD7A3 - 0xAC00 + 1
@@ -76,7 +76,7 @@ def collect(glyphs, base_cp, count, clip_counter):
 
 def lz4_compress(data, chain=512):
     """A greedy LZ4 *block* compressor (hash chains, minimum match 4). Not the fastest, not the tightest -- it only
-    runs when the font changes -- but its output is plain LZ4 block format, which kernel/lz.h decodes."""
+    runs when the font changes -- but its output is plain LZ4 block format, which src/lib/lz/lz.h decodes."""
     n = len(data)
     heads = {}
     prev = [-1] * n
@@ -136,7 +136,7 @@ def lz4_compress(data, chain=512):
 
 
 def lz4_decompress(blob, size):
-    """Reference decoder (mirrors kernel/lz.h) used by --check."""
+    """Reference decoder (mirrors src/lib/lz/lz.h) used by --check."""
     out = bytearray()
     i = 0
     while i < len(blob):
@@ -161,7 +161,7 @@ def lz4_decompress(blob, size):
 
 
 def checksum(data):
-    """32-bit FNV-1a over the inflated bytes; fontpack_boot() (kernel/fontpack.h) recomputes it. (An earlier rotate-xor sum was linear over
+    """32-bit FNV-1a over the inflated bytes; fontpack_boot() (src/gfx/font/fontpack.h) recomputes it. (An earlier rotate-xor sum was linear over
     GF(2), so a damaged match offset that shifts a repetitive bitmap by a multiple of 32 bytes could cancel out and
     still pass -- the host test found exactly that. The multiply makes such cancellation implausible.)"""
     h = 0x811C9DC5
@@ -186,7 +186,7 @@ def render_header(raw, packed, jamo):   # (`packed` is only used to prove the co
     w = f.append
     w("/* SPDX-License-Identifier: GPL-3.0-only */\n")
     w("#ifndef FONT_KO_DATA_H\n#define FONT_KO_DATA_H\n")
-    w("#include \"memmap.h\"\n#include \"lz.h\"\n\n")
+    w("#include \"arch/i386/mm/memmap.h\"\n#include \"lib/lz/lz.h\"\n\n")
     w("/* Auto-generated 11x11 bitmap glyphs for all 11172 modern Hangul\n")
     w(" * syllables (U+AC00 to U+D7A3) plus the 51 standalone compatibility\n")
     w(" * jamo (U+3131 to U+3163, used to show an in-progress consonant or\n")
@@ -205,7 +205,7 @@ def render_header(raw, packed, jamo):   # (`packed` is only used to prove the co
     w(" *\n")
     w(f" * The 11172-syllable table is {len(raw)} bytes raw. Since 1.1-alpha-14 it is NOT in the kernel image any more (it was 62,755\n")
     w(" * bytes of it, and the kernel had run out of room): it lives in the FONT PACK in the system area of the disk image\n")
-    w(" * (tools/gen_font_pack.py, kernel/fontpack.h) and fontpack_boot() inflates it to MW_KFONT_ADDR (memmap.h) right after the\n")
+    w(" * (tools/gen_font_pack.py, src/gfx/font/fontpack.h) and fontpack_boot() inflates it to MW_KFONT_ADDR (memmap.h) right after the\n")
     w(" * heap exists and before the first frame, so font8x8_ko below is a pointer into high memory, not a table in the image.\n")
     w(" * KO_FONT_CHECKSUM is what the pack's Galmuri11 table must hash to. The 51 jamo stay as they are. */\n\n")
     w("#define KO_SYLLABLE_COUNT 11172\n#define KO_SYLLABLE_BASE  0xAC00\n")

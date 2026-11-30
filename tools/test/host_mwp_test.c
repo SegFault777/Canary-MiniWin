@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_mwp_test.c -- kernel/mwp_trailer.h (the .mwp metadata trailer) and sdk/include/mw_libc.h (the SDK's small C library) on the host,
+/* host_mwp_test.c -- src/kernel/syscall/mwp_trailer.h (the .mwp metadata trailer) and sdk/include/mw_libc.h (the SDK's small C library) on the host,
  * under ASan + UBSan. The trailer files are made by tools/mwp_pack.py (run by tools/test/run_host_mwp.sh); the parser must accept them and
  * must survive every kind of damage without reading past the end of the file (each test file lives in an exact-size heap block, so ASan
  * reports a single byte of overread).   tools/test/run_host_mwp.sh */
@@ -9,7 +9,7 @@
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-#include "../../kernel/mwp_trailer.h"
+#include "../../src/kernel/syscall/mwp_trailer.h"
 #define MWP_ABI_VERSION 4
 #define MW_LIBC_NO_SYS                      /* no syscall table on the host: leave out mw_heap_new and the default heap */
 #include "../../sdk/include/mw_libc.h"

@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Host test for kernel/lz.h (the LZ4 block decoder) and the compressed Korean font table in the font pack (tools/gen_font_pack.py).
+/* Host test for src/lib/lz/lz.h (the LZ4 block decoder) and the compressed Korean font table in the font pack (tools/gen_font_pack.py).
  *   - the decoder reproduces the generator's raw dump byte for byte (argv[1] = file written by
  *     tools/gen_hangul_font.py --dump-raw); the compressed stream under test is face 0 (Galmuri11) of the checked-in font pack
  *     (argv[2] = third_party/galmuri-font/fontpack-min.bin) -- since 1.1-alpha-14 the kernel image no longer carries it;
  *   - hostile inputs (truncation, bad offsets, output overflow, runaway lengths) return 0 and never write past dstcap
  *     (run under ASan/UBSan, with the destination placed in a guarded heap block). */
 #include "rd_host.h"
-#include "../../kernel/font_ko_data.h"
+#include "../../generated/include/font_ko_data.h"
 
 static int fails = 0, checks = 0;
 static u32 packed_n, raw_n;                       /* face 0 of the pack: its packed and inflated sizes */

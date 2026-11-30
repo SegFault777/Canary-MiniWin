@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# kernel/mwfs.h on a RAM disk: files, directories, a full volume, a randomized run against a model, and a crash sweep.
+# src/fs/mwfs/mwfs.h on a RAM disk: files, directories, a full volume, a randomized run against a model, and a crash sweep.
 set -euo pipefail
 cd "$(dirname "$0")"
+export CPATH="$PWD/../../src:$PWD/../../generated/include:$PWD/../../include:$PWD/../.."   # the kernel headers include each other by their path under src/
 gcc -O1 -g -Wall -Wextra -Wno-unused-function -Wno-unused-variable -Wno-unused-parameter -Wno-pointer-sign -Wno-missing-field-initializers \
     -fsanitize=undefined,address -o /tmp/host_mwfs_test host_mwfs_test.c
 # an image built by the build's own formatter (tools/mwfs.py) must be readable by the C code

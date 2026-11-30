@@ -3,9 +3,9 @@
 # Builds a loadable .mwp flat binary from one programs/*.c file --
 # completely separate from build.sh (which only ever builds the
 # kernel), because a .mwp isn't part of the kernel image at all: it's
-# meant to be written into one of kernel/fs.h's PROG_MAX_SLOTS program
+# meant to be written into one of src/fs/mwfs/fs.h's PROG_MAX_SLOTS program
 # slots on disk (see install_mwp.py, run after this script) and loaded
-# at runtime by kernel/mwp.h's mwp_run(), never linked into kernel.elf.
+# at runtime by src/kernel/syscall/mwp.h's mwp_run(), never linked into kernel.elf.
 #
 # Usage: tools/build_mwp.sh programs/greeter.c [--icon icon.png] [--title "Name"] [--abi N] [--ring3]
 #   --ring3 (or a comment line  /* @mwp ring3 */  in the source) builds the program for RING 3: it is compiled with -DMW_RING3 and the stack protector
@@ -18,7 +18,7 @@
 # Produces: build/greeter.mwp (a raw flat binary, no ELF header, no
 #           symbol table -- exactly PROG_MAX_BYTES-or-fewer bytes of
 #           machine code+data ready to be copied straight into RAM at
-#           kernel/mwp.h's MWP_LOAD_ADDR and jumped into)
+#           src/kernel/syscall/mwp.h's MWP_LOAD_ADDR and jumped into)
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
@@ -61,7 +61,7 @@ gcc -m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib -nostdinc \
     ${RING3:+$([ "$RING3" = "1" ] && echo "-DMW_RING3 -fstack-protector-strong -mstack-protector-guard=global")} -I programs -I sdk/include -c "$SRC" -o "$BUILD/$NAME.o"
 
 echo "[2/3] Linking $NAME..."
-ld -m elf_i386 -T kernel/mwp_link.ld -nostdlib --gc-sections \
+ld -m elf_i386 -T linker/i386/mwp_link.ld -nostdlib --gc-sections \
     -o "$BUILD/$NAME.elf" "$BUILD/$NAME.o"
 objcopy -O binary "$BUILD/$NAME.elf" "$BUILD/$NAME.mwp"
 
@@ -72,13 +72,13 @@ if [ -n "$ICON$TITLE$ABI" ] || [ "$RING3" = "1" ]; then
 fi
 
 echo "[3/3] Checking size against PROG_MAX_BYTES..."
-PROG_MAX_BYTES=$(grep -oP '#define\s+PROG_MAX_BYTES\s+\K[0-9]+' kernel/fs.h)
+PROG_MAX_BYTES=$(grep -oP '#define\s+PROG_MAX_BYTES\s+\K[0-9]+' src/fs/mwfs/fs.h)
 ACTUAL_BYTES=$(stat -c%s "$BUILD/$NAME.mwp")
 echo "  $NAME.mwp: $ACTUAL_BYTES / $PROG_MAX_BYTES bytes"
 if [ "$ACTUAL_BYTES" -gt "$PROG_MAX_BYTES" ]; then
     echo "ERROR: $NAME.mwp ($ACTUAL_BYTES bytes) exceeds PROG_MAX_BYTES" \
-         "($PROG_MAX_BYTES bytes, see kernel/fs.h). Trim the" \
-         "program: PROG_MAX_BYTES is the loader's whole RAM slot (kernel/memmap.h), it cannot grow past it."
+         "($PROG_MAX_BYTES bytes, see src/fs/mwfs/fs.h). Trim the" \
+         "program: PROG_MAX_BYTES is the loader's whole RAM slot (src/arch/i386/mm/memmap.h), it cannot grow past it."
     exit 1
 fi
 

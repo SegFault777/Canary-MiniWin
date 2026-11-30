@@ -1,7 +1,6 @@
 # MiniWin 문서 (한국어)
 
-영어 문서([docs/en/README.md](../en/README.md))가 원본이고 전체가 들어 있습니다. 한국어판은 사용자 문서부터 차례로 옮기고 있습니다.
-아직 한국어판이 없는 항목은 영어 문서로 연결됩니다(표에 "영어"라고 적었습니다).
+영어 문서([docs/en/README.md](../en/README.md))가 원본이고 전체가 들어 있습니다. 사용자 문서(`user/`)는 모두 한국어로 옮겼고, 개발자·프로젝트 문서는 영어로만 있습니다(아래 링크는 영어 문서로 연결됩니다).
 
 ## MiniWin을 쓰고 싶어요 (`user/`)
 
@@ -9,13 +8,13 @@
 |---|---|---|
 | [시작하기](user/GETTING-STARTED.md) | 필요한 것, 빌드와 실행, 처음 5분 | 한국어 |
 | [자주 묻는 질문](user/FAQ.md) | 실제 PC? USB? 64비트? | 한국어 |
-| [바탕화면과 앱](../en/user/DESKTOP-AND-APPS.md) | 바탕화면, 창, 시작 메뉴, 메모장, 설정, MiniWeb | 영어 |
-| [MiniShell](../en/user/TERMINAL.md) | 모든 명령어 | 영어 |
-| [파일과 디스크](../en/user/FILES-AND-DISKS.md) | 문서, 프로그램, 지원하는 디스크와 네트워크 카드 | 영어 |
-| [MiniFiles](../en/user/MINIFILES.md) | 파일 관리자 | 영어 |
-| [디스크에 설치하기](../en/user/INSTALLING.md) | `os-inst`로 다른 디스크·파티션에 설치 | 영어 |
-| [VMware, VirtualBox 등](../en/user/VIRTUAL-MACHINES.md) | 무엇을 붙이고 무엇이 되는지 | 영어 |
-| [문제 해결](../en/user/TROUBLESHOOTING.md) | 시작 오류 코드 풀이, 흔한 문제 | 영어 |
+| [바탕화면과 앱](user/DESKTOP-AND-APPS.md) | 바탕화면, 창, 시작 메뉴, 메모장, 설정, MiniWeb | 한국어 |
+| [MiniShell](user/TERMINAL.md) | 모든 명령어 | 한국어 |
+| [파일과 디스크](user/FILES-AND-DISKS.md) | 문서, 프로그램, 지원하는 디스크와 네트워크 카드 | 한국어 |
+| [MiniFiles](user/MINIFILES.md) | 파일 관리자 | 한국어 |
+| [디스크에 설치하기](user/INSTALLING.md) | `os-inst`로 다른 디스크·파티션에 설치 | 한국어 |
+| [VMware, VirtualBox 등](user/VIRTUAL-MACHINES.md) | 무엇을 붙이고 무엇이 되는지 | 한국어 |
+| [문제 해결](user/TROUBLESHOOTING.md) | 시작 오류 코드 풀이, 흔한 문제 | 한국어 |
 
 ## MiniWin을 고치고 싶어요 (`dev/`)
 

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_storage_test.c -- kernel/storage.h against a fake IDE controller with FOUR positions (two channels x
+/* host_storage_test.c -- src/drivers/storage/storage.h against a fake IDE controller with FOUR positions (two channels x
  * master/slave), each holding a disk image, an ATAPI drive, or nothing. Covers device scanning, MBR / extended /
  * GPT partition parsing, storage-id parsing and resolution (including every refusal), and finding the boot
  * device by install id.   tools/test/run_host_storage.sh */
@@ -116,8 +116,8 @@ static u8 fake_bootsect[512];
 static void *kmalloc(u32 n) { return malloc(n); }
 static int kfree(void *p) { free(p); return 0; }
 static void append_str(char *b, u32 *n, u32 cap, const char *s) { while (*s && *n + 1 < cap) b[(*n)++] = *s++; b[*n] = 0; }
-#include "../../kernel/storage.h"
-#include "../../kernel/os_inst.h"
+#include "../../src/drivers/storage/storage.h"
+#include "../../src/drivers/storage/os_inst.h"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

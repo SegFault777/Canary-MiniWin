@@ -1,6 +1,6 @@
 # MiniFiles
 
-*`MINIFILES.MWP`, added in 1.1-alpha-1, rebuilt as an explorer in 1.1-alpha-10. Implementation: `kernel/apps/minifiles.h` (state,
+*`MINIFILES.MWP`, added in 1.1-alpha-1, rebuilt as an explorer in 1.1-alpha-10. Implementation: `src/apps/minifiles.h` (state,
 geometry, drawing, clicks); window plumbing in `window.h`, `windows.h`, `icons.h`, `startmenu.h`, `taskbar.h`, `compose.h`,
 `input.h`; the small icons in `ui/icon16.h`.*
 

@@ -33,7 +33,7 @@ QEMU test scripts at the same time (they share temporary files and the timing-ba
 
 * One commit per version: title `MiniWin 1.1-alpha-N`, a body that says what changed and why, what was verified (with numbers) and what
   is known not to work or was not run. Author `SegFault777`.
-* The version number lives in **`kernel/version.h`**; `README.md` ("Current version") and the first entry of
+* The version number lives in **`include/kernel/version.h`**; `README.md` ("Current version") and the first entry of
   `docs/en/project/CHANGELOG.md` must name the same one (`tools/test/check_version.sh` checks). Update the docs a change touches in the
   same commit -- [docs/en/README.md](../README.md) says where each kind of fact lives.
 * The README is re-read against the code at every version: stale sentences about older versions are bugs.

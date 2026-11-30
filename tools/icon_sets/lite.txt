@@ -1,5 +1,5 @@
-# The icons the 1.44 MB floppy image (and the stock hard-disk image) carry: exactly the ones the OS refers to by name (kernel/ui/icon16.h,
-# kernel/ui/icons.h, the Control Panel in kernel/apps/setting.h). The catalog has 64 slots (kernel/fs.h ICON_MAX_SLOTS); the rest are free.
+# The icons the 1.44 MB floppy image (and the stock hard-disk image) carry: exactly the ones the OS refers to by name (src/ui/icon16.h,
+# src/ui/icons.h, the Control Panel in src/apps/setting.h). The catalog has 64 slots (src/fs/mwfs/fs.h ICON_MAX_SLOTS); the rest are free.
 # One catalog name per line. The full set (tools/icon_sets/full.txt) is for an image with room for the whole bundle.
 ASM_CODE
 CD-ROM

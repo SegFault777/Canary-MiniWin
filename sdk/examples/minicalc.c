@@ -7,7 +7,7 @@
  * Numbers are fixed point with three decimals (1.5 is stored as 1500) -- the program has no floating point -- so the range is
  * +-2,147,483.647. Keys: 0-9 . + - * / % = (or Enter), Backspace erases the last digit, C clears, ESC quits. `run minicalc 12*3` is
  * not parsed as an expression; sys.args only supplies a first number: `run minicalc 42` opens with 42 in the display. */
-#include "miniwin.h"
+#include "../include/miniwin.h"
 
 #define SCALE 1000
 typedef struct {

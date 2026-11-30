@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Generates kernel/font_latin_data.h: an 11x11 bitmap glyph table for
+"""Generates generated/include/font_latin_data.h: an 11x11 bitmap glyph table for
 ASCII 0x20-0x7E, extracted from Galmuri11 (third_party/galmuri-font/,
-SIL OFL 1.1) -- the same font kernel/font_ko_data.h's Hangul glyphs come
+SIL OFL 1.1) -- the same font generated/include/font_ko_data.h's Hangul glyphs come
 from, so the whole UI shares one consistent bitmap typeface instead of
 mixing two unrelated designs the way the old hand-drawn 8x8 + Dalmoori
 combination did.
@@ -29,7 +29,7 @@ Until 1.1-alpha-13 the 1-2 rows of the tails of g/j/p/q/y and of the
 comma that did not fit were simply thrown away, which made a "g" look
 like an "a" with a stub. Since 1.1-alpha-14 they are KEPT: every Latin
 glyph is the 11 rows of the cell PLUS FONT_LATIN_DESC (2) rows under it,
-and kernel/font.h draws those below the cell. The cell -- the advance and
+and src/gfx/font/font.h draws those below the cell. The cell -- the advance and
 the line unit everywhere -- is unchanged; only the 2 pixels under a line
 of text are used, where there was room for them anyway.
 
@@ -48,7 +48,7 @@ from bdf_common import parse_bdf, place_glyph_rows, descender_rows, format_row_c
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BDF_PATH = os.path.join(HERE, "..", "third_party", "galmuri-font", "Galmuri11-subset.bdf")
-OUT_PATH = os.path.join(HERE, "..", "kernel", "font_latin_data.h")
+OUT_PATH = os.path.join(HERE, "..", "generated", "include", "font_latin_data.h")
 
 FIRST_CP = 0x20  # space
 LAST_CP = 0x7E   # tilde -- covers space through the full printable ASCII range
@@ -63,7 +63,7 @@ def main():
 
     with open(OUT_PATH, "w") as f:
         f.write("#ifndef FONT_LATIN_DATA_H\n#define FONT_LATIN_DATA_H\n")
-        f.write("#include \"io.h\"\n\n")
+        f.write("#include \"arch/i386/cpu/io.h\"\n\n")
         f.write("/* Auto-generated 11x11 bitmap glyphs for printable ASCII\n")
         f.write(" * (U+0020 space through U+007E tilde), extracted from Galmuri11\n")
         f.write(" * (see third_party/galmuri-font/, SIL Open Font License 1.1) by\n")

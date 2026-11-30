@@ -24,7 +24,7 @@ below, from alpha-3) is unchanged; version 2 appends memory, file, time, mouse, 
 
 Programs are built separately from the kernel, so they cannot know the kernel's function addresses. Instead the kernel fills in a
 table of function pointers at the fixed address **`0x8F0000`** (`MWP_SYSCALL_TABLE_ADDR`) before it jumps. The layout is the C struct
-`mwp_syscalls_t` in `sdk/include/mwp_abi.h` (the kernel's `kernel/mwp.h` includes it; `programs/mwp_api.h` is now a shim for old programs):
+`mwp_syscalls_t` in `sdk/include/mwp_abi.h` (the kernel's `src/kernel/syscall/mwp.h` includes it; `programs/mwp_api.h` is now a shim for old programs):
 
 | member | meaning |
 |---|---|
@@ -54,16 +54,16 @@ trailer: "MWPX", u16 version=1, u16 flags (1 icon16, 2 icon32, 4 title), u32 pay
 ```
 
 The loader copies only what the kernel needs and refuses a program whose `min_abi` is newer than its own table. Every offset is validated
-against the file's length (`kernel/mwp_trailer.h`, tested on damaged files by `tools/test/run_host_mwp.sh`), so a hostile trailer cannot make
+against the file's length (`src/kernel/syscall/mwp_trailer.h`, tested on damaged files by `tools/test/run_host_mwp.sh`), so a hostile trailer cannot make
 the kernel read outside the file. The icons show on the desktop, in the title bar and task bar of the program's window, and in MiniFiles'
-`/progs` list (`kernel/mwp_meta.h`). `build_mwp.sh` takes `NAME.png` beside `NAME.c` as the icon and the comments `/* @mwp title: Name */` and
+`/progs` list (`src/kernel/syscall/mwp_meta.h`). `build_mwp.sh` takes `NAME.png` beside `NAME.c` as the icon and the comments `/* @mwp title: Name */` and
 `/* @mwp abi: 3 */` for the rest; or pass `--icon`, `--title`, `--abi`. A program can also set its window icon at run time (`sys.set_icon`).
 A program file may be up to 60 KB (`PROG_MAX_BYTES` = 61,440 = the loader's whole slot, SDK 3.0; it was 32 KB) including the trailer.
 
 ## Running in a window (alpha-11)
 
 `run NAME [args]`, a double-click and MiniFiles start a program **in a window**; `run -f NAME` gives it the whole screen. See the top comment of
-`kernel/apps/progwin.h`: the program is a coroutine (`kernel/coro.h`) on its own guarded stack that hands the CPU back at `present`, `key_poll`
+`src/apps/progwin.h`: the program is a coroutine (`src/arch/i386/context/coro.h`) on its own guarded stack that hands the CPU back at `present`, `key_poll`
 and `sleep_ms`; it draws into a private surface; one program window at a time. With paging on, a CPU exception inside it (null pointer, a
 write into the kernel's code, stack overflow, divide by zero, bad instruction) stops that program only -- `sdk/examples/crash.c` provokes each.
 
@@ -75,13 +75,13 @@ python3 tools/install_mwp.py build/os-image.img 0 GREETER.MWP build/greeter.mwp 
 ```
 
 `tools/install_all.sh` does this for the sample program (`programs/greeter.c`, as `/progs/GREETER.MWP`). The program then shows up as a desktop
-shortcut, in MiniFiles and in MiniShell's `apps`, and starts with a double-click or `run greeter` -- in a **window** (since alpha-11; `run -f greeter` for the whole screen). How that works, and its limits: `kernel/apps/progwin.h`, `kernel/coro.h`.
+shortcut, in MiniFiles and in MiniShell's `apps`, and starts with a double-click or `run greeter` -- in a **window** (since alpha-11; `run -f greeter` for the whole screen). How that works, and its limits: `src/apps/progwin.h`, `src/arch/i386/context/coro.h`.
 
 ## Writing one
 
 Start from the SDK ([sdk/README.md](../../../sdk/README.md): `miniwin.h`, a small C library, drawing helpers and a UI toolkit, five examples including a
 calculator), or from `programs/greeter.c`. Keep to what a freestanding program can do: no libc (the SDK's `mw_libc.h` has the common pieces,
-including `mw_snprintf`), no global constructors, no floating point and no 64-bit division (no libgcc); the stack is 128 KB when it runs in a window. Linker script: `kernel/mwp_link.ld` (the load address is kept in three places that must agree --
+including `mw_snprintf`), no global constructors, no floating point and no 64-bit division (no libgcc); the stack is 128 KB when it runs in a window. Linker script: `linker/i386/mwp_link.ld` (the load address is kept in three places that must agree --
 `memmap.h`, the linker script and `mwp_api.h`; `mwp.h` asserts the first).
 
 ## Ring 3 (alpha-14)
@@ -90,7 +90,7 @@ including `mw_snprintf`), no global constructors, no floating point and no 64-bi
 `MWP_FLAG_RING3` (trailer flag 8, minimum ABI 4) and compiled with `-DMW_RING3`, which makes `miniwin.h` include
 [`mw_abi3.h`](../../../sdk/include/mw_abi3.h). **The source does not change**: `sys.fill_rect(...)` is still `sys.fill_rect(...)`, but `sys` is now
 a table in the program's own memory whose entries are tiny stubs that execute `int 0x80` (eax = a `MW_SYS_*` number, ebx ecx edx esi edi =
-arguments, the result in eax; a call with six arguments passes a pointer to an int array). The kernel side is [kernel/ring3.h](../../../kernel/ring3.h).
+arguments, the result in eax; a call with six arguments passes a pointer to an int array). The kernel side is [src/arch/i386/context/ring3.h](../../../kernel/ring3.h).
 
 What the CPU then enforces, and `examples/ring3.c` lets you try (keys 1-7):
 - a read or write of anything that is not the program's own pages -- the kernel's code or data, the syscall table page (0x8F0000), the null

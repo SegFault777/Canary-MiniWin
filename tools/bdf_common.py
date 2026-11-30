@@ -107,7 +107,7 @@ def format_row_c_literal(row_bits, cell=CELL):
     """Formats one placed glyph row as a C array initializer element.
     cell=11 doesn't fit a u8, so every row is stored as a u16 with the
     top `cell` bits holding the pixel data (bit 15 = leftmost pixel) --
-    see kernel/font.h's font_draw_char() for the matching reader."""
+    see src/gfx/font/font.h's font_draw_char() for the matching reader."""
     val = row_bits << (16 - cell)
     return f"0x{val:04X}"
 
@@ -115,7 +115,7 @@ def format_row_c_literal(row_bits, cell=CELL):
 def place_glyph_rows(entry, cell, rows, baseline_row):
     """Like place_glyph(), but the canvas has `rows` rows (>= cell): the rows BELOW the cell's last row are kept, not thrown away. 1.1-alpha-14:
     the cell stays square (it is the advance and the line unit everywhere), but a glyph may carry `rows - cell` extra rows under it -- the tails
-    of g j p q y and the comma -- which kernel/font.h draws below the cell. Returns (canvas, clipped_top, clipped_bottom) as place_glyph()
+    of g j p q y and the comma -- which src/gfx/font/font.h draws below the cell. Returns (canvas, clipped_top, clipped_bottom) as place_glyph()
     does, clipped_bottom now counting only what does not fit even in `rows`."""
     bw, bh = entry["bw"], entry["bh"]
     bxoff, byoff = entry["bxoff"], entry["byoff"]

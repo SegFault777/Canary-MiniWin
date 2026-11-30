@@ -5,8 +5,8 @@
     tools/mkiso.py build/os-image.img build/MiniWin.iso [--floppy build/os-image-floppy.img]
 
 The ISO is an El Torito disc whose boot image is the stock disk image (hard-disk emulation, so the boot loader reads it through INT 13h
-exactly as from a disk). The image's first sector is stamped "LIVE" + the image size in sectors (boot/boot.asm's live fields) in the
-disc's copy only; the kernel (kernel/live.h) sees the stamp and runs from a RAM copy of the image. Two hard limits, enforced here:
+exactly as from a disk). The image's first sector is stamped "LIVE" + the image size in sectors (src/arch/i386/boot/boot.asm's live fields) in the
+disc's copy only; the kernel (src/drivers/storage/live.h) sees the stamp and runs from a RAM copy of the image. Two hard limits, enforced here:
 
     the .iso   at most 5 MB          (never to be exceeded)
     the .img   at most 1.44 MB       (the floppy; the stock image is 1 MB)
@@ -17,7 +17,7 @@ import os, shutil, struct, subprocess, sys, tempfile
 
 ISO_MAX = 5 * 1024 * 1024
 FLOPPY_MAX = 1474560
-LIVE_FIELD_OFF = 424            # boot/boot.asm: INSTALL_FIELDS_OFF (432) - 8
+LIVE_FIELD_OFF = 424            # src/arch/i386/boot/boot.asm: INSTALL_FIELDS_OFF (432) - 8
 LIVE_MAGIC = 0x4556494C         # "LIVE"
 
 
@@ -25,7 +25,7 @@ def add_partition_entry(data):
     """El Torito hard-disk emulation takes the disk's geometry (heads, sectors per track) from the end of the FIRST PARTITION in the
     image's MBR -- an image with an empty table (the stock image owns its whole disk) is refused by the BIOS' INT 13h. So the ISO's copy
     gets one entry covering everything after the boot sector (16 heads, 63 sectors per track, the usual translation). Only the ISO's
-    copy: the installer (kernel/os_inst.h) clears this table again in the boot sector it writes to a disk."""
+    copy: the installer (src/drivers/storage/os_inst.h) clears this table again in the boot sector it writes to a disk."""
     total = len(data) // 512
     # SeaBIOS (and others) take the geometry LITERALLY from the END CHS of partition 0: sectors per track = its sector field, heads = its
     # head + 1, cylinders = its cylinder + 1. So the end must be the last head and last sector of the last cylinder (a first attempt that

@@ -14,12 +14,12 @@ per-language "_Code" file-type icons for future use, e.g. by a File
 Manager app). `Color.txt` is the bundle's reference palette.
 
 These are installed into the OS disk image's icon catalog (see
-kernel/fs.h's ICON_* constants) by tools/install_icons.py -- run that
+src/fs/mwfs/fs.h's ICON_* constants) by tools/install_icons.py -- run that
 script against a built os-image.img to write the catalog; nothing
 reads these PNG files directly at kernel build time or at runtime.
 
 As of this bundle's addition, the actual desktop/window-chrome icon
-*rendering* in kernel/kernel.c still draws the older hand-coded vector
+*rendering* in src/init/main.c still draws the older hand-coded vector
 glyphs (a few bb_rect()/bb_putpixel() calls per icon) -- swapping that
 rendering over to blit these bitmaps instead is separate, later work
 (see the Windows-9x-style UI pass this bundle was supplied for).

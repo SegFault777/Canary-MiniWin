@@ -1,7 +1,7 @@
 # Installing MiniWin onto a disk: `os-inst`
 
-*Added in 1.1-alpha-1. Implementation: `kernel/os_inst.h` (the job), `kernel/storage.h` (devices, partitions, ids),
-`kernel/apps/terminal.h` (the command), `boot/chain_mbr.asm` (the optional loader).*
+*Added in 1.1-alpha-1. Implementation: `src/drivers/storage/os_inst.h` (the job), `src/drivers/storage/storage.h` (devices, partitions, ids),
+`src/apps/terminal.h` (the command), `src/arch/i386/boot/chain_mbr.asm` (the optional loader).*
 
 `os-inst` copies the running MiniWin onto another disk or partition, so that machine (or virtual machine) can boot
 MiniWin on its own. It is a MiniShell command:
@@ -140,7 +140,7 @@ is simply called `LIVE`, and everything starts from the defaults every time. `wh
 * **A partition.** The partition's first sector is MiniWin's boot sector (it knows where the partition starts).
   Something has to start it:
   * If the disk's MBR **code area (bytes 0-445) is completely blank**, `os-inst` writes the small loader from
-    `boot/chain_mbr.asm` there and marks the target partition active, keeping the rest of the partition table (the
+    `src/arch/i386/boot/chain_mbr.asm` there and marks the target partition active, keeping the rest of the partition table (the
     other partitions' active flags are cleared: exactly one partition is active). The disk then boots MiniWin by
     itself.
   * If the MBR already has **any** boot code, it is **left alone** and `os-inst` says so: point your boot manager at the
@@ -156,8 +156,7 @@ is simply called `LIVE`, and everything starts from the defaults every time. `wh
 * It does not create or resize partitions: make the partition with another tool first (the id list shows what exists).
 * It does not copy your documents or programs (a fresh system is empty by design).
 * It needs a BIOS-bootable machine (legacy/CSM boot); there is no UEFI loader.
-* It reaches disks through the legacy ATA ports: an IDE disk, or a SATA disk the firmware exposes in IDE/compatibility
-  mode. AHCI-only SATA, NVMe, SCSI and USB storage are the next drivers to write ([ROADMAP.md](../project/ROADMAP.md)).
+* It reaches IDE, SATA (AHCI), SCSI and NVMe disks; USB storage is not supported yet ([ROADMAP.md](../project/ROADMAP.md)).
 * LBA28: only the first 128 GB of a disk are addressable.
 
 ## Messages

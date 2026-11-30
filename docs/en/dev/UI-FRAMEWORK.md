@@ -5,7 +5,7 @@ own descriptions in [SOURCE-MAP.md](SOURCE-MAP.md).
 
 ## The frame
 
-`kmain()` (in `kernel/kernel.c`) loops forever; one pass is:
+`kmain()` (in `src/init/main.c`) loops forever; one pass is:
 
 1. **input** -- `handle_mouse()` and keyboard routing (`ui/input.h`): clicks, drags, menus, icons, window controls, typing;
 2. **background work** -- the network stack tick, an open web fetch, a running install;
@@ -60,7 +60,7 @@ would be far too slow -- anything that changes a slot (save, delete) must update
 The 32x32 and 16x16 pictures come from the icon pack, installed into a disk-based **catalog** by `tools/install_icons.py` and read at
 boot into small caches (`ui/icons.h`: seven 32x32 icons; MiniFiles keeps four 16x16 ones). The pack has far more icons than the UI
 uses today. The mouse cursors are the exception: they are compiled into the kernel from `Images/Cursor/` by `tools/gen_cursors.py`
-(`kernel/cursor_data.h`). Both are CC BY-SA 4.0; see [LICENSING.md](../project/LICENSING.md).
+(`generated/include/cursor_data.h`). Both are CC BY-SA 4.0; see [LICENSING.md](../project/LICENSING.md).
 
 ## Text and input methods
 
@@ -70,7 +70,7 @@ syllables as you type; **Right Alt** cycles the active input method. UI strings 
 
 ## Adding an app
 
-1. A header `kernel/apps/<name>.h` (or a folder) with state, drawing and click handling; include it from `kernel.c` in dependency order.
+1. A header `src/apps/<name>.h` (or a folder) with state, drawing and click handling; include it from `kernel.c` in dependency order.
 2. A cell: bump `DESK_BUILTIN_COUNT`, add `ICONn_*` and the draw/hit-test in `ui/icons.h`/`ui/input.h`, an icon in the cache
    (`ICONC_*`, `memmap.h` cache size) and a start-menu entry.
 3. Strings in both languages; a golden screenshot step in `tools/test/ui_golden.sh` and a re-recorded golden (see

@@ -4,6 +4,7 @@
 # variant into /tmp/x509t, then runs host_x509_test against MiniWin's real x509.h.
 set -euo pipefail
 cd "$(dirname "$0")"
+export CPATH="$PWD/../../src:$PWD/../../generated/include:$PWD/../../include:$PWD/../.."   # the kernel headers include each other by their path under src/
 D=/tmp/x509t; rm -rf $D; mkdir -p $D
 mk() {   # mk name "subject" -addext ... : self-signed EC P-256 certificate
     local name=$1; shift

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* kernel/ui/textfield.h (1.1-alpha-14): the shared one-line text field -- typing, deletion, caret keys with Shift, the clipboard keys, the
+/* src/ui/textfield.h (1.1-alpha-14): the shared one-line text field -- typing, deletion, caret keys with Shift, the clipboard keys, the
  * file-name and password flags, UTF-8 boundaries, buffer capacity, kerned positions (a click on a boundary must land on it again), scrolling,
  * the clip rectangle being put back, the mouse -- run on the real kernel code with the font and screen stubbed, plus a random-key fuzz with
  * the sanitizers watching the buffer. */
@@ -9,7 +9,7 @@
 #include <string.h>
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32;
 #define FONT_CELL 11
-#define FONT_LINE_H 13          /* the cell + the descender rows (kernel/font.h) */
+#define FONT_LINE_H 13          /* the cell + the descender rows (src/gfx/font/font.h) */
 #define TH_ACCENT 1
 #define TH_TEXT_INVERSE 2
 #define KEY_UP -1
@@ -63,8 +63,8 @@ static int bb_cx0 = 0, bb_cy0 = 0, bb_cx1 = 4096, bb_cy1 = 4096;
 static void bb_clip_set(int x, int y, int w, int h) { bb_cx0 = x; bb_cy0 = y; bb_cx1 = x + w; bb_cy1 = y + h; }
 static int fills;
 static void bb_fillrect(int x, int y, int w, int h, u32 c) { (void)x; (void)y; (void)w; (void)h; (void)c; fills++; }
-#include "../../kernel/clipboard.h"
-#include "../../kernel/ui/textfield.h"
+#include "../../src/ui/clipboard.h"
+#include "../../src/ui/textfield.h"
 #define tf_key5(t, b, c, f, k) tf_key(t, b, c, f, k, 0)
 
 static int fails, checks;

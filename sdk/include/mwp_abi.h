@@ -4,7 +4,7 @@
 
 /* mwp_abi.h -- THE contract between the MiniWin kernel and a loadable program (.MWP): the syscall table.
  *
- * ONE FILE, TWO READERS. kernel/mwp.h includes this file to fill the table in; sdk/include/miniwin.h includes it so a program
+ * ONE FILE, TWO READERS. src/kernel/syscall/mwp.h includes this file to fill the table in; sdk/include/miniwin.h includes it so a program
  * is compiled against exactly the same layout. (Before 1.1-alpha-10 each side kept its own hand-copied struct and a comment
  * begged the next editor to keep them in step.) Change this file and BOTH sides change together.
  *
@@ -19,7 +19,7 @@
  *
  * TWO WAYS TO CALL THE KERNEL (alpha-14). A program is built for one of them:
  *   ABI 1/2 (everything before alpha-14): the table above, called directly. The program runs in ring 0 on the kernel's stack; there is no
- *             memory protection (see kernel/mwp.h).
+ *             memory protection (see src/kernel/syscall/mwp.h).
  *   ABI 3     (MW_RING3, a trailer flag set by `tools/build_mwp.sh --ring3`, or an "@mwp ring3" line in a source comment): the program runs in RING 3 -- in its own
  *             pages, with its own stack, unable to touch the kernel -- and asks for things with `int 0x80`: eax = a MW_SYS_* number,
  *             ebx, ecx, edx, esi, edi = up to five arguments, the result comes back in eax. (A call with six arguments passes ebx = a pointer
@@ -36,7 +36,7 @@ typedef struct { u16 year; u8 month, day, hour, minute, second, weekday; } mw_ti
 /* One entry of dir_list: return non-zero to go on, 0 to stop. `size` is 0 for folders. */
 typedef int (*mw_dir_cb)(const char *name, int is_dir, u32 size, void *ctx);
 
-/* Icon numbers for draw_icon16 / draw_icon12 (the same order as kernel/ui/icon16.h; the kernel asserts it). */
+/* Icon numbers for draw_icon16 / draw_icon12 (the same order as src/ui/icon16.h; the kernel asserts it). */
 enum {
     MWI_DOC, MWI_PROGRAM, MWI_FOLDER, MWI_FOLDER_OPEN, MWI_PC, MWI_DRIVE, MWI_IDE, MWI_SATA, MWI_NVME, MWI_SCSI, MWI_USB, MWI_FLOPPY, MWI_CD,
     MWI_HTML, MWI_CSS, MWI_JS, MWI_C, MWI_ASM, MWI_NOTEPAD, MWI_SETTING, MWI_WEB, MWI_TERMINAL, MWI_FILES, MWI_WARNING, MWI_ERROR, MWI_HELP,
@@ -58,7 +58,7 @@ typedef struct {
     /* ---- version 2 ---- */
     u32  abi_version;                                                           /* MWP_ABI_VERSION of the kernel that filled this in */
     u32  table_bytes;                                                           /* sizeof(mwp_syscalls_t) of that kernel */
-    /* memory: from the kernel heap (kernel/mm.h). Blocks a program forgets to free are freed when it returns. */
+    /* memory: from the kernel heap (src/mm/heap/mm.h). Blocks a program forgets to free are freed when it returns. */
     void *(*mem_alloc)(u32 bytes);                                              /* zero-filled, 16-byte aligned; 0 = out of memory (64 blocks at most) */
     int   (*mem_free)(void *p);                                                 /* 1 = freed, 0 = not a block of this program */
     u32   (*mem_free_kb)(void);                                                 /* KB of RAM not yet handed out */
@@ -140,6 +140,6 @@ enum { MW_CURSOR_ARROW = 0, MW_CURSOR_HELP, MW_CURSOR_HAND, MW_CURSOR_IBEAM, MW_
        MW_CURSOR_PEN, MW_CURSOR_HRESIZE, MW_CURSOR_VRESIZE, MW_CURSOR_DIAG_NWSE, MW_CURSOR_DIAG_NESW, MW_CURSOR_COUNT };
 #define MWP_FLAG_RING3 8u           /* mwp trailer flag (tools/mwp_pack.py --ring3): run this program in ring 3 with ABI 3 */
 
-#define MWP_SYSCALL_TABLE_ADDR 0x8F0000u      /* must equal kernel/memmap.h's MW_MWP_SYSCALL_ADDR (the kernel asserts it) */
+#define MWP_SYSCALL_TABLE_ADDR 0x8F0000u      /* must equal src/arch/i386/mm/memmap.h's MW_MWP_SYSCALL_ADDR (the kernel asserts it) */
 
 #endif

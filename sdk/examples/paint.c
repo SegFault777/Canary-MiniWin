@@ -4,7 +4,7 @@
  * Shows the error path too: when the disk has no room, err_text says why in the status line. ESC quits.
  * On a kernel with API version 4 the pointer becomes a pen over the canvas (set_cursor), and a right-click on a colour swatch opens a menu the
  * program builds itself (menu_popup): use that colour, fill the canvas with it, clear the canvas. */
-#include "miniwin.h"
+#include "../include/miniwin.h"
 
 void mwp_entry(void) {
     if (!mw_has(2)) return;

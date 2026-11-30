@@ -2,7 +2,7 @@
 
 A question the system asks -- Notepad's "Save changes?", Save As and Help boxes, MiniWeb's About box, Display Properties' "Keep this screen size?"
 and restart question, the Fonts folder's "this font is very small" question and Add Fonts -- is a **window of its own**. Before alpha-14 these were
-drawn inside their owner and took every click and key until answered. The code is `kernel/ui/dialog.h`.
+drawn inside their owner and took every click and key until answered. The code is `src/ui/dialog.h`.
 
 ## What a dialog window does
 

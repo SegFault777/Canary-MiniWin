@@ -5,7 +5,7 @@ a network stack with TLS 1.2, and a small browser. There is no libc and no mallo
 
 ## One translation unit, layered by include order
 
-The whole kernel compiles from `kernel/kernel.c` as a single translation unit; every module is a header full of
+The whole kernel compiles from `src/init/main.c` as a single translation unit; every module is a header full of
 `static` functions. That keeps the binary small (the linker never has to guess what is dead) and means **the
 order of the `#include`s in `kernel.c` is the dependency order**: a module may use anything included above it,
 nothing below. Read that file's header comment for the layer map.
@@ -13,11 +13,11 @@ nothing below. Read that file's header comment for the layer map.
 | layer | where | what |
 |---|---|---|
 | hardware & protocols | `kernel/*.h` | video, input, disk, PCI, NIC drivers, ARP/IP/UDP/TCP, DNS, DHCP, TLS + crypto, HTTP |
-| HTML5 engine | `kernel/dom.h css.h layout.h render.h` | tokenizer/tree builder, CSS cascade, pixel layout, painter (see README) |
-| **design** | `kernel/ui/theme.h`, `ui/themes/*.h`, `ui/widgets.h` | color roles + metrics, and every reusable piece of chrome |
+| HTML5 engine | `src/web/dom.h css.h layout.h render.h` | tokenizer/tree builder, CSS cascade, pixel layout, painter (see README) |
+| **design** | `src/ui/theme.h`, `ui/themes/*.h`, `ui/widgets.h` | color roles + metrics, and every reusable piece of chrome |
 | system | `kernel/sys/` | `util` (string/number helpers), `lang` (language + IME state), `power`, `boot` |
-| shell | `kernel/ui/` | `icons clock window taskbar startmenu desktop_files resize cursor compose input` |
-| apps | `kernel/apps/` | `notepad/*`, `setting`, `web/*` (state, address, fetch, page, autotest, view), `terminal` |
+| shell | `src/ui/` | `icons clock window taskbar startmenu desktop_files resize cursor compose input` |
+| apps | `src/apps/` | `notepad/*`, `setting`, `web/*` (state, address, fetch, page, autotest, view), `terminal` |
 
 `kmain()` is only `kernel_boot()` followed by the loop `handle_mouse(); handle_keyboard(); poll network; render_frame();`.
 Anything that decides *what a click means* is in `ui/input.h`; anything that decides *what a window looks like* is
@@ -25,7 +25,7 @@ in the app's own module, built from widgets.
 
 ## The design module
 
-Nothing outside `kernel/ui/themes/` names a raw color or a chrome size.
+Nothing outside `src/ui/themes/` names a raw color or a chrome size.
 
 * **`ui/themes/<name>.h`** — the whole look: color *roles* (`TH_FACE`, `TH_ACCENT`, `TH_LIGHT`, `TH_SHADOW`,
   `TH_FIELD`, `TH_CONSOLE`, ...) and metrics (`TH_TITLEBAR_H`, `TH_BTN_W`, `TH_TASKBAR_H`, shadow offsets).
@@ -51,14 +51,14 @@ hit-testing and by `ui_titlebar_buttons` for drawing, so the two can never drift
 
 ## Memory
 
-`kernel/memmap.h` is the one place that lists fixed physical addresses (network arena, HTML engine arena, icon
+`src/arch/i386/mm/memmap.h` is the one place that lists fixed physical addresses (network arena, HTML engine arena, icon
 cache, program slot). Compile-time asserts keep regions from overlapping. `build.sh` checks that `.bss` stays
 below the stack's guard band.
 
 ## Disk layout and crash safety
 
-The disk map lives in the header comment of `kernel/fs.h`: boot sector, stage 2, the kernel, the icon catalog, and then the
-**root volume** -- an **MWFS** file system (`kernel/mwfs.h`, namespace and mounts in `kernel/vfs.h`) with directories of any depth,
+The disk map lives in the header comment of `src/fs/mwfs/fs.h`: boot sector, stage 2, the kernel, the icon catalog, and then the
+**root volume** -- an **MWFS** file system (`src/fs/mwfs/mwfs.h`, namespace and mounts in `src/fs/vfs/vfs.h`) with directories of any depth,
 files that grow and a free-space bitmap. There is no journal: a save builds the new file in a fresh inode and one directory-entry
 sector write switches the name over, so an interruption leaves the old file or the whole new one and, at worst, garbage that
 `part check <id> fix` collects; every file carries a CRC-32 that loads verify. The old "slot" API survives in `fs.h` as an index of

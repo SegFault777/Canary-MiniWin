@@ -25,7 +25,7 @@ Other checks:
 | script | what it checks | time |
 |---|---|---|
 | `tools/test/check_docs.py` | every relative link in the README and `docs/` resolves, every `docs/...` path mentioned in the sources exists, `SOURCE-MAP.md` is current | seconds |
-| `tools/test/check_version.sh` | `kernel/version.h`, the README ("Current version") and the first CHANGELOG entry name the same version | seconds |
+| `tools/test/check_version.sh` | `include/kernel/version.h`, the README ("Current version") and the first CHANGELOG entry name the same version | seconds |
 | `tools/test/qemu_storage.py` | boots IDE, AHCI, SCSI, NVMe, floppy and ATAPI topologies in QEMU: boot disk found, `os-inst` onto a second disk and booting the result, a Notepad save landing on the floppy, a known disc read back (the root filesystem it writes is compared too) | about 10 minutes |
 | `tools/test/qemu_power.py` | MiniShell's `shutdown` powers QEMU off (i440FX, Q35; ACPI hidden -> fallback) | 1 minute |
 | `tools/test/ui_golden.sh`, `ui_golden_files.sh` | pixel-exact screenshot tours (classic and dark themes, MiniFiles) | 3 minutes each |

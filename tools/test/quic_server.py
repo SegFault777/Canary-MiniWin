@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""A small QUIC v1 + TLS 1.3 + HTTP/3 server for testing kernel/quic.h and kernel/h3.h on the build host (no QEMU, no network).
+"""A small QUIC v1 + TLS 1.3 + HTTP/3 server for testing src/net/quic/quic.h and src/net/quic/h3.h on the build host (no QEMU, no network).
 
 It is written from the RFCs (9000, 9001, 9002 loss recovery in spirit, 9114, 9204) on top of the `cryptography` package only, and shares no
 code with the kernel's C implementation, so a misreading of the specification would have to be made twice to go unnoticed.
@@ -83,7 +83,7 @@ def unprotect(data, off, end, po, keys, largest, short):
 
 # ---- Huffman (the table comes from the kernel's own h3.h, which tools/gen_huffman.py verified against libnghttp2) ----
 def load_huff():
-    src = open(os.path.join(os.path.dirname(__file__), "../../kernel/h3.h")).read()
+    src = open(os.path.join(os.path.dirname(__file__), "../../src/net/quic/h3.h")).read()
     code = [int(x.rstrip("u"), 16) for x in re.search(r"h3_huff_code\[257\] = \{(.*?)\};", src, re.S).group(1).replace("\n", " ").split(",") if x.strip()]
     ln = [int(x) for x in re.search(r"h3_huff_len\[257\] = \{(.*?)\};", src, re.S).group(1).replace("\n", " ").split(",") if x.strip()]
     return code, ln

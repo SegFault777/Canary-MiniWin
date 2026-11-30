@@ -14,7 +14,7 @@ upstream's ~2.9MB (which covers CJK ideographs and Latin Extended ranges
 MiniWin has no use for) while remaining a faithful, regeneratable copy of
 Galmuri's actual bitmap data.
 
-Both the English (kernel/font.h) and Hangul (kernel/font_ko.h,
+Both the English (src/gfx/font/font.h) and Hangul (src/gfx/font/font_ko.h,
 font_ko_data.h) glyph tables are generated from this BDF by
 tools/gen_latin_font.py and tools/gen_hangul_font.py respectively, so the
 whole UI shares one consistent 11x11 bitmap style instead of mixing two

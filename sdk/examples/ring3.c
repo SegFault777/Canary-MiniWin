@@ -13,7 +13,7 @@
  *   8 write past the end of a heap block (the guard page right after it: page fault; the up-to-3 bytes of alignment padding are the block's own)   9 use a block after freeing it (page fault)
  *   0 free the same block twice (the program is stopped: invalid free)                      b overflow a local buffer (the stack protector stops it)
  * (The mouse and the window's own controls are not involved: it is a keyboard program.) */
-#include "miniwin.h"
+#include "../include/miniwin.h"
 
 static int privilege_level(void) { unsigned cs; __asm__ volatile ("movl %%cs, %0" : "=r"(cs)); return (int)(cs & 3u); }
 static void __attribute__((noinline)) smash(const char *src) { volatile char buf[8]; int i = 0; while (src[i] && i < 60) { buf[i] = src[i]; i++; } buf[i] = 0; }

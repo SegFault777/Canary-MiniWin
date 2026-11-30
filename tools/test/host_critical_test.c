@@ -97,13 +97,13 @@ static void outl(u16 p, u32 v) { (void)p; (void)v; }
 static u32  inl(u16 p) { (void)p; return 0; }
 static void io_wait(void) {}
 
-#include "../../kernel/ata.h"
-#include "../../kernel/fs.h"
-#include "../../kernel/tcp.h"
-#include "../../kernel/udp.h"
-#include "../../kernel/dns.h"
-#include "../../kernel/dhcp.h"
-#include "../../kernel/tls.h"
+#include "../../src/drivers/storage/ata.h"
+#include "../../src/fs/mwfs/fs.h"
+#include "../../src/net/tcp/tcp.h"
+#include "../../src/net/udp/udp.h"
+#include "../../src/net/udp/dns.h"
+#include "../../src/net/udp/dhcp.h"
+#include "../../src/net/tls/tls.h"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

@@ -7,7 +7,7 @@ the taskbar, the list continues at the **top of the next column to the right**. 
 
 1. the five apps: **NOTEPAD, SETTING, MINIWEB, MINISHELL, MINIFILES**;
 2. one icon for every **saved document** (a page icon, named after the document);
-3. one icon for every **installed program** (a "program" icon).
+3. one icon for every **installed program** (a "program" icon; the stock image has GREETER, HELLO, TETRIS, MINES and a few more).
 
 **Double-click** an icon to open it: an app or document opens a window, a program runs. Long names are shortened to seven letters and
 a `~`; the part after the dot is shown on a second line. There is room for as many documents and programs as the disk holds
@@ -52,7 +52,7 @@ A plain-text editor; you can have several windows open at once.
   * **Help:** *Keys* (the shortcuts) and *About Notepad*.
 * **New documents are named `DOC.TXT`**, then `DOC (1).TXT`, `DOC (2).TXT`, ... (names may contain spaces inside and parentheses;
   in MiniShell put such a name in double quotes: `cat "DOC (1).TXT"`).
-* **Save As:** a small dialog asks for the file name (1-31 letters, digits, `.`, `_`, `-`, `,`, space and parentheses; no leading or trailing
+* **Save As:** a small dialog (a window of its own: drag it by its title bar) asks for the file name (1-31 letters, digits, `.`, `_`, `-`, `,`, space and parentheses; no leading or trailing
   space). Enter or *Save* saves a copy under the
   new name and leaves the original alone; *Cancel* or **Esc** changes nothing. A name that another document already has is refused.
 * **Limits:** a document is up to 4 KB of text; how many you can keep is only limited by the disk. If the disk is full, saving says
@@ -64,8 +64,9 @@ A plain-text editor; you can have several windows open at once.
 ## Setting (the Control Panel)
 
 SETTING.MWP opens the Control Panel: a grid of nine icons, like the Windows 95 one. Double-click an icon (or select it and press Enter)
-to open its page; **Back** returns to the grid. The change takes effect at once (nothing is kept across a reboot yet).
-**Date/Time** (a Windows 95 style property sheet: the *Date & Time* tab shows a month calendar and an analog clock with the time in digits; the *Time Zone* tab sets the hours from UTC, which the clock and the `tick` command use, and the 12- or 24-hour clock; **OK**, **Cancel** and **Apply** work as usual. The date and the time themselves are shown, not set), **Display** (12- or 24-hour clock; the desktop colour),
+to open its page; **Back** returns to the grid. A change takes effect at once. On an installed disk the language, the input methods, the desktop colour and the time zone
+are kept in `/etc/SYSTEM.CFG` and are there after a restart; the rest (12/24-hour clock, Sounds, Mouse, Keyboard) is not kept yet, and a live disc keeps nothing.
+**Date/Time** (a Windows 95 style property sheet: the *Date & Time* tab shows a month calendar and an analog clock with the time in digits; the *Time Zone* tab sets the hours from UTC, which the clock and the `tick` command use, and the 12- or 24-hour clock; **OK**, **Cancel** and **Apply** work as usual. The date and the time themselves are shown, not set), **Display** (a property sheet: *Background* picks the desktop colour; *Settings* picks the screen area -- 320 x 200, 640 x 480 or 854 x 480 -- which restarts the computer after asking, in a dialog window),
 **Keyboard** (which input methods Right Alt cycles through), **Mouse** (pointer speed; double-click time), **Power** (restart / shut
 down; click twice), **Regional Settings** (menus and messages in English or Korean), **Sounds** (whether programs' beeps are heard),
 **System** (version, CPU, memory, screen) and **Font** (kerning: tighter letter pairs such as AV and To in menus and labels; the shell
@@ -99,10 +100,11 @@ to choose it; clicking anywhere else closes it.
 
 ## MiniWeb
 
-A small web browser: an address bar with a **GO** button, links you can click, and an HTML/CSS renderer that is deliberately
-limited (no images, no scripts, no floating or absolutely positioned layout). It needs a network card ([FILES-AND-DISKS.md](FILES-AND-DISKS.md)
-lists the supported ones) and a DHCP network such as QEMU's `-nic user`. HTTPS is supported with a built-in list of root certificates.
-It is a demonstration of the network stack, not a replacement for a real browser.
+A small web browser: an address bar with a **GO** button, links you can click, back and forward, and its own engine for HTML5, CSS3 and JavaScript, with
+images (PNG, JPEG and the first frame of a GIF). It is a small engine, not a complete one: no cookies yet, no WebP or SVG, and parts of CSS3 and of JavaScript are missing
+(see the [roadmap](../project/ROADMAP.md)). It needs a network card ([FILES-AND-DISKS.md](FILES-AND-DISKS.md)
+lists the supported ones) and a DHCP network such as QEMU's `-nic user`. HTTPS (TLS 1.3 and 1.2) and HTTP/3 are supported, with a built-in list of root certificates.
+It is a demonstration of what the network stack and the engine can do, not a replacement for a real browser.
 
 ## MiniShell
 

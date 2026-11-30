@@ -49,7 +49,7 @@ sit on top. Not supported: VMware e1000e/vmxnet3, VirtualBox PCnet, virtio-net.
 | `fatal.h` | the interrupt descriptor table (32 exception vectors) and the blue-screen error | `MW-K10 CPU_EXCEPTION_*` |
 | `sysinfo.h` | CPUID, TSC speed and load, PCI display adapter name, VESA video memory, RAM size | for `fetch` |
 
-## USB (`kernel/usb/`)
+## USB (`src/drivers/bus/usb/`)
 
 | file | what |
 |---|---|

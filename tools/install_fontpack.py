@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Writes a font pack (tools/gen_font_pack.py) into a disk image at kernel/fs.h's MW_FONT_LBA, zero-filling the rest of the region.
+"""Writes a font pack (tools/gen_font_pack.py) into a disk image at src/fs/mwfs/fs.h's MW_FONT_LBA, zero-filling the rest of the region.
 
     tools/install_fontpack.py IMAGE PACK        # PACK: third_party/galmuri-font/fontpack-min.bin (Galmuri11 only) or fontpack-full.bin
 
@@ -12,7 +12,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-fs_h = open(os.path.join(HERE, "..", "kernel", "fs.h")).read()
+fs_h = open(os.path.join(HERE, "..", "src", "fs", "mwfs", "fs.h")).read()
 LBA = int(re.search(r"#define\s+MW_FONT_LBA\s+(\d+)u?", fs_h).group(1))
 SECTORS = int(re.search(r"#define\s+MW_FONT_SECTORS\s+(\d+)u?", fs_h).group(1))
 

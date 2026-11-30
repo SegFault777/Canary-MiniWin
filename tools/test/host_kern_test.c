@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Kerning (kernel/font.h, 1.1-alpha-12): properties that must hold for EVERY pair of printable ASCII letters, checked against the
+/* Kerning (src/gfx/font/font.h, 1.1-alpha-12): properties that must hold for EVERY pair of printable ASCII letters, checked against the
  * real kernel code (font.h is included as it is; only the screen is stubbed out).
  *   - the advance never exceeds the fixed cell, so kerned text is never wider than fixed text;
  *   - a pair never moves by more than KERN_MAX, and never apart (kern <= 0);
@@ -12,8 +12,8 @@ typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef int32_t 
 #define IO_H
 #define VGA_H
 static void bb_putpixel(int x, int y, u32 c) { (void)x; (void)y; (void)c; }
-#include "../../kernel/font_latin_data.h"
-#include "../../kernel/font.h"
+#include "../../generated/include/font_latin_data.h"
+#include "../../src/gfx/font/font.h"
 
 static int fails, checks;
 #define CHECK(cond, ...) do { checks++; if (!(cond)) { fails++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

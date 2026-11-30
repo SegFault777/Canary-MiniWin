@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The Terminal's `off` must really power the virtual machine off (kernel/acpi.h), on QEMU's i440FX and Q35 chipsets and with
+"""The Terminal's `off` must really power the virtual machine off (src/platform/pc/acpi/acpi.h), on QEMU's i440FX and Q35 chipsets and with
    ACPI tables hidden from the guest (hypervisor-port fallback). Needs build/os-image.img.
      tools/test/qemu_power.py"""
 import os, subprocess, sys, time

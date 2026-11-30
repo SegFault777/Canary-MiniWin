@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Builds the FONT PACK (third_party/galmuri-font/fontpack.bin): the extra faces of the full image -- Galmuri7, Galmuri9, Galmuri14 and
-Galmuri11 Bold -- as glyph tables the kernel can use at once (1.1-alpha-14, see docs/dev and kernel/fontpack.h).
+Galmuri11 Bold -- as glyph tables the kernel can use at once (1.1-alpha-14, see docs/dev and src/gfx/font/fontpack.h).
 
 Galmuri11 (regular) is face 0 and the DEFAULT: the kernel no longer carries its Hangul table (that was 62,755 bytes of a kernel that
-had run out of room); fontpack_boot() (kernel/fontpack.h) loads face 0 from the pack at boot. There are two packs: fontpack-min.bin
+had run out of room); fontpack_boot() (src/gfx/font/fontpack.h) loads face 0 from the pack at boot. There are two packs: fontpack-min.bin
 (Galmuri11 only: what the 1.44 MB floppy image and a plain build have) and fontpack-full.bin (the five faces of the ISO). The pack lives
-in the system area of the image (kernel/fs.h MW_FONT_LBA .. +MW_FONT_SECTORS), so an installed system carries it too.
+in the system area of the image (src/fs/mwfs/fs.h MW_FONT_LBA .. +MW_FONT_SECTORS), so an installed system carries it too.
 
 A face is `cell` rows of u16 per glyph (MSB-aligned, bit 15 = the leftmost pixel; a 7-pixel face just uses fewer bits), the same layout as
 the built-in tables, in this order: the 11172 Hangul syllables (so face 0's table sits where font8x8_ko always pointed), the 51 jamo
 U+3131..U+3163, then LATIN_COUNT glyphs (U+0020..U+007E). Each face is
-one LZ4 block (kernel/lz.h decodes it). The pack:
+one LZ4 block (src/lib/lz/lz.h decodes it). The pack:
 
     sector 0   header: "MWFP", u32 version (1), u32 count, then `count` entries of 40 bytes:
                  char name[16]; u8 cell; u8 bold; u16 0; u32 start_sector (from the pack's first sector); u32 sectors;
@@ -20,13 +20,13 @@ one LZ4 block (kernel/lz.h decodes it). The pack:
 
 The glyph placement is tools/bdf_common.py's place_glyph(): baseline on the cell's last row (cap letters and every Hangul syllable flush
 with the cell). The tails of g j p q y and the comma that go below the cell are KEPT (1.1-alpha-14): a face's Latin glyphs are `cell + desc`
-rows each, the entry's former padding field holds desc (0 = none, as before), and kernel/font.h draws the extra rows under the cell.
+rows each, the entry's former padding field holds desc (0 = none, as before), and src/gfx/font/font.h draws the extra rows under the cell.
 
     tools/gen_font_pack.py --min                  # fontpack-min.bin: Galmuri11 only, from third_party/galmuri-font/Galmuri11-subset.bdf
     tools/gen_font_pack.py --bdf-dir DIR          # DIR holds Galmuri7.bdf, Galmuri9.bdf, Galmuri14.bdf, Galmuri11-Bold.bdf (from the
                                                   # Galmuri release zip, SIL OFL 1.1); writes fontpack-full.bin (and the min pack too)
     tools/gen_font_pack.py --check                # (no BDFs needed) validates both checked-in packs: header, CRCs, round trip,
-                                                  # and that face 0 hashes to KO_FONT_CHECKSUM (kernel/font_ko_data.h)
+                                                  # and that face 0 hashes to KO_FONT_CHECKSUM (generated/include/font_ko_data.h)
 """
 import argparse
 import os
@@ -56,7 +56,7 @@ SYL_BASE, SYL_COUNT = 0xAC00, 11172
 JAMO_BASE, JAMO_COUNT = 0x3131, 51
 SECTOR = 512
 HDR_ENTRY = 40
-KO_CHECKSUM = int(__import__("re").search(r"KO_FONT_CHECKSUM\s+0x([0-9A-Fa-f]+)u", open(os.path.join(HERE, "..", "kernel", "font_ko_data.h")).read()).group(1), 16)
+KO_CHECKSUM = int(__import__("re").search(r"KO_FONT_CHECKSUM\s+0x([0-9A-Fa-f]+)u", open(os.path.join(HERE, "..", "generated", "include", "font_ko_data.h")).read()).group(1), 16)
 
 
 def face_rows(glyphs, cell, path):

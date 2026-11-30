@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Host test for the pointer trails of kernel/ui/cursor.h (Settings > Mouse > Motion > "Show pointer trails").
+/* Host test for the pointer trails of src/ui/cursor.h (Settings > Mouse > Motion > "Show pointer trails").
  * draw_cursor() is run with a fake millisecond clock and a canvas that bb_putpixel() paints, so what the screen would show is checkable:
  *   - trails off: one pointer, nothing else;
  *   - trails on: the pointer plus ghosts at the positions of the last cursor_trail_n samples (one sample per 28 ms, newest first), none
@@ -20,7 +20,7 @@ static u32 fake_ms = 0; static int clock_runs = 1;
 static u32 mwp_sys_ticks_ms(void) { return clock_runs ? fake_ms : 0; }
 static int cursor_pick(int x, int y) { (void)x; (void)y; return 0; }          /* always the arrow */
 
-#include "../../kernel/ui/cursor.h"
+#include "../../src/ui/cursor.h"
 
 static int fails = 0, checks = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d  %s  ", __FILE__, __LINE__, #c); printf(" " __VA_ARGS__); printf("\n"); } } while (0)

@@ -1,17 +1,17 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_web_test.c -- unit tests for kernel/httpresp.h  (HTTP response handling).
+/* host_web_test.c -- unit tests for src/net/http/httpresp.h  (HTTP response handling).
  * (the HTML engine has its own host_engine_test.c). Pure logic: the real kernel header compiles on
  * the build host with its fixed-address buffer swapped for an ordinary array.
  *   tools/test/run_host_web.sh                                                             */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../../kernel/io.h"
+#include "../../src/arch/i386/cpu/io.h"
 
 static unsigned char hr_store[1 << 20];
 #define HR_BUF hr_store
 #define HR_BUF_SIZE (1u << 18)              /* 256KB, like the kernel */
-#include "../../kernel/httpresp.h"
+#include "../../src/net/http/httpresp.h"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

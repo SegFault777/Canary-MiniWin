@@ -9,7 +9,7 @@
  *   P  pause      R  new game        Esc  quit
  *
  *   sdk/build.sh sdk/examples/tetris.c        sdk/install.sh sdk/examples/tetris.c TETRIS.MWP */
-#include "miniwin.h"
+#include "../include/miniwin.h"
 
 #define BW 10                       /* the well: 10 columns, 20 rows */
 #define BH 20

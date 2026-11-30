@@ -34,7 +34,7 @@ static inline int mw3_sc(int n, int a, int b, int c, int d, int e) {
 }
 
 #ifndef MW3_TABLE_SECTION
-#define MW3_TABLE_SECTION                   /* kernel/compat_rt.c puts the table at the fixed address classic programs expect ... */
+#define MW3_TABLE_SECTION                   /* src/kernel/syscall/compat_rt.c puts the table at the fixed address classic programs expect ... */
 #define MW3_TABLE_STORAGE static
 #endif
 #ifndef MW3_TABLE_STORAGE
@@ -136,7 +136,7 @@ static void __attribute__((no_stack_protector)) mw3_init(void) {
 /* The start-up: byte 0 of the program (the linker script puts mwp_entry first). It sets the table up, runs the program's own entry function --
  * which the program's source calls mwp_entry too, renamed by the #define below -- and ends the program with the exit call (a ring-3 function
  * must not simply `ret` out of the program: there is no caller to return to). */
-#ifndef MW3_NO_CRT                          /* (kernel/compat_rt.c has its own start-up) */
+#ifndef MW3_NO_CRT                          /* (src/kernel/syscall/compat_rt.c has its own start-up) */
 void mw3_main(void);
 void __attribute__((no_stack_protector)) mwp_entry(void) {
     mw3_init();

@@ -28,8 +28,8 @@ qemu-system-i386 -drive format=raw,file=build/os-image.img
 ## 다른 가상 머신 (VMware, VirtualBox)
 
 이미지는 원시 디스크입니다. 변환해서 하드 디스크로 붙이고(또는 플로피 이미지를 플로피로 쓰고) 레거시 BIOS를 골라 부팅하세요.
-정확한 명령, 지원하는 디스크 컨트롤러와 네트워크 카드는 [VIRTUAL-MACHINES.md](../../en/user/VIRTUAL-MACHINES.md)(영어)에 있습니다.
-화면에 `MiniWin ERROR MW-...`로 시작하는 메시지가 나오면 [TROUBLESHOOTING.md](../../en/user/TROUBLESHOOTING.md)(영어)가 각각을 쉬운 말로 설명합니다.
+정확한 명령, 지원하는 디스크 컨트롤러와 네트워크 카드는 [VIRTUAL-MACHINES.md](VIRTUAL-MACHINES.md)에 있습니다.
+화면에 `MiniWin ERROR MW-...`로 시작하는 메시지가 나오면 [TROUBLESHOOTING.md](TROUBLESHOOTING.md)가 각각을 쉬운 말로 설명합니다.
 
 ## 처음 5분
 
@@ -47,7 +47,7 @@ qemu-system-i386 -drive format=raw,file=build/os-image.img
 
 ## 다음으로
 
-* [DESKTOP-AND-APPS.md](../../en/user/DESKTOP-AND-APPS.md) -- 바탕화면, 창, 모든 앱 (영어)
-* [TERMINAL.md](../../en/user/TERMINAL.md) -- MiniShell의 모든 명령 (영어)
-* [FILES-AND-DISKS.md](../../en/user/FILES-AND-DISKS.md) -- 문서, 프로그램, 디스크, 다른 디스크에 설치하기 (영어)
+* [DESKTOP-AND-APPS.md](DESKTOP-AND-APPS.md) -- 바탕화면, 창, 모든 앱
+* [TERMINAL.md](TERMINAL.md) -- MiniShell의 모든 명령
+* [FILES-AND-DISKS.md](FILES-AND-DISKS.md) -- 문서, 프로그램, 디스크, 다른 디스크에 설치하기
 * [FAQ.md](FAQ.md) -- 짧은 답변 (실제 PC? USB? 64비트?)

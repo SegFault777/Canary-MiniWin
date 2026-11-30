@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Installs a bundle of 16x16/32x32 PNG icons directly into an existing
-os-image.img's icon catalog (see kernel/fs.h's ICON_* constants) --
+os-image.img's icon catalog (see src/fs/mwfs/fs.h's ICON_* constants) --
 same "write the disk image offline, no in-OS installer app exists yet"
 approach as tools/install_mwp.py takes for loadable programs.
 
@@ -17,13 +17,13 @@ bundle's Doc.png/32x32 vs doc.png/32x32 casing is inconsistent) and
 installed under the 16x16 directory's uppercased stem, since a name a
 future `run`/lookup call types is far more likely to match "NOTEPAD"
 than "Notepad" or "notepad" -- same ALL-CAPS convention
-kernel/kernel.c already uses for NOTEPAD.MWP and friends.
+src/init/main.c already uses for NOTEPAD.MWP and friends.
 
 Usage: tools/install_icons.py build/os-image.img <bundle-dir> [--set lite|full]
 
 --set picks WHICH icons of the bundle go into the catalog (tools/icon_sets/<set>.txt, one name per line): "lite" (the default) is the
 64 icons that fill the stock catalog -- what the 1.44 MB floppy image carries; "full" is every icon of the bundle except the ones named
-..._DONTUSE, for an image whose catalog (kernel/fs.h ICON_MAX_SLOTS) has room for them (the ISO). Slots are filled in name order.
+..._DONTUSE, for an image whose catalog (src/fs/mwfs/fs.h ICON_MAX_SLOTS) has room for them (the ISO). Slots are filled in name order.
 """
 import os
 import struct
@@ -35,7 +35,7 @@ except ImportError:
     sys.exit("install_icons.py needs Pillow: pip install Pillow --break-system-packages")
 
 SECTOR = 512
-ICON_MAGIC = 0x494D5733  # must match kernel/fs.h's ICON_MAGIC exactly
+ICON_MAGIC = 0x494D5733  # must match src/fs/mwfs/fs.h's ICON_MAGIC exactly
 
 
 def read_define(path, name):
@@ -51,7 +51,7 @@ def load_rgba_bytes(png_path, expect_size):
     img = Image.open(png_path).convert("RGBA")
     if img.size != (expect_size, expect_size):
         sys.exit(f"{png_path}: expected {expect_size}x{expect_size}, got {img.width}x{img.height}")
-    return img.tobytes()  # row-major, R,G,B,A per pixel -- matches kernel/fs.h's icon_load_slot() doc comment
+    return img.tobytes()  # row-major, R,G,B,A per pixel -- matches src/fs/mwfs/fs.h's icon_load_slot() doc comment
 
 
 def collect_icons(bundle_dir):
@@ -92,10 +92,10 @@ def main():
         sys.exit(f"usage: {sys.argv[0]} <image> <bundle-dir> [--set lite|full]")
     image_path, bundle_dir = args[0], args[1]
 
-    icon_base_lba = read_define("kernel/fs.h", "ICON_BASE_LBA")
-    slot_sectors = read_define("kernel/fs.h", "ICON_SLOT_SECTORS")
-    max_slots = read_define("kernel/fs.h", "ICON_MAX_SLOTS")
-    name_maxlen = read_define("kernel/fs.h", "ICON_NAME_MAXLEN")
+    icon_base_lba = read_define("src/fs/mwfs/fs.h", "ICON_BASE_LBA")
+    slot_sectors = read_define("src/fs/mwfs/fs.h", "ICON_SLOT_SECTORS")
+    max_slots = read_define("src/fs/mwfs/fs.h", "ICON_MAX_SLOTS")
+    name_maxlen = read_define("src/fs/mwfs/fs.h", "ICON_NAME_MAXLEN")
 
     icons = collect_icons(bundle_dir)
     wanted = read_set(set_name)
@@ -108,7 +108,7 @@ def main():
         print(f"icon set {set_name!r}: {len(names)} installed; not in this set: {', '.join(skipped)}")
     if len(names) > max_slots:
         sys.exit(f"{len(names)} icons found, but ICON_MAX_SLOTS is only {max_slots} "
-                  f"-- grow ICON_MAX_SLOTS in kernel/fs.h (and re-run build.sh, since "
+                  f"-- grow ICON_MAX_SLOTS in src/fs/mwfs/fs.h (and re-run build.sh, since "
                   f"that changes the disk layout) or trim the bundle.")
 
     with open(image_path, "r+b") as img:

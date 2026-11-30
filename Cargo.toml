@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# MiniWin's Rust half (1.1-alpha-15): the new, higher-level pieces of the low-level code -- the scheduler, the bitmap library -- are
+# written in Rust, `#![no_std]` and WITHOUT `alloc` (only `core`: fixed-size tables, no heap). Everything that touches the hardware
+# directly (boot, interrupt entry, context switch, port I/O) stays C and assembly, and the existing kernel stays C.
+#
+# The version is MiniWin's, written the way Cargo wants it:  x.y-alpha-N -> x.y.0-N,  x.y-beta-N -> x.y.1-N,  x.y-rc-N -> x.y.2-N,
+# x.y (the release) -> x.y.2.   1.1-alpha-15 is therefore 1.1.0-15 (tools/test/check_version.sh checks it against include/kernel/version.h).
+[package]
+name = "mwrs"
+version = "1.1.0-15"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "MiniWin's Rust half: no_std, no alloc"
+publish = false
+
+[lib]
+name = "mwrs"
+path = "src/lib.rs"
+crate-type = ["staticlib", "rlib"]
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1

@@ -1,11 +1,11 @@
 /* ecc_tests.h -- the ECC/ECDSA/ECDH half of host_crypto_test.c (pulled in with
  * -DHAVE_ECC_TESTS). Vectors come from `cryptography`/OpenSSL, see gen_crypto_vectors.py. */
-#include "../../kernel/ecc.h"
-#include "../../kernel/asn1.h"
-#include "../../kernel/bignum.h"
-#include "../../kernel/sha256.h"
-#include "../../kernel/pkcs1.h"
-#include "../../kernel/x509.h"
+#include "../../src/security/crypto/ecc.h"
+#include "../../src/security/crypto/asn1.h"
+#include "../../src/security/crypto/bignum.h"
+#include "../../src/security/crypto/sha256.h"
+#include "../../src/security/crypto/pkcs1.h"
+#include "../../src/security/crypto/x509.h"
 
 static u32 ecc_unhex(const char *s, u8 *out) {
     u32 n = (u32)strlen(s) / 2;

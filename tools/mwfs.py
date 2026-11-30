@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""mwfs.py -- the offline twin of kernel/mwfs.h: format an MWFS volume inside an image file and put files in it.
+"""mwfs.py -- the offline twin of src/fs/mwfs/mwfs.h: format an MWFS volume inside an image file and put files in it.
 
-The build uses it to give the stock image its root filesystem ("/" with the directory tree of kernel/vfs.h) and to install programs
+The build uses it to give the stock image its root filesystem ("/" with the directory tree of src/fs/vfs/vfs.h) and to install programs
 (tools/install_mwp.py); the kernel does the same things at run time with the C code. The two are kept byte-compatible --
 tools/test/run_host_mwfs.sh formats an image with THIS script and then opens, lists and checks it with the C code.
 
@@ -253,7 +253,7 @@ class Vol:
         self.add_entry(dino, name, n, T_FILE)
 
 
-# The standard tree of a root volume: the same list as vfs_root_dirs[] in kernel/vfs.h (a name with a '/' lies inside the one before it).
+# The standard tree of a root volume: the same list as vfs_root_dirs[] in src/fs/vfs/vfs.h (a name with a '/' lies inside the one before it).
 DEFAULT_DIRS = "boot,dev,etc,bin,lib,sys,proc,mnt,tmp,var,home,home/docs,home/dwns,progs"
 
 

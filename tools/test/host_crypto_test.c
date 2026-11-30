@@ -9,11 +9,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../../kernel/io.h"
-#include "../../kernel/sha512.h"
-#include "../../kernel/hmac_sha384.h"
-#include "../../kernel/aes.h"
-#include "../../kernel/gcm.h"
+#include "../../src/arch/i386/cpu/io.h"
+#include "../../src/security/crypto/sha512.h"
+#include "../../src/security/crypto/hmac_sha384.h"
+#include "../../src/security/crypto/aes.h"
+#include "../../src/security/crypto/gcm.h"
 
 static int hexval(char c) { return c <= '9' ? c - '0' : (c | 32) - 'a' + 10; }
 static u32 unhex(const char *s, u8 *out) {
@@ -24,7 +24,7 @@ static u32 unhex(const char *s, u8 *out) {
 }
 
 #ifdef HAVE_ECC_TESTS
-#include "../../kernel/trusted_roots.h"
+#include "../../generated/include/trusted_roots.h"
 #include "ecc_tests.h"
 #endif
 

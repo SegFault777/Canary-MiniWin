@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# The TrueType rasterizer (kernel/ttf.h): Galmuri's TTFs must reproduce the font pack's bitmap faces exactly, other fonts must render,
+# The TrueType rasterizer (src/gfx/font/ttf.h): Galmuri's TTFs must reproduce the font pack's bitmap faces exactly, other fonts must render,
 # hostile fonts must not crash it (ASan/UBSan).  The Galmuri TTFs (SIL OFL 1.1, ~20 MB) are downloaded to /tmp/galmuri if they are not there;
 # without them (no network) that part is skipped.  Other test fonts: whatever .ttf/.otf the system has, plus the CFF one that must be refused.
 #   tools/test/run_host_ttf.sh
 set -euo pipefail
 cd "$(dirname "$0")"
+export CPATH="$PWD/../../src:$PWD/../../generated/include:$PWD/../../include:$PWD/../.."   # the kernel headers include each other by their path under src/
 GAL=${GALMURI_DIR:-/tmp/galmuri}
 mkdir -p "$GAL"
 for f in Galmuri11 Galmuri7 Galmuri9 Galmuri14 Galmuri11-Bold; do

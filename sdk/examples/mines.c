@@ -11,7 +11,7 @@
  *
  *   sdk/build.sh sdk/examples/mines.c        sdk/install.sh sdk/examples/mines.c MINES.MWP */
 #define MW_HEAP_BYTES 8192          /* the default heap (mw_malloc ...): the biggest board is 30 x 16 squares plus the flood-fill queue */
-#include "miniwin.h"
+#include "../include/miniwin.h"
 
 #define CELL 16
 #define MARGIN 8

@@ -1,18 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_js_test.c -- unit tests for kernel/js.h (the JavaScript engine core).  tools/test/run_host_js.sh */
+/* host_js_test.c -- unit tests for src/web/js.h (the JavaScript engine core).  tools/test/run_host_js.sh */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef int i32;
 #define IO_H
-#define IMG_ALLOC(n) malloc(n)     /* kernel/img.h (pulled in through the DOM glue) allocates with these in the host tests */
+#define IMG_ALLOC(n) malloc(n)     /* src/gfx/img.h (pulled in through the DOM glue) allocates with these in the host tests */
 #define IMG_FREE(p)  free(p)
 #define JS_ALLOC(n) malloc(n)
 #define JS_FREE(p)  free(p)
 static char logbuf[4096];
 static void host_log(const char *s) { size_t l = strlen(logbuf); size_t k = strlen(s); if (l + k < sizeof(logbuf) - 1) strcpy(logbuf + l, s); }
 #define JS_LOG(s) host_log(s)
-#include "../../kernel/js.h"
+#include "../../src/web/js.h"
 
 static int checks, failures;
 static u32 fake_ms;

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Dumps the DOM kernel/dom.h builds for an HTML file: a quick way to eyeball the tree builder. */
+/* Dumps the DOM src/web/dom.h builds for an HTML file: a quick way to eyeball the tree builder. */
 #include "rd_host.h"
-#include "../../kernel/dom.h"
+#include "../../src/web/dom.h"
 
 static void dump(u32 n, int depth) {
     rd_node_t *e = &RD_NODES[n];

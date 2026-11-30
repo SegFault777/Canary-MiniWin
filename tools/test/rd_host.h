@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef RD_HOST_H
 #define RD_HOST_H
-/* Host-side arenas for the MiniWeb HTML engine (kernel/dom.h, css.h, layout.h, render.h).
+/* Host-side arenas for the MiniWeb HTML engine (src/web/dom.h, css.h, layout.h, render.h).
  * The kernel gets these from memmap.h as fixed physical addresses; a host test just needs plain
  * arrays and the same macro names. Include this BEFORE the engine headers. */
 #include <stdio.h>

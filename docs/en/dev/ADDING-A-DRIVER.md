@@ -18,15 +18,15 @@ card follows the same steps with `nic.h` instead of `blk.h`.
 * `<name>_read(i, lba, buf)` / `<name>_write(i, lba, buf)` -- one 512-byte sector, `1` on success, `0` on failure.
 * Polled and **bounded**: no wait without a limit. Use `delay_ms()` (PIT) where the hardware needs real time.
 * Log what you found with `serial_puts("[TAG] ...")`.
-* DMA: add a named region to `kernel/memmap.h` (with the assert that it fits and does not overlap), below 4 GB; wrap the hand-off to
+* DMA: add a named region to `src/arch/i386/mm/memmap.h` (with the assert that it fits and does not overlap), below 4 GB; wrap the hand-off to
   the device in `MW_BARRIER()`.
 
 ## 3. Wire it into the block layer
 
-1. `kernel/blk.h`: `#include` your header; add a type to `st_type_t` (or reuse one); give it a range of device indexes
+1. `src/drivers/storage/blk.h`: `#include` your header; add a type to `st_type_t` (or reuse one); give it a range of device indexes
    (`BLK_<NAME>_FIRST`, a count), extend `blk_type_of`, `blk_first_of`, `blk_count_of`, the dispatch in `blk_read`/`blk_write` and the
    copy into `st_devs[]` in `st_scan()`.
-2. `kernel/storage.h`: the type's name in `st_type_names[]`, `st_type_has_driver()`, and -- for read-only media -- an error code
+2. `src/drivers/storage/storage.h`: the type's name in `st_type_names[]`, `st_type_has_driver()`, and -- for read-only media -- an error code
    instead of a target.
 3. MiniShell's `os-inst list` and `part list` and MiniFiles' DISKS tab already loop over every device, so nothing more is needed there.
 

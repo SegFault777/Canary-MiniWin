@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_quic_test.c -- the REAL kernel/quic.h + h3.h + tls.h (QUIC mode) talking to tools/test/quic_server.py over loopback UDP.
+/* host_quic_test.c -- the REAL src/net/quic/quic.h + h3.h + tls.h (QUIC mode) talking to tools/test/quic_server.py over loopback UDP.
  * Only the layer under QUIC is faked: udp_send()/udp_listen() are backed by a BSD socket, the arena is an ordinary array, the clock is
  * CLOCK_MONOTONIC. Everything above (packet protection, TLS 1.3 in CRYPTO frames, certificate validation, HTTP/3, QPACK) is the kernel's code.
  *   usage: host_quic_test <port> <hostname> <expect> [path] [post-body]      or      host_quic_test unit
@@ -74,9 +74,9 @@ static u64 quic_test_now(void) {   /* the certificates mkcerts.sh just made are 
 }
 #define QUIC_NOW_PACKED() quic_test_now()
 
-#include "../../kernel/tls.h"
-#include "../../kernel/httpresp.h"
-#include "../../kernel/h3.h"
+#include "../../src/net/tls/tls.h"
+#include "../../src/net/http/httpresp.h"
+#include "../../src/net/quic/h3.h"
 
 static tls_conn_t conn_storage;
 static int fails;

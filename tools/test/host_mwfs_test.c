@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_mwfs_test.c -- kernel/mwfs.h on a RAM disk: mkfs/open, files from 0 bytes to past the double-indirect boundary,
+/* host_mwfs_test.c -- src/fs/mwfs/mwfs.h on a RAM disk: mkfs/open, files from 0 bytes to past the double-indirect boundary,
  * directories of any depth, replace/rename/unlink, a full volume, a randomized run checked against a model, and a CRASH
  * sweep: every operation is cut off after k sector writes for every k, and the volume must come back with each file
  * either old or new, nothing referenced-but-unmarked, and mwfs_check(fix) leaving a clean volume.
@@ -28,8 +28,8 @@ static int blk_write(int d, u32 lba, const void *buf) {
     memcpy(disk + (size_t)lba * 512, buf, 512);
     return 1;
 }
-#include "../../kernel/mwfs.h"
-#include "../../kernel/vfs.h"
+#include "../../src/fs/mwfs/mwfs.h"
+#include "../../src/fs/vfs/vfs.h"
 
 static int fails = 0, checks = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d  %s  ", __FILE__, __LINE__, #c); printf(" " __VA_ARGS__); printf("\n"); } } while (0)

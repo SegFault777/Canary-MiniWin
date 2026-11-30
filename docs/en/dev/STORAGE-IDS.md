@@ -1,6 +1,6 @@
 # Storage ids and devices
 
-*`kernel/storage.h`. Nothing in that file writes to a disk; installing is `kernel/os_inst.h`.*
+*`src/drivers/storage/storage.h`. Nothing in that file writes to a disk; installing is `src/drivers/storage/os_inst.h`.*
 
 ## Grammar
 
@@ -57,7 +57,7 @@ Namespaces formatted with a block size other than 512 bytes are skipped (with a 
 
 `fd1` is the 1.44 MB floppy the machine was **booted from** (and only that one: a floppy is not probed when the machine booted from
 a hard disk, because an empty drive takes seconds to time out). It has no partitions; `os-inst fd100` is refused like any
-running system. Reads go through a whole-track cache (`kernel/fdc.h`).
+running system. Reads go through a whole-track cache (`src/drivers/storage/fdc.h`).
 
 ## cd ids
 
@@ -109,7 +109,7 @@ clone), the first position wins, deterministically. `ata_read_sector()`/`ata_wri
 
 The same ids name volumes for the file system: `part mount sata101` makes the volume on that partition appear as `/mnt/sata101`
 (the id, in its canonical form, *is* the mount-point name), and `part format`, `part info`, `part check`, `part create/delete/set/merge`
-take them too ([TERMINAL.md](../user/TERMINAL.md)). `part` resolves ids with its own `part_resolve()` in `kernel/apps/shell_part.h`, which
+take them too ([TERMINAL.md](../user/TERMINAL.md)). `part` resolves ids with its own `part_resolve()` in `src/apps/shell_part.h`, which
 differs from `st_resolve()` in one way only: a data volume may be smaller than the 1 MB an installation needs. Everything that could harm
 the running system (formatting, deleting, mounting a second time) refuses a target that overlaps the installation MiniWin booted from.
 

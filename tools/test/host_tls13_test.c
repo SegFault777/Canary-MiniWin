@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* host_tls13_test.c -- the REAL kernel/tls.h (TLS 1.2 and 1.3) talking to a REAL `openssl s_server` over a loopback socket.
+/* host_tls13_test.c -- the REAL src/net/tls/tls.h (TLS 1.2 and 1.3) talking to a REAL `openssl s_server` over a loopback socket.
  * Only the layer under TLS is faked: the tcp_* calls tls.h makes are backed by a non-blocking BSD socket instead of the
  * kernel's TCP stack, port I/O is not needed, and the three TLS buffers are ordinary arrays.
  *   usage: host_tls13_test <port> <hostname> <test_roots.h already compiled in> <expect: 13|12|fail> [ciphersuites-note]
@@ -52,7 +52,7 @@ static u8 raw_arr[0x5000], hs_arr[0x8000], app_arr[0x8000];
 #define MW_TLS_HS_ADDR  ((unsigned long)hs_arr)
 #define MW_TLS_APP_ADDR ((unsigned long)app_arr)
 
-#include "../../kernel/tls.h"
+#include "../../src/net/tls/tls.h"
 
 static u8 test_ca_der[4096]; static u32 test_ca_len;
 static tls_conn_t conn_storage;

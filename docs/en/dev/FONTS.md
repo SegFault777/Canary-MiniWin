@@ -1,6 +1,6 @@
 # Fonts: the font pack, faces, and the TrueType rasterizer
 
-*`kernel/font.h` draws and measures text, `kernel/fontpack.h` reads the pack, `kernel/fontface.h` switches faces, `kernel/ttf.h`
+*`src/gfx/font/font.h` draws and measures text, `src/gfx/font/fontpack.h` reads the pack, `src/gfx/font/fontface.h` switches faces, `src/gfx/font/ttf.h`
 turns a `.ttf` into a face. `tools/gen_font_pack.py` writes the pack.*
 
 ## What a face is
@@ -22,7 +22,7 @@ built-in 11-pixel tables on purpose and scales them to the page's own font size,
 ## The font pack (`MW_FONT_LBA`, 640 sectors, [DISK-LAYOUT.md](DISK-LAYOUT.md))
 
 Sector 0: `MWFP`, version 1, count, then 40-byte entries (name, cell, bold, desc, start sector, sectors, raw bytes, packed bytes,
-CRC-32 of the raw bytes). Each face is one LZ4 block (`kernel/lz.h`) of the three tables above, in that order. Face 0 is
+CRC-32 of the raw bytes). Each face is one LZ4 block (`src/lib/lz/lz.h`) of the three tables above, in that order. Face 0 is
 **Galmuri11**, the default; the ISO's full pack adds Galmuri7, 9, 14 and 11 Bold, the floppy and plain builds carry face 0 only.
 `fontpack_boot()` loads face 0 at boot and checks it against `KO_FONT_CHECKSUM`; a damaged pack costs the Hangul glyphs, nothing else.
 `tools/gen_font_pack.py --check` validates both checked-in packs.
@@ -34,7 +34,7 @@ this screen: Galmuri7 at 320x200, Galmuri11 otherwise), bit 7 = "screen size not
 size?* box). `stage2` reads only the size bits. Changing the size keeps the face bits and the other way round. A live (ISO) boot
 cannot write the sector, so a choice lasts until the next restart. Write the byte from Python, never with a shell `printf '\x..'`.
 
-## The TrueType rasterizer (`kernel/ttf.h`, 1.1-alpha-14)
+## The TrueType rasterizer (`src/gfx/font/ttf.h`, 1.1-alpha-14)
 
 `ttf_open()` takes a font in memory (`.ttf`, a TrueType-flavoured `.otf`, the first font of a `.ttc`), `ttf_gid()` maps a code point
 through the cmap (formats 4 and 12), `ttf_render()` makes one glyph's rows, `ttf_make_face()` makes a whole face in the pack's layout.
@@ -53,7 +53,7 @@ through the cmap (formats 4 and 12), `ttf_render()` makes one glyph's rows, `ttf
 - **Test.** `tools/test/run_host_ttf.sh` rasterizes the five Galmuri TTFs and requires all 56,590 glyphs to equal the pack's bitmap
   faces pixel for pixel, renders other fonts, and fuzzes hostile input under ASan/UBSan.
 
-## Installed TrueType fonts (`kernel/fonttf.h`, `kernel/apps/setting_addfont.h`)
+## Installed TrueType fonts (`src/gfx/font/fonttf.h`, `src/apps/setting_addfont.h`)
 
 *Install New Font* in the Fonts folder opens the **Add Fonts** dialog (a modal panel over the page, in the manner of Windows 95: list of font
 files, folder list, drive drop-down, "Copy fonts to Fonts folder", OK / Cancel / Select All / Help / a grey Network...). OK checks each file

@@ -8,7 +8,7 @@
  *   4 runaway recursion (stack overflow)                    5 divide by zero          6 invalid instruction
  * Not covered, and honest about it: a program in ring 0 can still write to the kernel's DATA (that needs ring 3), and a loop that never
  * calls present / key_poll / sleep_ms freezes the desktop (there is no timer interrupt to take the CPU back). */
-#include "miniwin.h"
+#include "../include/miniwin.h"
 
 static int recurse(int n) { volatile char pad[400]; pad[0] = (char)n; return recurse(n + 1) + pad[0]; }
 

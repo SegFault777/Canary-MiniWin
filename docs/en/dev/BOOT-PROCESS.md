@@ -1,7 +1,7 @@
 # Boot process
 
-> **Error codes.** Every boot error has a code and a name -- never just "disk error". Stage 1 (`boot/boot.asm`), stage 2
-> (`boot/stage2.asm`), the partition chain loader (`boot/chain_mbr.asm`) and the kernel (`kernel/fatal.h`) all use this table.
+> **Error codes.** Every boot error has a code and a name -- never just "disk error". Stage 1 (`src/arch/i386/boot/boot.asm`), stage 2
+> (`src/arch/i386/boot/stage2.asm`), the partition chain loader (`src/arch/i386/boot/chain_mbr.asm`) and the kernel (`src/arch/i386/irq/fatal.h`) all use this table.
 > Where it applies the message adds the BIOS's own error code (`AH=`), the sector (`LBA=`) and the BIOS drive number (`DL=`).
 >
 > | code | name | raised by | meaning |
@@ -35,7 +35,7 @@ Since alpha-7 the whole chain works from a floppy:
 * **Stage 2** asks the BIOS for the geometry (INT 13h AH=08h; a 1.44 MB default if it will not say), reads the kernel a track
   piece at a time through a bounce buffer at `0x1000` (so the floppy DMA never crosses a 64 KB boundary), copies it to its
   address, and passes the geometry to the kernel at `0x50C`/`0x50D`.
-* **The kernel** (`kernel/fdc.h`) drives the floppy controller and ISA DMA channel 2 for the floppy it booted from -- a
+* **The kernel** (`src/drivers/storage/fdc.h`) drives the floppy controller and ISA DMA channel 2 for the floppy it booted from -- a
   standard 1.44 MB disk, registered as `fd1` -- reading and caching a whole 18-sector track per access (a real floppy loses a
   revolution per skipped sector otherwise). The motor stays on: there is no timer to turn it off.
 * `tools/install_all.sh` writes `build/os-image-floppy.img`, the image padded to 1,474,560 bytes. Use that as the floppy image
@@ -57,13 +57,13 @@ what it was.
 ## Stages
 
 1. **BIOS** loads the first sector of the boot disk to `0x7C00` and jumps there with `DL` = the BIOS drive number.
-2. **Stage 1** (`boot/boot.asm`, exactly 512 bytes). Saves `DL` at `0x0500`. Copies the install fields from its own sector
+2. **Stage 1** (`src/arch/i386/boot/boot.asm`, exactly 512 bytes). Saves `DL` at `0x0500`. Copies the install fields from its own sector
    into the boot info block (below). Reads **stage 2** (4 sectors) at `install_base + 1` with `INT 13h` extensions
    (AH=42h, a disk address packet) and jumps to it.
-3. **Stage 2** (`boot/stage2.asm`, at `0x0600`). Walks the BIOS VBE mode list for a 640x480x32 mode, probes RAM
+3. **Stage 2** (`src/arch/i386/boot/stage2.asm`, at `0x0600`). Walks the BIOS VBE mode list for a 640x480x32 mode, probes RAM
    (`INT 15h E801`), enables A20, loads the GDT, then reads the **kernel** at `install_base + 5` in 64-sector chunks to
    physical `0x10000` (1024 sectors = 512 KB, ending at `0x90000`), and switches to protected mode.
-4. **Kernel** (`kernel/kernel.c`): `kernel_boot()` first locates its own disk (below), then initialises everything else.
+4. **Kernel** (`src/init/main.c`): `kernel_boot()` first locates its own disk (below), then initialises everything else.
 
 Both loader stages add `install_base` as a **32-bit** value: a partition's LBAs routinely exceed 65535.
 
@@ -84,8 +84,8 @@ grows past offset 432.
 
 ## Finding the boot disk
 
-The kernel reaches disks through the legacy ATA ports (`kernel/ata.h`), AHCI SATA ports (`kernel/ahci.h`) and LSI Logic / MPT SCSI controllers (`kernel/mpt.h`), put in one
-device table by `kernel/blk.h`. `kernel_boot()` scans PCI, then calls `st_boot_locate(base, id)` (`kernel/storage.h`)
+The kernel reaches disks through the legacy ATA ports (`src/drivers/storage/ata.h`), AHCI SATA ports (`src/drivers/storage/ahci.h`) and LSI Logic / MPT SCSI controllers (`src/drivers/storage/mpt.h`), put in one
+device table by `src/drivers/storage/blk.h`. `kernel_boot()` scans PCI, then calls `st_boot_locate(base, id)` (`src/drivers/storage/storage.h`)
 before anything touches the disk. The BIOS can boot from any bus it has a driver for, and the kernel has to find the same
 disk again by itself; it walks the table in order (ide1-4, then sata1, sata2, ..., then scsi1, scsi2, ...) and takes the first disk whose sector
 at `base` matches:
@@ -99,26 +99,26 @@ If nothing matches (booted from a bus this build cannot drive) the kernel falls 
 logs it. The result is the pair `blk_boot_dev` / `blk_boot_base`; `ata_read_sector()` and `ata_write_sector()` use them, so
 the icon catalog and the program loader need no change.
 
-Once the boot disk is known, `kernel_boot()` mounts the **root volume** (`fs_boot_mount()` in `kernel/fs.h`: an MWFS at LBA
+Once the boot disk is known, `kernel_boot()` mounts the **root volume** (`fs_boot_mount()` in `src/fs/mwfs/fs.h`: an MWFS at LBA
 `MW_ROOTFS_LBA` of the installation, as long as the superblock says), re-reads `/home/docs` and `/progs` into the desktop's slot indexes
 and, a little earlier, starts the USB host controllers (`usb_init()`), so a USB keyboard works as soon as the desktop is up. If the
 root volume cannot be mounted the desktop still starts (without documents) and MiniShell says why; the serial port logs
 `[BOOT] installation base LBA <n> on <type><k>` (`ide1`, `sata2`, ...).
 
-## The optional chain loader (`boot/chain_mbr.asm`)
+## The optional chain loader (`src/arch/i386/boot/chain_mbr.asm`)
 
 446 bytes of code that `os-inst` writes into a disk's MBR **only if bytes 0-445 are all zero**. It relocates itself to
 `0x0600`, finds the first partition-table entry with status `0x80`, reads that partition's first sector to `0x7C00` and
 jumps to it with `DL` and `DS:SI` set as the classic convention says. It prints `MiniWin: no active partition`,
 `cannot read the partition` or `partition is not bootable` and halts otherwise. `build.sh` assembles it and
-`tools/gen_chain_mbr.py` turns it into `kernel/chain_mbr.h` (committed, regenerated on every build, so it cannot drift).
+`tools/gen_chain_mbr.py` turns it into `generated/include/chain_mbr.h` (committed, regenerated on every build, so it cannot drift).
 
 ## Paging (1.1-alpha-11)
 
-After the memory manager starts, `paging_init()` (`kernel/paging.h`) switches the CPU to paged addressing with an **identity map**, so no
+After the memory manager starts, `paging_init()` (`src/arch/i386/mm/paging.h`) switches the CPU to paged addressing with an **identity map**, so no
 address the kernel uses changes. RAM below 1 GB is mapped with 4 KB pages (one table per 4 MB, about 128 KB for 128 MB), everything else up
 to 4 GB (RAM above 1 GB, the frame buffer, device registers) with 4 MB pages. Protections: page 0 is not present (null pointers fault),
-the kernel's code and constants (`0x10000` up to `_ro_end`, set in `kernel/link.ld`) are read-only (CR0.WP), and a guard page sits under
+the kernel's code and constants (`0x10000` up to `_ro_end`, set in `linker/i386/link.ld`) are read-only (CR0.WP), and a guard page sits under
 the kernel stack and under each program window's stack. Double faults go through a **task gate** to a TSS with its own stack (a stack
 overflow cannot report itself on the stack that overflowed). The error screen shows the faulting address (CR2) for a page fault. Without PSE
 (no 4 MB pages) paging is left off and the kernel runs as before. Everything is still supervisor-only and ring 0; user mode is next.
