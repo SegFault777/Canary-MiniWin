@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MWP_H
 #define MWP_H
+#include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 #include "arch/i386/mm/memmap.h"
 #include "drivers/console/vga.h"
@@ -86,7 +87,6 @@ typedef char mw_assert_mwp_addrs[(MWP_LOAD_ADDR == 0x8F1000u && MWP_SYSCALL_TABL
  * history: version 2 arrived in 1.1-alpha-10). The fields are filled in by mwp_init() (the drawing and keyboard ones) and
  * mwp_api2.h's mwp_api2_init() (everything added in version 2). */
 
-
 /* The syscall table itself lives at a fixed address (see
  * MWP_SYSCALL_TABLE_ADDR) so a separately-compiled .mwp can find it
  * without needing kernel.c's actual addresses -- see this file's
@@ -98,35 +98,19 @@ typedef char mw_assert_mwp_addrs[(MWP_LOAD_ADDR == 0x8F1000u && MWP_SYSCALL_TABL
 
 /* Fills in the syscall table. Called once at boot, well before any
  * program could possibly run -- see kernel_main()'s init sequence. */
-static inline void mwp_init(void) {
-    mwp_syscalls_t *t = (mwp_syscalls_t *)MWP_SYSCALL_TABLE_ADDR;
-    t->put_pixel     = bb_putpixel;
-    t->fill_rect     = bb_fillrect;
-    t->draw_rect     = bb_rect;
-    t->draw_string   = font_draw_string;
-    t->draw_string_ko = ko_draw_mixed_string;
-    t->present       = vga_present;
-    t->key_poll      = 0; /* wired up from kernel.c, which owns the
-                           * keyboard IRQ buffer this would need to
-                           * drain -- mwp.h itself doesn't touch hardware
-                           * state directly, same separation as every
-                           * other kernel.c <-> *.h relationship in this
-                           * codebase */
-    t->screen_w      = VGA_WIDTH;
-    t->screen_h      = VGA_HEIGHT;
-}
+void mwp_init(void);
 
 /* The blocks a running program has asked for (mem_alloc). One table per run: the full-screen run uses mwp_mem_legacy, the program in
  * a window carries its own (apps/progwin.h) and points mwp_mem at it while it executes. mwp_api2.h does the allocating. */
 #define MWP_ALLOC_MAX 64
 typedef struct { void *p[MWP_ALLOC_MAX]; u32 bytes; } mwp_mem_t;
-static mwp_mem_t mwp_mem_legacy;
-static mwp_mem_t *mwp_mem = &mwp_mem_legacy;
+extern mwp_mem_t mwp_mem_legacy;
+extern mwp_mem_t *mwp_mem;
 
 typedef void (*mwp_entry_fn)(void);
 /* Runs right after a program returns (mwp_api2.h frees the memory the program left allocated). */
-static void (*mwp_on_exit)(void) = 0;
-static void (*mwp_on_start)(void) = 0;
+extern void (*mwp_on_exit)(void);
+extern void (*mwp_on_start)(void);
 
 /* Loads program `slot` into MWP_LOAD_ADDR and jumps to it. Returns 0
  * (and doesn't jump anywhere) if the slot's empty or something about it
@@ -140,34 +124,13 @@ static void (*mwp_on_start)(void) = 0;
  * control comes back here and mwp_run() returns 1 -- not to expect the
  * kernel to survive it doing anything else. */
 #include "kernel/syscall/mwp_trailer.h"                    /* the optional icon/title trailer: parsing and validation (host-tested) */
-static const char *mwp_load_error = 0;           /* why the last mwp_load() said no, when it is more than "the slot is bad" */
-static u16 mwp_loaded_flags = 0;                 /* the trailer flags of the program mwp_load() last loaded (MWP_FLAG_RING3 ...) */
-static u32 mwp_loaded_bytes = 0;                 /* ... and how many bytes of it are in the slot */
+extern const char *mwp_load_error;
+extern u16 mwp_loaded_flags;
+extern u32 mwp_loaded_bytes;
 
 /* Copies program `slot` to MWP_LOAD_ADDR and returns its entry function, or 0 if the slot is empty or anything about it looks wrong
  * (see mwp_run's comment: this loader never hands out an entry point into memory it did not fill completely). */
-static inline mwp_entry_fn mwp_load(int slot) {
-    u32 len = 0, entry_offset = 0;
-    if (!prog_check_slot(slot, &len, &entry_offset, 0)) return 0;
-    if (len == 0 || entry_offset >= len) return 0;
-
-    u8 *dst = (u8 *)MWP_LOAD_ADDR;
-    u32 got = prog_load_slot(slot, dst, PROG_MAX_BYTES);
-    /* Exactly the whole program or no program at all: the entry point
-     * lives somewhere inside `len` bytes, and jumping into a region that
-     * was only partly filled is how you execute whatever RAM happened to
-     * contain. (prog_load_slot() already returns 0 for any short read;
-     * this check is the belt to that function's suspenders.) */
-    if (got == 0 || got != len) return 0;
-    mwp_load_error = 0; mwp_loaded_flags = 0; mwp_loaded_bytes = got;
-    mwp_trailer_t tr;
-    if (mwp_trailer_parse(dst, got, &tr)) {
-        mwp_loaded_flags = tr.flags;                          /* a program with a trailer: icon/title are the kernel's business, not code */
-        if (tr.min_abi > MWP_ABI_VERSION) { mwp_load_error = "That program needs a newer MiniWin."; return 0; }
-        if (entry_offset >= tr.payload_len) return 0;
-    }
-    return (mwp_entry_fn)(MWP_LOAD_ADDR + entry_offset);
-}
+mwp_entry_fn mwp_load(int slot);
 
 /* The FULL-SCREEN run (`run -f`): loads program `slot` and calls it on the kernel's own stack; the program owns the screen until it
  * returns. Returns 0 (and doesn't jump anywhere) if the slot's empty or something about it looks wrong. Once it DOES jump, all bets

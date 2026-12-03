@@ -11,6 +11,8 @@ mode, new, gold = sys.argv[1:4]
 names = sorted(f[:-4] for f in os.listdir(new) if f.endswith(".ppm"))
 bad = 0
 os.makedirs(gold, exist_ok=True)
+if not names:
+    print("NO SHOTS in", new, "-- the test did not run (a failed build?); that is a failure, not a pass"); sys.exit(1)
 for n in names:
     im = Image.open(os.path.join(new, n + ".ppm")).convert("RGB")
     gp = os.path.join(gold, n + ".png")

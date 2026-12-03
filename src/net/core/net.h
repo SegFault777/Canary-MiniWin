@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef NET_H
 #define NET_H
+#include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 #include "drivers/net/nic.h"
 #include "drivers/serial/serial.h"
@@ -67,17 +68,7 @@ static inline void net_log_ip(u32 ip) {
  * the raw summing primitive -- callers that need a pseudo-header (UDP,
  * TCP) fold it in via net_checksum_add() before finishing with
  * net_checksum_finish(). --- */
-static inline u32 net_checksum_add(u32 sum, const u8 *data, u16 len) {
-    while (len > 1) {
-        sum += ((u32)data[0] << 8) | data[1];
-        data += 2;
-        len -= 2;
-    }
-    if (len == 1) {
-        sum += ((u32)data[0] << 8); /* odd trailing byte, high half only */
-    }
-    return sum;
-}
+u32 net_checksum_add(u32 sum, const u8 *data, u16 len);
 static inline u16 net_checksum_finish(u32 sum) {
     while (sum >> 16) sum = (sum & 0xFFFF) + (sum >> 16);
     return (u16)(~sum & 0xFFFF);
@@ -114,7 +105,7 @@ typedef struct {
     int ready; /* 1 once my_ip is something other than 0.0.0.0 */
 } net_config_t;
 
-static net_config_t net_cfg = { 0, 0, 0, 0, 0 };
+extern net_config_t net_cfg;
 
 /* A coarse "how much time has passed" counter for anything in the
  * network stack that needs to reason about timeouts -- TCP's
@@ -128,7 +119,7 @@ static net_config_t net_cfg = { 0, 0, 0, 0, 0 };
  * this kernel isn't calibrating retransmission timeouts to real
  * milliseconds, just giving up on a SYN that's been unanswered for
  * "clearly too many iterations now." */
-static u32 net_ticks = 0;
+extern u32 net_ticks;
 static inline void net_stack_tick(void) { net_ticks++; }
 
 #endif

@@ -3,12 +3,21 @@
 MiniWin is a 32-bit x86 OS written from scratch: BIOS boot, protected mode, a truecolor 640x480 desktop,
 a network stack with TLS 1.2, and a small browser. There is no libc and no malloc.
 
-## One translation unit, layered by include order
+## Modules: a header for the interface, a `.c` for the code (since 1.1-alpha-15)
 
-The whole kernel compiles from `src/init/main.c` as a single translation unit; every module is a header full of
-`static` functions. That keeps the binary small (the linker never has to guess what is dead) and means **the
-order of the `#include`s in `kernel.c` is the dependency order**: a module may use anything included above it,
-nothing below. Read that file's header comment for the layer map.
+Until alpha-14 the whole kernel was one translation unit: every module was a header full of `static` functions and
+the order of the `#include`s in `main.c` was the dependency order. Since alpha-15 each module is a header plus a
+`.c` file of the same name (145 `.c` files under `src/`), compiled on its own and linked by `build.sh` together with
+`src/init/main.c` and the Rust half (`libmwrs.a`). The header carries only types, macros, `extern` declarations,
+prototypes and tiny `static inline` helpers; everything else lives in the `.c`. `tools/split_modules.py` did the
+mechanical part (see `tools/split_processed.txt` for what it has handled). `main.c` still includes the headers in
+the old dependency order; shrinking it to the boot flow is the next step, and it is the layer map below.
+
+Rules that keep this working: a header includes what it needs (`#include "ui/theme.h"`, never a file in
+`ui/themes/`, because the look is picked with `-DMW_THEME_FILE`); state shared between files is `extern` in the
+header and defined once in the `.c` (alignment attributes such as `__attribute__((aligned(4096)))` on DMA buffers
+belong on the definition); and **`pw` is a macro** (`progwin.h`: the program window in use), so no variable,
+parameter or member may be called `pw`.
 
 | layer | where | what |
 |---|---|---|

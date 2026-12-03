@@ -2,9 +2,10 @@
 
 ## Orientation
 
-* One translation unit: `src/init/main.c` includes every module in dependency order (see its header comment and
-  [ARCHITECTURE.md](ARCHITECTURE.md)); there is no linker-level modularity, and **no heap**. Everything is a fixed-size
-  static table, which is why the checks for "table is full" exist and why they matter.
+* Modules are a header (interface) plus a `.c` (code) of the same name, linked together (see
+  [ARCHITECTURE.md](ARCHITECTURE.md)); `src/init/main.c` still includes the headers in dependency order. There is a
+  small heap (`src/mm/heap/mm.h`), but most state is a fixed-size static table, which is why the checks for "table is
+  full" exist and why they matter.
 * `build.sh` produces `build/os-image.img` (1 MB, the layout in [DISK-LAYOUT.md](DISK-LAYOUT.md)); `tools/install_all.sh`
   adds the sample program and the icon catalog. QEMU: `qemu-system-i386 -drive format=raw,file=build/os-image.img`.
 * Budgets that bite (all checked by `build.sh`): the **kernel image** has 512 KB (1024 sectors, 524,288 bytes) and

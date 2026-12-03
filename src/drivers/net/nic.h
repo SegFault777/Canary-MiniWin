@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef NIC_H
 #define NIC_H
+#include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 
 /* ============================================================
@@ -30,6 +31,6 @@ typedef struct {
     int (*recv)(u8 *out, u16 max_len, u16 *out_len);
 } nic_t;
 
-static nic_t nic = { .present = 0 };
+extern nic_t nic;
 
 #endif

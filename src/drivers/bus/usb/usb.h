@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef USB_H
 #define USB_H
+#include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 #include "drivers/serial/serial.h"
 #include "drivers/bus/pci/pci.h"
@@ -16,7 +17,7 @@
  *      core.h                     enumeration (address, descriptors, configuration) and the poll that drives it all
  *      hid.h                      the class driver: boot keyboards, boot mice and report-descriptor mice/tablets
  * Everything is polled (no interrupts), identity-mapped (a pointer IS the bus address) and bounded (every wait has a
- * timeout, so a dead controller costs a boot-time pause, never a hang). External hubs and mass storage are not implemented. */
+ * timeout, so a dead controller costs a boot-time pause, never a hang). External hubs are not implemented; mass storage (USB sticks, msc.h) is, 1.1-alpha-15. */
 
 #define USB_HC_NONE 0
 #define USB_HC_OHCI 1
@@ -72,15 +73,25 @@ typedef struct {
     u8  rep_key;                /* keyboard: key being auto-repeated (HID usage), 0 = none */
     u32 rep_next;               /* keyboard: ms timestamp of its next repeat */
     u8  dead;
+    /* mass storage (msc.h): the bulk endpoints of a Bulk-Only Transport interface */
+    u8  msc;                    /* 1 = this device is a mass storage device (and msc_devs[] has it) */
+    u8  bin, bout;              /* bulk IN / OUT endpoint numbers */
+    u16 bmps;                   /* their max packet size */
+    u8  dt_in, dt_out;          /* ehci/ohci: the next data toggle of each bulk endpoint */
 } usb_dev_t;
 
-static usb_hc_t  usb_hcs[MW_USB_HC_MAX];
-static int       usb_hc_count = 0;
-static usb_dev_t usb_devs[USB_MAX_DEVS];
+extern usb_hc_t  usb_hcs[MW_USB_HC_MAX];
+extern int       usb_hc_count;
+extern usb_dev_t usb_devs[USB_MAX_DEVS];
 
 /* The scratch buffer every control transfer's data stage goes through: static (so it has a fixed, known address the
  * controller can DMA to) and aligned so it never straddles a page. 256 bytes covers every descriptor we ask for. */
-static u8 usb_cbuf[USB_CBUF_SIZE] __attribute__((aligned(64)));
+extern u8 usb_cbuf[USB_CBUF_SIZE];
+
+/* Mass storage data goes through ONE bounce buffer (every transfer is polled and one at a time): page-aligned, so a controller never has to chain
+ * more buffer pages than it can (EHCI 5, OHCI 2 -- which is why OHCI moves 4 KB at a time). The command and status wrappers (31 and 13 bytes) get
+ * their own small aligned buffers. */
+#define USB_MBUF_SIZE 16384
 
 #define USB_BARRIER() __asm__ volatile ("" ::: "memory")
 
@@ -93,9 +104,9 @@ static inline void usb_copy(void *d, const void *s, u32 n) { u8 *a = (u8 *)d; co
 
 /* A millisecond clock built from the PIT: usb_poll() calls it every pass, and the PIT's 16-bit counter wraps every 55 ms,
  * so as long as it is called at least that often the sum is exact (a long stall just makes key repeat late, nothing worse). */
-static u32 usb_now_ms_v = 0;
-static u32 usb_now_ticks = 0;
-static u16 usb_now_last = 0;
+extern u32 usb_now_ms_v;
+extern u32 usb_now_ticks;
+extern u16 usb_now_last;
 static inline u32 usb_now_ms(void) {
     if (pit_reload != 65536u) return mw_irq_ticks;           /* the PIT is the 1 kHz scheduler tick now (delay.h): its interrupts count the milliseconds */
     u16 now = pit_read();

@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* window.c -- the definitions of ui/window.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "ui/window.h"
+
+window_t setting = {
+    .open = 0, .minimized = 0, .maximized = 0,
+    .x = SETTING_DEFAULT_X, .y = SETTING_DEFAULT_Y,
+    .w = SETTING_DEFAULT_W, .h = SETTING_DEFAULT_H,
+    .restore_x = SETTING_DEFAULT_X, .restore_y = SETTING_DEFAULT_Y,
+    .restore_w = SETTING_DEFAULT_W, .restore_h = SETTING_DEFAULT_H,
+};
+
+window_t web_win = {
+    .open = 0, .minimized = 0, .maximized = 0,
+    .x = WEB_DEFAULT_X, .y = WEB_DEFAULT_Y,
+    .w = WEB_DEFAULT_W, .h = WEB_DEFAULT_H,
+    .restore_x = WEB_DEFAULT_X, .restore_y = WEB_DEFAULT_Y,
+    .restore_w = WEB_DEFAULT_W, .restore_h = WEB_DEFAULT_H,
+};
+
+window_t term_win = {
+    .open = 0, .minimized = 0, .maximized = 0,
+    .x = TERM_DEFAULT_X, .y = TERM_DEFAULT_Y,
+    .w = TERM_DEFAULT_W, .h = TERM_DEFAULT_H,
+    .restore_x = TERM_DEFAULT_X, .restore_y = TERM_DEFAULT_Y,
+    .restore_w = TERM_DEFAULT_W, .restore_h = TERM_DEFAULT_H,
+};
+
+window_t files_win = {
+    .open = 0, .minimized = 0, .maximized = 0,
+    .x = FILES_DEFAULT_X, .y = FILES_DEFAULT_Y,
+    .w = FILES_DEFAULT_W, .h = FILES_DEFAULT_H,
+    .restore_x = FILES_DEFAULT_X, .restore_y = FILES_DEFAULT_Y,
+    .restore_w = FILES_DEFAULT_W, .restore_h = FILES_DEFAULT_H,
+};
+
+window_t pw_wins[PW_MAX] = { PW_WIN0(0), PW_WIN0(1), PW_WIN0(2), PW_WIN0(3) };      /* each one opens a little lower and further right than the last */
+
+int pw_sel = 0;                                              /* which program window the pw_* functions and the `pw` / `pw_win` names mean right now (pw_select) */
+
+window_t dlg_wins[DLG_MAX];
+
+int dlg_nat_w[DLG_MAX];
+
+int dlg_nat_h[DLG_MAX];
+

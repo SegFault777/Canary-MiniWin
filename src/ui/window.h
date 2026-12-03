@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MW_UI_WINDOW_H
 #define MW_UI_WINDOW_H
+#include "ui/theme.h"
 
 /* ui/window.h -- window_t, the five window slots, z-order, geometry, maximize/restore.
  * (Split out of kernel.c in pre-29; it is still one translation unit, so modules are included by
@@ -57,13 +58,7 @@ typedef struct {
 #define SETTING_DEFAULT_W   424
 #define SETTING_DEFAULT_H   372
 
-static window_t setting = {
-    .open = 0, .minimized = 0, .maximized = 0,
-    .x = SETTING_DEFAULT_X, .y = SETTING_DEFAULT_Y,
-    .w = SETTING_DEFAULT_W, .h = SETTING_DEFAULT_H,
-    .restore_x = SETTING_DEFAULT_X, .restore_y = SETTING_DEFAULT_Y,
-    .restore_w = SETTING_DEFAULT_W, .restore_h = SETTING_DEFAULT_H,
-};
+extern window_t setting;
 
 /* MINIWEB.MWP's window state, same treatment as setting's above -- a
  * single-instance window_t living here so the taskbar/z-order/generic
@@ -75,13 +70,7 @@ static window_t setting = {
 #define WEB_DEFAULT_W   600
 #define WEB_DEFAULT_H   430
 
-static window_t web_win = {
-    .open = 0, .minimized = 0, .maximized = 0,
-    .x = WEB_DEFAULT_X, .y = WEB_DEFAULT_Y,
-    .w = WEB_DEFAULT_W, .h = WEB_DEFAULT_H,
-    .restore_x = WEB_DEFAULT_X, .restore_y = WEB_DEFAULT_Y,
-    .restore_w = WEB_DEFAULT_W, .restore_h = WEB_DEFAULT_H,
-};
+extern window_t web_win;
 
 /* MiniShell.mwp's window state, same treatment as setting's/web_win's
  * above. Wide enough for ~40 columns of 11px text plus margins -- see
@@ -92,13 +81,7 @@ static window_t web_win = {
 #define TERM_DEFAULT_W   468
 #define TERM_DEFAULT_H   230
 
-static window_t term_win = {
-    .open = 0, .minimized = 0, .maximized = 0,
-    .x = TERM_DEFAULT_X, .y = TERM_DEFAULT_Y,
-    .w = TERM_DEFAULT_W, .h = TERM_DEFAULT_H,
-    .restore_x = TERM_DEFAULT_X, .restore_y = TERM_DEFAULT_Y,
-    .restore_w = TERM_DEFAULT_W, .restore_h = TERM_DEFAULT_H,
-};
+extern window_t term_win;
 
 /* MINIFILES.MWP, the file manager (apps/minifiles.h) */
 #define FILES_DEFAULT_X   40
@@ -106,13 +89,7 @@ static window_t term_win = {
 #define FILES_DEFAULT_W   560
 #define FILES_DEFAULT_H   340
 
-static window_t files_win = {
-    .open = 0, .minimized = 0, .maximized = 0,
-    .x = FILES_DEFAULT_X, .y = FILES_DEFAULT_Y,
-    .w = FILES_DEFAULT_W, .h = FILES_DEFAULT_H,
-    .restore_x = FILES_DEFAULT_X, .restore_y = FILES_DEFAULT_Y,
-    .restore_w = FILES_DEFAULT_W, .restore_h = FILES_DEFAULT_H,
-};
+extern window_t files_win;
 
 /* The window of the program `run` started (apps/progwin.h owns everything else about it). Position is where the first one opens;
  * the size here is the WINDOW's -- its client area (what the program sees as sys.screen_w/h) is 4 pixels less across and
@@ -120,8 +97,8 @@ static window_t files_win = {
 #define PW_MAX 4                                                    /* program windows at once (1.1-alpha-14: every program has an address space of its own) */
 #define PW_WIN0(i) { .open = 0, .minimized = 0, .maximized = 0, .x = 90 + 26 * (i), .y = 20 + 22 * (i), .w = 444, .h = 395, \
                      .restore_x = 90 + 26 * (i), .restore_y = 20 + 22 * (i), .restore_w = 444, .restore_h = 395 }
-static window_t pw_wins[PW_MAX] = { PW_WIN0(0), PW_WIN0(1), PW_WIN0(2), PW_WIN0(3) };      /* each one opens a little lower and further right than the last */
-static int pw_sel = 0;                                              /* which program window the pw_* functions and the `pw` / `pw_win` names mean right now (pw_select) */
+extern window_t pw_wins[PW_MAX];
+extern int pw_sel;
 #define pw_win (pw_wins[pw_sel])
 
 /* 1.1-alpha-14: dialogs are windows. A question a window asks (Notepad's "Save changes?", Save As and Help boxes; MiniWeb's About box) lives
@@ -130,17 +107,18 @@ static int pw_sel = 0;                                              /* which pro
  * (DLG_MAX = NOTEPAD_MAX + 5, checked in apps/notepad/windows.h). dlg_nat_w/h is the size of the dialog's own contents (what it measures when it
  * is not maximized); the contents stay that size, centred, when the window is maximized. */
 #define DLG_MAX 9
-static window_t dlg_wins[DLG_MAX];
-static int dlg_nat_w[DLG_MAX], dlg_nat_h[DLG_MAX];
+extern window_t dlg_wins[DLG_MAX];
+extern int dlg_nat_w[DLG_MAX];
+extern int dlg_nat_h[DLG_MAX];
 
 /* Forward declarations: MiniShell and MiniFiles (included before apps/progwin.h) start programs in the window. */
-static const char *pw_launch(int slot, const char *name);     /* 0 = started, else a sentence saying why not */
-static const char *pw_launch_args(int slot, const char *name, const char *args);
-static int pw_run_fullscreen(int slot, const char *name, const char *args, const char **notice);     /* `run -f` in ring 3 (apps/progwin.h) */
-static const char *prog_name_of(int slot);
-static int pw_icon_id(void);                                   /* ui/icon16.h id of the program window's icon (apps/progwin.h) */
-static const char *pw_title(void);                          /* the program window's title, for its task bar button (apps/progwin.h) */
-static int pw_running(void);
+const char *pw_launch(int slot, const char *name);     /* 0 = started, else a sentence saying why not */
+const char *pw_launch_args(int slot, const char *name, const char *args);
+int pw_run_fullscreen(int slot, const char *name, const char *args, const char **notice);     /* `run -f` in ring 3 (apps/progwin.h) */
+const char *prog_name_of(int slot);
+int pw_icon_id(void);                                   /* ui/icon16.h id of the program window's icon (apps/progwin.h) */
+const char *pw_title(void);                          /* the program window's title, for its task bar button (apps/progwin.h) */
+int pw_running(void);
 
 /* ---- title-bar button geometry, shared by every window ----
  * The three buttons (_ [] X) hug the window's top-right corner. `inset_x` is the gap between the window's right

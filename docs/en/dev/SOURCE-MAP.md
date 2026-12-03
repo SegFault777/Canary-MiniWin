@@ -8,166 +8,319 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 
 | file | what it is |
 |---|---|
+| `src/apps/installer.c` | The definitions of apps/installer.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/installer.h` | The INSTALL window of the live disc (1.1-alpha-13). |
+| `src/apps/minifiles.c` | The definitions of apps/minifiles.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/minifiles.h` | MINIFILES.MWP, the file manager, laid out like the Windows 95 Explorer (1.1-alpha-10). |
+| `src/apps/notepad/dialogs.c` | The definitions of apps/notepad/dialogs.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/notepad/dialogs.h` | Notepad's File dropdown and the save/new confirm dialog (drawing). |
+| `src/apps/notepad/draw.c` | The definitions of apps/notepad/draw.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/notepad/draw.h` | Drawing a Notepad window (title bar, menu bar, text area, caret). |
+| `src/apps/notepad/edit.c` | The definitions of apps/notepad/edit.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/notepad/edit.h` | Notepad's text cursor and selection (1.1-alpha-14). |
+| `src/apps/notepad/file_menu.c` | The definitions of apps/notepad/file_menu.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/notepad/file_menu.h` | Notepad's File menu: items, geometry, hit-testing. |
+| `src/apps/notepad/menus.c` | The definitions of apps/notepad/menus.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/notepad/menus.h` | Notepad's menu bar (File, Edit, Help), described as data for ui/menubar.h, and what each item does. |
+| `src/apps/notepad/save.c` | The definitions of apps/notepad/save.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/notepad/save.h` | Save / save-as / new logic shared by the menu, Ctrl+S and the confirm dialog. |
+| `src/apps/notepad/windows.c` | The definitions of apps/notepad/windows.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/notepad/windows.h` | The NOTEPAD_MAX Notepad windows: state, creation, focus, per-window text buffers. |
+| `src/apps/oobe.c` | The definitions of apps/oobe.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/oobe.h` | The first-run setup ("out of the box experience") and the logon prompt (1.1-alpha-14). |
+| `src/apps/progwin.c` | The definitions of apps/progwin.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/progwin.h` | A .MWP running IN A WINDOW (1.1-alpha-11). |
+| `src/apps/setting.c` | The definitions of apps/setting.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/setting.h` | SETTING.MWP, laid out like the Windows 95 Control Panel (1.1-alpha-13): a grid of big icons with their names under them, one per kind of setting; double-click one (or select it and press... |
+| `src/apps/setting_addfont.c` | The definitions of apps/setting_addfont.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/setting_addfont.h` | "Add Fonts", the dialog of Control Panel > Font > Install New Font (1.1-alpha-14), in the manner of Windows 95. |
+| `src/apps/setting_display.c` | The definitions of apps/setting_display.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/setting_display.h` | Display Properties (1.1-alpha-14): two tabs, Background (the desktop colour) and Settings (the screen area), like Windows 95. |
+| `src/apps/setting_dt.c` | The definitions of apps/setting_dt.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/setting_dt.h` | The Control Panel's "Date/Time Properties" sheet (1.1-alpha-14), drawn like the Windows 95 one: two tabs (Date & Time, Time Zone -- a drop-down list of zones, a world map and the... |
+| `src/apps/setting_font.c` | The definitions of apps/setting_font.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/setting_font.h` | Control Panel > Font (1.1-alpha-14): a Fonts folder in the manner of Windows 95. |
+| `src/apps/setting_mouse.c` | The definitions of apps/setting_mouse.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/setting_mouse.h` | The Control Panel's "Mouse Properties" sheet (1.1-alpha-14), drawn like the Windows 95 one: four tabs, and OK / Cancel / Apply. |
+| `src/apps/shell_fs.c` | The definitions of apps/shell_fs.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/shell_fs.h` | MiniShell's file commands: pwd cd ls mkdir touch cat cp mv rm -- Unix names first, with the Windows ones (dir md type copy move del) and MiniWin's own (where go look dig new dup) as... |
+| `src/apps/shell_part.c` | The definitions of apps/shell_part.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/shell_part.h` | MiniShell's `part` command: look at, format, mount, check and (on MBR disks) edit the partitions of the storage devices this kernel drives, and the `usb` listing. |
+| `src/apps/startmenu_add.c` | The definitions of apps/startmenu_add.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/startmenu_add.h` | Start-menu shortcuts and folders (1.1-alpha-14): running a shortcut, and the "Add..." wizard. |
+| `src/apps/terminal.c` | The definitions of apps/terminal.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/terminal.h` | MINISHELL.MWP: the command-line app and its commands. |
+| `src/apps/web/address.c` | The definitions of apps/web/address.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/address.h` | Turning typed text, redirects and clicked links into (scheme, host, port, path). |
 | `src/apps/web/autotest.h` | The -DMW_AUTOTEST_URL test hook (compiled out of normal builds). |
+| `src/apps/web/fetch.c` | The definitions of apps/web/fetch.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/fetch.h` | Starting a fetch: DNS, connect, HTTP/HTTPS transport selection, redirects. |
+| `src/apps/web/page.c` | The definitions of apps/web/page.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/page.h` | The finished response -> page: content-type handling, redirects, link queries, polling. |
+| `src/apps/web/state.c` | The definitions of apps/web/state.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/state.h` | MINIWEB.MWP state, window geometry, address-bar state, bookmarks. |
+| `src/apps/web/view.c` | The definitions of apps/web/view.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/view.h` | MINIWEB.MWP drawing: window chrome, address bar, page body, scrolling, clicks, form submit. |
 | `src/arch/i386/boot/boot.asm` | MiniWin Bootloader -- Stage 1 (the actual MBR) - This is the very first code that runs. |
 | `src/arch/i386/boot/chain_mbr.asm` | A minimal "boot the active primary partition" MBR (446 bytes of code). |
 | `src/arch/i386/boot/stage2.asm` | MiniWin Bootloader -- Stage 2 Stage 1 (src/arch/i386/boot/boot.asm) is squeezed into the MBR's unforgiving 512-byte budget and can only just barely load THIS file off disk before running... |
+| `src/arch/i386/context/coro.c` | The definitions of arch/i386/context/coro.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/arch/i386/context/coro.h` | One function: switch the CPU from one stack to another. |
+| `src/arch/i386/context/ring3.c` | The definitions of arch/i386/context/ring3.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/arch/i386/context/ring3.h` | Programs that run in RING 3 (1.1-alpha-14). |
+| `src/arch/i386/cpu/delay.c` | The definitions of arch/i386/cpu/delay.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/arch/i386/cpu/delay.h` | Wall-clock waits from the PIT (the 8254 timer), for hardware that has to be given time: a floppy motor spinning up, a head settling. |
 | `src/arch/i386/cpu/io.h` | The absolute bedrock of this whole operation: talking to hardware ports directly, because we don't have an OS underneath us to do it for us. |
 | `src/arch/i386/entry/kentry.asm` | Kernel entry stub -- this MUST be the very first code sitting at 0x900000 (MW_KERNEL_BASE, linker/i386/link.ld), because that's the address we pinky-promised the bootloader we'd jump to. |
+| `src/arch/i386/irq/fatal.c` | The definitions of arch/i386/irq/fatal.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/arch/i386/irq/fatal.h` | When the kernel cannot continue, say WHY on the screen, by name. |
+| `src/arch/i386/irq/timer.c` | The definitions of arch/i386/irq/timer.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
+| `src/arch/i386/irq/timer.h` | The scheduler's clock (1.1-alpha-15): the 8259 interrupt controller moved out of the way of the CPU exceptions, the PIT's channel 0 at 1 kHz as the only interrupt source, and the handler... |
 | `src/arch/i386/mm/memmap.h` | The ONE place that decides who owns which chunk of physical memory above 1MB. Paging is off in this kernel, so a raw physical address IS a pointer (the same trick vga.h already uses for... |
+| `src/arch/i386/mm/paging.c` | The definitions of arch/i386/mm/paging.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/arch/i386/mm/paging.h` | X86 paging for the kernel (1.1-alpha-11). |
+| `src/drivers/bus/pci/pci.c` | The definitions of drivers/bus/pci/pci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/pci/pci.h` | PCI configuration space -- the "phone book" every PCI device sits behind. |
+| `src/drivers/bus/usb/core.c` | The definitions of drivers/bus/usb/core.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/core.h` | What ties the three host controller drivers and the HID class driver together: finding the controllers on the PCI bus, enumerating every device that shows up on a root port (address,... |
+| `src/drivers/bus/usb/ehci.c` | The definitions of drivers/bus/usb/ehci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/ehci.h` | The EHCI (USB 2.0) host controller driver: PCI class 0C:03, prog-if 0x20. |
+| `src/drivers/bus/usb/hid.c` | The definitions of drivers/bus/usb/hid.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/hid.h` | The USB Human Interface Device class: turns the reports a keyboard, mouse or tablet sends into the same key codes and pointer state the PS/2 drivers produce (keyboard_inject(),... |
+| `src/drivers/bus/usb/ohci.c` | The definitions of drivers/bus/usb/ohci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/ohci.h` | The OHCI (USB 1.1) host controller driver: PCI class 0C:03, prog-if 0x10. |
+| `src/drivers/bus/usb/usb.c` | The definitions of drivers/bus/usb/usb.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/usb.h` | What every USB piece shares: the device table, the setup-packet helper, a millisecond clock and the few constants the three host-controller drivers (xhci.h, ehci.h, ohci.h) and the... |
+| `src/drivers/bus/usb/xhci.c` | The definitions of drivers/bus/usb/xhci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/xhci.h` | The xHCI (USB 3.x) host controller driver: PCI class 0C:03, prog-if 0x30. |
+| `src/drivers/console/vga.c` | The definitions of drivers/console/vga.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/console/vga.h` | 1.1-alpha-14: the screen size is a RUN-TIME value (what the boot loader's VBE mode really is; src/arch/i386/boot/stage2.asm picks it, 320x200 or 640x480), so VGA_WIDTH / VGA_HEIGHT are... |
+| `src/drivers/input/hangul_ime.c` | The definitions of drivers/input/hangul_ime.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/input/hangul_ime.h` | This is the part where we stop pretending a keyboard driver is simple. |
+| `src/drivers/input/keyboard.c` | The definitions of drivers/input/keyboard.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/input/keyboard.h` | The keyboard: PS/2 scancodes (set 1) read from the i8042 controller by polling, turned into ASCII bytes with Shift and the extended keys (arrows, Right Alt) handled. |
+| `src/drivers/input/mouse.c` | The definitions of drivers/input/mouse.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/input/mouse.h` | The mouse: initialises the auxiliary device of the i8042 controller and decodes its 3-byte packets into movement and button state, by polling. |
+| `src/drivers/input/pointer.c` | (set to the middle of the real screen at boot: see kmain) |
+| `src/drivers/input/pointer.h` | Where the mouse pointer is on the screen (pixels, 0 .. VGA_WIDTH-1 / VGA_HEIGHT-1). |
+| `src/drivers/net/e1000.c` | The definitions of drivers/net/e1000.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/net/e1000.h` | Intel e1000 (82540EM) driver -- QEMU's other extremely common default NIC, and a genuinely different programming model from the RTL8139: no port I/O at all, just a block of memory-mapped... |
+| `src/drivers/net/nic.c` | The definitions of drivers/net/nic.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/net/nic.h` | Common NIC driver interface -- whichever chipset actually gets found on the PCI bus (RTL8139, e1000, ...) fills this one struct in with its own send/recv functions, so nothing above this... |
+| `src/drivers/net/rtl8139.c` | The definitions of drivers/net/rtl8139.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/net/rtl8139.h` | Realtek RTL8139 driver -- the single most-documented, most-cloned NIC in hobby-OS history, and for good reason: it's entirely port-I/O-addressed (no MMIO, no BAR mapping headaches), the... |
 | `src/drivers/serial/serial.h` | COM1 serial port -- not part of the desktop OS itself, just a debug output the VGA framebuffer can't give us: a plain scrolling text log that QEMU can capture straight to a file... |
+| `src/drivers/sound/speaker.c` | The definitions of drivers/sound/speaker.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/sound/speaker.h` | PC speaker -- the tiny piezo buzzer that's been bolted to x86 motherboards since 1981, driven straight through the PIT (Programmable Interval Timer, the same chip that would drive a... |
+| `src/drivers/storage/ahci.c` | The definitions of drivers/storage/ahci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/ahci.h` | SATA disks behind an AHCI controller ("SATA in native mode"): the way every modern PC, VirtualBox ("SATA controller"), VMware ("SATA") and QEMU's q35/ich9-ahci present a hard disk. |
+| `src/drivers/storage/ata.c` | The definitions of drivers/storage/ata.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/ata.h` | ATA, PIO mode, LBA28. |
+| `src/drivers/storage/atapi.c` | The definitions of drivers/storage/atapi.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/atapi.h` | CD-ROM / DVD drives on the legacy IDE channels (ATAPI: SCSI commands carried in 12-byte "packets" over the ATA registers). |
+| `src/drivers/storage/blk.c` | The definitions of drivers/storage/blk.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/blk.h` | "the disks": one numbered table of every block device the kernel can drive, whatever bus it sits on, and the read/write that dispatches to the right driver. |
+| `src/drivers/storage/fdc.c` | The definitions of drivers/storage/fdc.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/fdc.h` | The floppy disk controller (an 8272/82077 at I/O ports 0x3F0-0x3F7) and ISA DMA channel 2: one 1.44 MB 3.5" drive. |
+| `src/drivers/storage/live.c` | The definitions of drivers/storage/live.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/live.h` | The LIVE DISC (1.1-alpha-13): MiniWin run from the .iso, without touching any disk. |
+| `src/drivers/storage/mpt.c` | The definitions of drivers/storage/mpt.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/mpt.h` | SCSI disks behind an LSI "Fusion-MPT" controller. |
+| `src/drivers/storage/nvme.c` | The definitions of drivers/storage/nvme.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/nvme.h` | NVM Express SSDs (PCI class 01:08:02): what every recent laptop and desktop boots from, what VMware 17 gives a new virtual machine by default, and what QEMU's `-device nvme` and... |
+| `src/drivers/storage/os_inst.c` | The definitions of drivers/storage/os_inst.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/os_inst.h` | Copies the running MiniWin onto another storage area (the terminal's `os-inst <id> [<arch>]`). |
+| `src/drivers/storage/storage.c` | The definitions of drivers/storage/storage.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/storage/storage.h` | Which storage devices exist, how they are partitioned, and the "storage id" that names one of their partitions (the argument of the terminal's `os-inst`). |
+| `src/drivers/timer/rtc.c` | The definitions of drivers/timer/rtc.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/timer/rtc.h` | CMOS real-time clock -- the same battery-backed chip that's kept every PC's clock running since the original IBM AT, read through two ports (0x70 selects a register, 0x71 reads/writes it). |
+| `src/fs/mwfs/fs.c` | The definitions of fs/mwfs/fs.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/fs/mwfs/fs.h` | Where things live on the disk, and the document/program "slot" API the desktop, Notepad, MiniFiles and the shell were written against, now a thin layer over a real filesystem (mwfs.h,... |
+| `src/fs/mwfs/mwfs.c` | The definitions of fs/mwfs/mwfs.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/fs/mwfs/mwfs.h` | MWFS, the MiniWin File System: a small real filesystem (directories of any depth, files that grow, a free-space bitmap) that lives inside any run of sectors -- a partition, a whole disk,... |
+| `src/fs/vfs/vfs.c` | The definitions of fs/vfs/vfs.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/fs/vfs/vfs.h` | The one namespace on top of the volumes: "/" is the root volume (the MWFS the running system lives on) and "/mnt/<id>" is any other mounted volume (ide200, sata101, ...). |
+| `src/gfx/font/font.c` | The definitions of gfx/font/font.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/font/font.h` | 11x11 bitmap font, Galmuri11-flavored (see third_party/galmuri-font/ and tools/gen_latin_font.py) -- covering all of printable ASCII, uppercase AND lowercase both drawn as their own real... |
+| `src/gfx/font/font_kern.c` | The definitions of gfx/font/font_kern.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/font/font_kern.h` | The kerning arithmetic of font.h (see the long comment there), on an EXPLICIT glyph and cell size instead of the font face that happens to be selected. |
+| `src/gfx/font/font_ko.c` | The definitions of gfx/font/font_ko.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/font/font_ko.h` | Modern Hangul syllable composition Some genius at the Unicode Consortium figured out that every possible modern Hangul syllable can be reached with one dumb little formula instead of... |
+| `src/gfx/font/fontface.c` | The definitions of gfx/font/fontface.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/font/fontface.h` | Changing the system font FACE at run time (1.1-alpha-14). |
+| `src/gfx/font/fontpack.c` | The definitions of gfx/font/fontpack.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/font/fontpack.h` | The FONT PACK reader (1.1-alpha-14). |
+| `src/gfx/font/fonttf.c` | The definitions of gfx/font/fonttf.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/font/fonttf.h` | The TrueType fonts the user has installed (1.1-alpha-14): a short list, and the building of a face out of one. |
+| `src/gfx/font/ttf.c` | The definitions of gfx/font/ttf.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/font/ttf.h` | A TrueType rasterizer for the Fonts folder (1.1-alpha-14). |
+| `src/gfx/img.c` | The definitions of gfx/img.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/img.h` | Picture decoders for MiniWeb: PNG (all colour types and depths, Adam7 included), JPEG (baseline / extended sequential Huffman; progressive is not decoded) and GIF (first frame), plus the... |
 | `src/init/main.c` | MiniWin's kernel: pulls the layers together and runs the main loop. |
+| `src/kernel/core/syscfg.c` | The definitions of kernel/core/syscfg.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/kernel/core/syscfg.h` | The settings that outlive a restart, and who the user is (1.1-alpha-14). |
+| `src/kernel/core/sysinfo.c` | The definitions of kernel/core/sysinfo.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/kernel/core/sysinfo.h` | What the machine is, for the Terminal's `fetch`: the CPU's name and speed, how busy the kernel is, the graphics adapter and its video memory, the RAM. Everything here is read from the... |
+| `src/kernel/debug/panic.rs` |  |
+| `src/kernel/sched/ffi.rs` |  |
+| `src/kernel/sched/sched.rs` |  |
 | `src/kernel/syscall/compat_rt.c` | The "classic program" runtime of ring 3 (1.1-alpha-14). |
+| `src/kernel/syscall/mwp.c` | The definitions of kernel/syscall/mwp.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/kernel/syscall/mwp.h` | The syscall table's layout, shared with the program SDK |
+| `src/kernel/syscall/mwp_api2.c` | The definitions of kernel/syscall/mwp_api2.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/kernel/syscall/mwp_api2.h` | Is the program that is running right now one in a WINDOW (so that present / key_poll / sleep hand the CPU back to the desktop)? A program started by `run -f` (pw_run_fullscreen) is also... |
+| `src/kernel/syscall/mwp_meta.c` | The definitions of kernel/syscall/mwp_meta.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/kernel/syscall/mwp_meta.h` | What the kernel knows about an installed program beyond its name: the icon and title packed into its file (see mwp_trailer_t in mwp.h and tools/mwp_pack.py). |
+| `src/kernel/syscall/mwp_trailer.c` | The definitions of kernel/syscall/mwp_trailer.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/kernel/syscall/mwp_trailer.h` | Parsing and validating the metadata trailer of a .mwp. |
+| `src/kernel/time/tz.c` | The definitions of kernel/time/tz.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/kernel/time/tz.h` | Time zones: the list Settings > Date/Time > Time Zone offers (the Windows 95 one, trimmed), each with its offset from UTC in MINUTES (so India, Nepal, Newfoundland ... are right) and the... |
+| `src/lib.rs` |  |
+| `src/lib/bitmap/bitmap.rs` |  |
+| `src/lib/lang/lang.c` | The definitions of lib/lang/lang.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/lib/lang/lang.h` | System language + input-method state shared by Notepad, Setting and the keyboard path. |
+| `src/lib/lz/lz.c` | The definitions of lib/lz/lz.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/lib/lz/lz.h` | A tiny decoder for the standard LZ4 *block* format (token: high nibble = literal count, low nibble = match length - 4, either one extended by 255-run bytes; literals; 16-bit... |
+| `src/lib/string/util.c` | The definitions of lib/string/util.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/lib/string/util.h` | Freestanding helpers (no libc): string/number/clamp utilities every other module uses. |
+| `src/mm/heap/mm.c` | The definitions of mm/heap/mm.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/mm/heap/mm.h` | The kernel's memory manager (1.1-alpha-10): a page-frame allocator and a heap on top of it. |
+| `src/net/arp/arp.c` | The definitions of net/arp/arp.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/arp/arp.h` | The Internet's world's smallest phone book: "I know your IP, what's your MAC?" Every layer above this one (IP, and therefore everything above IP) needs an answer to that question before... |
+| `src/net/core/net.c` | The definitions of net/core/net.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/core/net.h` | The shared toolbox every layer above the NIC drivers reaches into. |
+| `src/net/core/net_stack.c` | The definitions of net/core/net_stack.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/core/net_stack.h` | The front door. |
 | `src/net/core/netclock.h` | A wall-clock to time network retries by. |
+| `src/net/http/http.c` | The definitions of net/http/http.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/http/http.h` | The payoff for every layer underneath this one: an actual HTTP GET, spoken over this kernel's own TCP, to a real server out on whatever network DHCP found us on. |
+| `src/net/http/httpresp.c` | The definitions of net/http/httpresp.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/http/httpresp.h` | Everything about an HTTP RESPONSE that is the same whether the bytes came over plain TCP (http.h) or through TLS (https.h): where they are stored, when the response is complete, how a... |
+| `src/net/http/https.c` | The definitions of net/http/https.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/http/https.h` | Http.h's counterpart, speaking exactly the same HTTP/1.1 GET dialect but through src/net/tls/tls.h instead of talking to src/net/tcp/tcp.h directly. |
+| `src/net/ipv4/icmp.c` | The definitions of net/ipv4/icmp.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/ipv4/icmp.h` | ICMP, or: the entire discipline of network troubleshooting reduced to "are you there? ...yes." Type 8 (echo request) goes out, type 0 (echo reply) comes back, and somehow this... |
+| `src/net/ipv4/ip.c` | The definitions of net/ipv4/ip.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/ipv4/ip.h` | IPv4: the protocol whose entire job is deciding "does this packet need to leave the building, and if so, to whom do I hand it at the loading dock (i.e. |
+| `src/net/quic/h3.c` | The definitions of net/quic/h3.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/quic/h3.h` | HTTP/3 (RFC 9114) with QPACK (RFC 9204) on top of quic.h: one GET or POST per connection, the answer handed to httpresp.h as an ordinary HTTP/1.1-shaped response (status line, headers,... |
+| `src/net/quic/quic.c` | The definitions of net/quic/quic.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/quic/quic.h` | The certificate date check needs the wall clock at the moment a datagram is handled -- which can be before the first quic_poll() of a connection -- so it is read here, not remembered... |
+| `src/net/tcp/tcp.c` | The definitions of net/tcp/tcp.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/tcp/tcp.h` | TCP, or: the protocol that promises the things UDP refuses to. |
+| `src/net/tls/tls.c` | The definitions of net/tls/tls.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/tls/tls.h` | Defines MW_TEST_ROOT_COUNT, mw_test_roots[], mw_test_root_lens[] |
+| `src/net/udp/dhcp.c` | The definitions of net/udp/dhcp.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/udp/dhcp.h` | DHCP: the reason this OS can plug into literally any modern network and get an address, instead of hardcoding 10.0.2.15 forever and only ever working inside one specific QEMU invocation. |
+| `src/net/udp/dns.c` | The definitions of net/udp/dns.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/udp/dns.h` | DNS, or: the phone book that finally lets this kernel type "pypi.org" instead of memorizing 151.101.192.223 and hoping the CDN never rebalances. |
+| `src/net/udp/udp.c` | The definitions of net/udp/udp.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/udp/udp.h` | UDP: IP's checksum with a port number stapled on. |
+| `src/platform/pc/acpi/acpi.c` | The definitions of platform/pc/acpi/acpi.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/platform/pc/acpi/acpi.h` | Exactly one thing from ACPI: turning the machine off (the "S5" soft-off sleep state). |
+| `src/platform/pc/firmware/boot.c` | The definitions of platform/pc/firmware/boot.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/platform/pc/firmware/boot.h` | Everything kmain used to do once before its loop: serial, video mode, syscall table, PCI, network, saved files, window slots. |
+| `src/platform/pc/power.c` | The definitions of platform/pc/power.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/platform/pc/power.h` | Restart / shutdown. |
+| `src/security/crypto/aes.c` | The definitions of security/crypto/aes.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/aes.h` | AES-128 and AES-256, per FIPS-197 (no AES-192: nothing in TLS asks for it). |
+| `src/security/crypto/asn1.c` | The definitions of security/crypto/asn1.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/asn1.h` | A minimal DER (Distinguished Encoding Rules) reader. |
+| `src/security/crypto/bignum.c` | The definitions of security/crypto/bignum.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/bignum.h` | Just enough arbitrary-precision unsigned integer math to do one thing: modular exponentiation for RSA's public-key operation (encrypting a premaster secret with a server's public key,... |
+| `src/security/crypto/ecc.c` | The definitions of security/crypto/ecc.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/ecc.h` | The by-now-traditional redundant typedef |
+| `src/security/crypto/gcm.c` | The definitions of security/crypto/gcm.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/gcm.h` | AES-GCM, per NIST SP 800-38D. The AEAD (Authenticated Encryption with Associated Data) cipher this client actually needs: discovered during development that the servers/gateways worth... |
+| `src/security/crypto/hmac_sha256.c` | The definitions of security/crypto/hmac_sha256.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/hmac_sha256.h` | HMAC, per RFC 2104: hash(key XOR opad \|\| hash(key XOR ipad \|\| message)). |
+| `src/security/crypto/hmac_sha384.c` | The definitions of security/crypto/hmac_sha384.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/hmac_sha384.h` | HMAC (RFC 2104) over SHA-384, the keyed hash TLS 1.2's PRF is built from in the *_SHA384 cipher suites. |
+| `src/security/crypto/pkcs1.c` | The definitions of security/crypto/pkcs1.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/pkcs1.h` | The OTHER direction of PKCS#1 v1.5: padding a short secret up to the RSA modulus's exact byte width before encrypting it with the server's PUBLIC key, for ClientKeyExchange. |
+| `src/security/crypto/sha256.c` | The definitions of security/crypto/sha256.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/sha256.h` | Io.h doesn't define this; net.h does too, identically -- a duplicate exact typedef is legal C, so this header works whether or not net.h is also included in the same translation unit. |
+| `src/security/crypto/sha512.c` | The definitions of security/crypto/sha512.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/sha512.h` | Same redundant-but-legal typedef as sha256.h and friends |
+| `src/security/crypto/x25519.c` | The definitions of security/crypto/x25519.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/x25519.h` | Curve25519 Diffie-Hellman, per RFC 7748. |
+| `src/security/crypto/x509.c` | The definitions of security/crypto/x509.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/security/crypto/x509.h` | Turns a DER-encoded X.509 certificate into the handful of fields src/net/tls/tls.h actually needs to establish trust: who signed it, what its public key is, whether it's still within its... |
+| `src/ui/clipboard.c` | The definitions of ui/clipboard.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/clipboard.h` | The one clipboard of the OS (1.1-alpha-11): plain bytes, at most CLIP_MAX. Notepad's Edit menu cuts, copies and pastes through it, and programs reach it with sys.clipboard_get /... |
+| `src/ui/clock.c` | The definitions of ui/clock.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/clock.h` | The taskbar clock (CMOS time, time zone) and its date popup. |
+| `src/ui/clock_popup.c` | The definitions of ui/clock_popup.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/clock_popup.h` | What pops up above the taskbar clock: the analog clock face of the Date/Time sheet and, under it, the month's calendar with today in blue (as Windows 95's was a date line, this one shows... |
+| `src/ui/compose.c` | The definitions of ui/compose.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/compose.h` | Frame composition: the order everything is drawn in. |
+| `src/ui/controls.c` | The definitions of ui/controls.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/controls.h` | Reusable dialog controls (1.1-alpha-14): the DROP-DOWN LIST (combo box), the CHECK BOX, and the small things every property sheet is made of: ui_group (a titled group box), ui_pushbutton... |
+| `src/ui/ctxmenu.c` | The definitions of ui/ctxmenu.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/ctxmenu.h` | The right-click ("context") menu: one popup anywhere on the desktop, with an optional one-level submenu (New >, View >). |
+| `src/ui/ctxmenu_actions.c` | The definitions of ui/ctxmenu_actions.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/ctxmenu_actions.h` | What the right-click menus hold and what their items do (the machinery is ui/ctxmenu.h). |
+| `src/ui/cursor.c` | The definitions of ui/cursor.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/cursor.h` | The mouse pointer: thirteen shapes and the drawing of whichever one cursor_pick() chooses. |
+| `src/ui/cursor_ctx.c` | The definitions of ui/cursor_ctx.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/cursor_ctx.h` | Which pointer shape fits where the pointer is (1.1-alpha-14). |
+| `src/ui/desktop_color.c` |  |
+| `src/ui/desktop_color.h` | The desktop colours are variables since alpha-12 (Settings > Display picks a preset; the theme only supplies the first value). |
+| `src/ui/desktop_files.c` | The definitions of ui/desktop_files.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/desktop_files.h` | The desktop shortcuts for saved documents and installed programs (the cells after the app icons). |
+| `src/ui/dialog.c` | The definitions of ui/dialog.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/dialog.h` | Dialogs that are windows (1.1-alpha-14). |
+| `src/ui/icon16.c` | The definitions of ui/icon16.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/icon16.h` | The small icons (16x16) every part of the UI shares: folder tree and file lists, window title bars, taskbar pills, the Start menu, dialogs. |
+| `src/ui/icons.c` | The definitions of ui/icons.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/icons.h` | The desktop icon grid, the 32x32 icon cache, and the five app launcher icons. |
+| `src/ui/input.c` | The definitions of ui/input.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/input.h` | The desktop's input handling: the mouse (clicks, drags, buttons, menus, icons) and the keyboard routing. |
+| `src/ui/listbox.c` | The definitions of ui/listbox.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/listbox.h` | A LIST BOX (1.1-alpha-14): a white field of equal-height rows, one selected, with the standard scroll bar (ui/scrollbar.h) on the right when there are more rows than fit. |
+| `src/ui/menubar.c` | The definitions of ui/menubar.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/menubar.h` | The menu bar MiniShell, MiniWeb and MiniFiles show under their title bar, and its drop-downs. |
+| `src/ui/resize.c` | The definitions of ui/resize.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/resize.h` | Window edge/corner resize hit-testing. |
+| `src/ui/scroll_targets.c` | The definitions of ui/scroll_targets.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/scroll_targets.h` | The wiring between the scroll bar widget (ui/scrollbar.h) and the windows that scroll. |
+| `src/ui/scrollbar.c` | The definitions of ui/scrollbar.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/scrollbar.h` | The scroll bar widget: arrow buttons, a track, a proportional thumb you can DRAG, page-up/page-down by clicking the track, and the mouse wheel. |
+| `src/ui/sheet.c` | The definitions of ui/sheet.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/sheet.h` | The frame of a PROPERTY SHEET (1.1-alpha-14): a row of tabs, the page under them, and the OK / Cancel / Apply row at the bottom, laid out inside a window's client area the same way for... |
+| `src/ui/startmenu.c` | The definitions of ui/startmenu.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/startmenu.h` | The Start menu and its power submenu. |
+| `src/ui/taskbar.c` | The definitions of ui/taskbar.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/taskbar.h` | Taskbar drawing and hit-testing (pills, glyphs, Start button, clock slot). |
 | `src/ui/taskbar_metrics.h` | Taskbar constants (heights, button sizes) needed before windows are defined. |
+| `src/ui/textfield.c` | The definitions of ui/textfield.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/textfield.h` | The one single-line text field of the OS (1.1-alpha-14). |
 | `src/ui/theme.h` | The OS's look, in one place. |
 | `src/ui/themes/classic.h` | The original MiniWin look: Windows-95 gray on a cyan desktop. |
 | `src/ui/themes/dark.h` | A deliberately different theme: charcoal surfaces, teal accent, a slightly taller title bar. |
+| `src/ui/widgets.c` | The definitions of ui/widgets.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/widgets.h` | Every reusable piece of chrome, drawn from theme roles (ui/theme.h). |
+| `src/ui/window.c` | The definitions of ui/window.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/ui/window.h` | Window_t, the five window slots, z-order, geometry, maximize/restore. |
+| `src/web/css.c` | The definitions of web/css.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/web/css.h` | The middle of MiniWeb's HTML5 engine: stylesheets in, "what does this element look like" out. |
+| `src/web/dom.c` | The definitions of web/dom.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/web/dom.h` | The front half of MiniWeb's HTML5 engine: bytes in, a tree of nodes out. |
+| `src/web/js.c` | The definitions of web/js.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/web/js.h` | MiniWeb's JavaScript engine. |
+| `src/web/js_dom.c` | The definitions of web/js_dom.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/web/js_dom.h` | The glue between js.h (the language) and dom.h/render.h (the page). |
+| `src/web/layout.c` | The definitions of web/layout.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/web/layout.h` | The built-in 11-pixel Latin table the page is painted from ... |
+| `src/web/render.c` | The definitions of web/render.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/web/render.h` | The glue and the paint box of MiniWeb's HTML5 engine. |
 
 ## Public headers (`include/`)
 
 | file | what it is |
 |---|---|
+| `include/kernel/rust.h` | The C side of MiniWin's Rust half (1.1-alpha-15; Cargo.toml, src/lib.rs). |
+| `include/kernel/types.h` | The fixed-width integer types the kernel (and the C half of the Rust boundary, kernel/rust.h) is written with. |
 | `include/kernel/version.h` | The ONE place the version number lives. |
 
 ## Linker scripts (`linker/`)
@@ -204,6 +357,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/add_ecc_roots.py` | Superseded by tools/gen_trusted_roots.py. |
 | `tools/bdf_common.py` | See the module docstring in gen_latin_font.py for why this single fixed size, rather than per-glyph advance widths, was the right call for a freestanding kernel with no font shaping engine. |
 | `tools/build_mwp.sh` | Builds a loadable .mwp flat binary from one programs/*.c file -- completely separate from build.sh (which only ever builds the kernel), because a .mwp isn't part of the kernel image at... |
+| `tools/build_rust.sh` | Build_rust.sh OUT.a -- builds MiniWin's Rust half (Cargo.toml, src/lib.rs) as a 32-bit freestanding static library. |
 | `tools/gen_chain_mbr.py` | Ifndef CHAIN_MBR_H define CHAIN_MBR_H |
 | `tools/gen_compat_rt.py` | Gen_compat_rt.py ELF BIN OUT.h -- turns the compiled classic-program runtime (src/kernel/syscall/compat_rt.c) into a C header the kernel includes: the bytes of the page, and where... |
 | `tools/gen_cursors.py` | (C name, PNG file). |
@@ -223,6 +377,8 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/mwfs.py` | The offline twin of src/fs/mwfs/mwfs.h: format an MWFS volume inside an image file and put files in it. |
 | `tools/mwp_pack.py` | Append the optional metadata trailer to a .mwp: the program's own icon (16x16 and 32x32), a title, and the oldest ABI version it needs. |
 | `tools/pack_kernel.py` | Packs kernel.bin for the disk (1.1-alpha-14): an 8-byte header + one LZ4 block. |
+| `tools/split_batches.py` |  |
+| `tools/split_modules.py` | Turns "implementation-heavy .h files included in one big translation unit" into real modules (1.1-alpha-15). |
 
 ## Tests (`tools/test/`)
 

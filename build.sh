@@ -85,15 +85,25 @@ echo "[3/5] Compiling C kernel..."
 # uses (no xmm/movaps anywhere in kernel.o), and pays for with padding before and after nearly every call. 4-byte
 # alignment is what the i386 ABI actually requires (the Linux i386 kernel is built the same way) and shrinks the image
 # by about 6 KB -- room the boot budget (512 KB, 4 KB page granularity before .data) no longer had.
-eval gcc -m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib -nostdinc -mpreferred-stack-boundary=2 \
-    -Wall -Wextra -Os -Isrc -Igenerated/include -Iinclude -I. -ffunction-sections -fdata-sections $THEME_FLAG $EXTRA_CFLAGS -c src/init/main.c -o $BUILD/kernel.o
+KCFLAGS="-m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib -nostdinc -mpreferred-stack-boundary=2 -Wall -Wextra -Os -Isrc -Igenerated/include -Iinclude -I. -ffunction-sections -fdata-sections"
+eval gcc $KCFLAGS $THEME_FLAG $EXTRA_CFLAGS -c src/init/main.c -o $BUILD/kernel.o
+
+# 1.1-alpha-15: the kernel is being split into real modules. src/init/main.c still includes the headers that have not been split yet (one
+# translation unit, as before); every other src/**/*.c is a module compiled on its own, here, and linked in below. (tools/split_modules.py does the split.)
+echo "[3a] Compiling the modules (src/**/*.c)..."
+rm -rf $BUILD/obj; MODOBJS=""
+for f in $(find src -name '*.c' ! -path src/init/main.c ! -name compat_rt.c | sort); do
+    o=$BUILD/obj/${f#src/}.o; mkdir -p $(dirname $o)
+    eval gcc $KCFLAGS $THEME_FLAG $EXTRA_CFLAGS -c $f -o $o || exit 1
+    MODOBJS="$MODOBJS $o"
+done
 
 echo "[3b] Building the Rust half (Cargo.toml: no_std, no alloc; tools/build_rust.sh)..."
 tools/build_rust.sh $BUILD/libmwrs.a || exit 1
 
 echo "[4/5] Linking kernel..."
 ld -m elf_i386 -T linker/i386/link.ld -nostdlib --gc-sections \
-    -o $BUILD/kernel.elf $BUILD/kentry.o $BUILD/kernel.o $BUILD/libmwrs.a
+    -o $BUILD/kernel.elf $BUILD/kentry.o $BUILD/kernel.o $MODOBJS $BUILD/libmwrs.a
 objcopy -O binary $BUILD/kernel.elf $BUILD/kernel.bin
 python3 tools/pack_kernel.py $BUILD/kernel.bin $BUILD/kernel.packed      # what goes on the disk: src/arch/i386/boot/stage2.asm unpacks it to 0x900000
 

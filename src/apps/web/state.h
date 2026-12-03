@@ -1,6 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MW_APPS_WEB_STATE_H
 #define MW_APPS_WEB_STATE_H
+#include "gfx/font/font.h"
+#include "kernel/types.h"
+#include "security/crypto/ecc.h"
+#include "ui/menubar.h"
+#include "ui/textfield.h"
+#include "ui/theme.h"
+#include "ui/window.h"
 
 /* apps/web/state.h -- MINIWEB.MWP state, window geometry, address-bar state, bookmarks.
  * (Split out of kernel.c in pre-29; it is still one translation unit, so modules are included by
@@ -35,7 +42,7 @@
  * PYPI.ORG..." instead of a generic "Loading..." that doesn't say what
  * it's loading. -1 means nothing has been requested yet this boot, -2
  * means the URL bar (not a bookmark row) drove the current fetch. */
-static int web_current_site = -1;
+extern int web_current_site;
 #define WEB_SOURCE_URLBAR -2
 /* Set while PYPI.ORG's DNS lookup is outstanding -- see web_go()/
  * web_poll() below. Kept separate from http_client.state (rather than
@@ -43,8 +50,8 @@ static int web_current_site = -1;
  * genuinely different things to report, and http.h shouldn't need to
  * know MiniWeb pokes at its state from outside for a phase that isn't
  * even HTTP yet. */
-static int web_resolving = 0;
-static int web_dns_failed = 0;
+extern int web_resolving;
+extern int web_dns_failed;
 
 /* ------------------------------------------------------------
  * URL bar -- a real single-line text field (this kernel's first one;
@@ -58,11 +65,11 @@ static int web_dns_failed = 0;
  * one hostname's worth of text.
  * ------------------------------------------------------------ */
 #define WEB_URLBAR_MAXLEN 96
-static char web_urlbar_buf[WEB_URLBAR_MAXLEN + 1];
-static u32  web_urlbar_len = 0;
-static void web_urlbar_sync(void) { web_urlbar_len = tf_len(web_urlbar_buf); }   /* tf_key() calls this after every change */
-static int  web_urlbar_focused = 0;
-static tf_t web_urlbar_tf;                      /* the address bar's caret and selection (ui/textfield.h) */
+extern char web_urlbar_buf[WEB_URLBAR_MAXLEN + 1];
+extern u32  web_urlbar_len;
+void web_urlbar_sync(void);
+extern int  web_urlbar_focused;
+extern tf_t web_urlbar_tf;
 
 /* What the URL bar actually asked for, kept around so the status line /
  * "Loading ___..." text can name it instead of just saying "Loading" --
@@ -71,35 +78,29 @@ static tf_t web_urlbar_tf;                      /* the address bar's caret and s
  * so it has to outlive the single-line web_urlbar_buf edit field (which
  * the person can keep typing into, or clear, while a fetch from an
  * EARLIER submission is still in flight). */
-static char web_last_host[WEB_URLBAR_MAXLEN + 1];
+extern char web_last_host[WEB_URLBAR_MAXLEN + 1];
 #define WEB_PATH_MAX 1024                   /* request path incl. query: redirects to signed or tracking URLs run to several hundred characters, and a cut-off address is a different (broken) address */
-static char web_last_path[WEB_PATH_MAX];
-static u16  web_last_port = 0;
-static int  web_redirects_left = 0;         /* a fetch may follow this many more redirects */
-static int  web_page_ready = 0;             /* the finished response has been turned into the on-screen page */
-static int  web_waiting_net = 0;             /* a load was requested before DHCP gave us an IP; it starts when the lease arrives */
-static int  web_scroll_px = 0;              /* how far the page is scrolled, in pixels */
-static int  web_doc_h = 0;                  /* the laid-out page's height, in pixels */
-static char web_title[100];                 /* the page's <title>, for the status line */
+extern char web_last_path[WEB_PATH_MAX];
+extern u16  web_last_port;
+extern int  web_redirects_left;
+extern int  web_page_ready;
+extern int  web_waiting_net;
+extern int  web_scroll_px;
+extern int  web_doc_h;
+extern char web_title[100];
 #define WEB_SB_W 12                         /* scrollbar width, px (= SB_W in ui/scrollbar.h) */
-static void web_start_fetch(int https, const char *host, u16 port, const char *path);
+void web_start_fetch(int https, const char *host, u16 port, const char *path);
 
 static inline int web_btn_close_x(void) { return win_btn_close_x(&web_win, 2); }
 static inline int web_btn_max_x(void)   { return win_btn_max_x(&web_win, 2); }
 static inline int web_btn_min_x(void)   { return win_btn_min_x(&web_win, 2); }
 static inline int web_btn_y(void)       { return win_btn_y(&web_win, 1); }
 
-static int web_close_hit(int px, int py) { return in_rect(px, py, web_btn_close_x(), web_btn_y(), BTN_W, BTN_H); }
-static int web_min_hit(int px, int py)   { return in_rect(px, py, web_btn_min_x(),   web_btn_y(), BTN_W, BTN_H); }
-static int web_max_hit(int px, int py)   { return in_rect(px, py, web_btn_max_x(),   web_btn_y(), BTN_W, BTN_H); }
+int web_close_hit(int px, int py);
+int web_min_hit(int px, int py);
+int web_max_hit(int px, int py);
 
-static int web_titlebar_drag_hit(int px, int py) {
-    if (!in_rect(px, py, web_win.x + 1, web_win.y + 1, web_win.w - 2, TITLEBAR_H)) return 0;
-    if (in_rect(px, py, web_btn_min_x(), web_btn_y(), BTN_W, BTN_H)) return 0;
-    if (in_rect(px, py, web_btn_max_x(), web_btn_y(), BTN_W, BTN_H)) return 0;
-    if (in_rect(px, py, web_btn_close_x(), web_btn_y(), BTN_W, BTN_H)) return 0;
-    return 1;
-}
+int web_titlebar_drag_hit(int px, int py);
 
 static inline int web_header_y(void) { return web_win.y + TITLEBAR_H + MB_H + 3; }
 
@@ -116,9 +117,10 @@ static inline int web_header_y(void) { return web_win.y + TITLEBAR_H + MB_H + 3;
 #define WEB_LOGO_W      52
 #define WEB_LINKS_POP_W 150
 #define WEB_LINKS_ROW_H 16
-static int web_tb_pressed = -1;              /* the toolbar button the mouse went down on (it fires on release), -1 = none */
-static int web_links_open = 0, web_links_was_open = 0;     /* the Links drop-down; whether it was open when the click began (a click on the button closes it) */
-static int web_about_open = 0;
+extern int web_tb_pressed;
+extern int web_links_open;
+extern int web_links_was_open;
+extern int web_about_open;
 
 static inline int web_tb_y(void) { return web_header_y(); }
 static inline int web_tb_x(int i) { return web_win.x + 4 + i * WEB_TB_BW; }
@@ -130,24 +132,13 @@ static inline int web_urlbar_x(void) { return web_win.x + 6 + WEB_ADDR_LABEL_W; 
 static inline int web_urlbar_y(void) { return web_addr_y(); }
 static inline int web_urlbar_w(void) { return web_win.w - 6 - WEB_ADDR_LABEL_W - 3 - WEB_LINKS_W - 6; }
 static inline int web_links_x(void) { return web_urlbar_x() + web_urlbar_w() + 3; }
-static int web_urlbar_hit(int px, int py) {
-    return in_rect(px, py, web_urlbar_x(), web_urlbar_y(), web_urlbar_w(), WEB_URLBAR_H);
-}
+int web_urlbar_hit(int px, int py);
 /* Which toolbar button (0..8) or the Links button (9) is under the pointer; -1 = none. */
-static int web_tb_hit(int px, int py) {
-    for (int i = 0; i < WEB_TB_N; i++)
-        if (web_tb_shown(i) && in_rect(px, py, web_tb_x(i), web_tb_y(), WEB_TB_BW, WEB_TB_H)) return i;
-    if (in_rect(px, py, web_links_x(), web_urlbar_y(), WEB_LINKS_W, WEB_URLBAR_H)) return WEB_TB_LINKS;
-    return -1;
-}
+int web_tb_hit(int px, int py);
 /* The Links drop-down: the two ready-made sites (WEB_SITE_PYPI, WEB_SITE_GATEWAY), right-aligned under the button. */
 static inline int web_links_pop_x(void) { return web_links_x() + WEB_LINKS_W - WEB_LINKS_POP_W; }
 static inline int web_links_row_y(int i) { return web_urlbar_y() + WEB_URLBAR_H + 1 + i * WEB_LINKS_ROW_H; }
-static int web_links_item_at(int px, int py) {
-    for (int i = 0; i < WEB_SITE_COUNT; i++)
-        if (in_rect(px, py, web_links_pop_x(), web_links_row_y(i), WEB_LINKS_POP_W, WEB_LINKS_ROW_H)) return i;
-    return -1;
-}
+int web_links_item_at(int px, int py);
 /* Top of the page body (under the Address row) and the status bar at the bottom of the window. */
 static inline int web_content_y(void) { return web_addr_y() + WEB_URLBAR_H + 4; }
 static inline int web_status_y(void) { return web_win.y + web_win.h - 3 - WEB_STATUS_H; }
@@ -160,63 +151,15 @@ static inline int web_status_y(void) { return web_win.y + web_win.h - 3 - WEB_ST
  * fast TCP RST -- that's still a useful, always-reproducible demo of
  * connection-refused handling, and doesn't need (or benefit from)
  * TLS. */
-static int web_use_https = 0;
+extern int web_use_https;
 
-/* Builds a 16-byte seed for tls_connect()'s PRNG from the CMOS RTC plus
- * a call counter, so two fetches in the same clock-second still get
- * different seeds. See tls_conn's own rng_state comment for the honest
- * caveat: this is real hardware-clock entropy, but coarse (one-second
- * granularity) and not remotely a hardened CSPRNG -- adequate for this
- * client's actual uses (a public client_random, and an ephemeral
- * X25519 private key on a hobby OS not defending against a
- * sophisticated adversary), not a general-purpose secure RNG. */
-static u32 web_entropy_counter = 0;
-static void web_make_entropy_seed(u8 seed[16]) {
-    rtc_time_t t;
-    rtc_read(&t);
-    web_entropy_counter++;
-    seed[0] = (u8)(t.year >> 8);   seed[1] = (u8)t.year;
-    seed[2] = (u8)t.month;         seed[3] = (u8)t.day;
-    seed[4] = (u8)t.hour;          seed[5] = (u8)t.minute;
-    seed[6] = (u8)t.second;        seed[7] = (u8)t.weekday;
-    seed[8]  = (u8)(web_entropy_counter >> 24);
-    seed[9]  = (u8)(web_entropy_counter >> 16);
-    seed[10] = (u8)(web_entropy_counter >> 8);
-    seed[11] = (u8)web_entropy_counter;
-    /* pad the rest with a simple mix rather than leaving it at zero --
-     * costs nothing and avoids handing tls_rng_seed() a suspiciously
-     * regular tail */
-    for (int i = 12; i < 16; i++) seed[i] = (u8)(seed[i - 12] ^ (0x5A + i));
-}
+void web_make_entropy_seed(u8 seed[16]);
 
 /* Packs the current RTC date/time into the YYYYMMDDHHMMSS format
  * src/net/tls/tls.h's certificate validity checks use. */
-static u64 web_now_packed(void) {
-    rtc_time_t t;
-    rtc_read(&t);
-    return tls_pack_datetime((u32)t.year, (u32)t.month, (u32)t.day,
-                              (u32)t.hour, (u32)t.minute, (u32)t.second);
-}
+u64 web_now_packed(void);
 
-static void web_go(int site) {
-    web_current_site = site;
-    web_redirects_left = 5;
-    if (site == WEB_SITE_PYPI) {
-        web_start_fetch(1, "pypi.org", 443, "/");
-    } else {
-        /* the gateway bookmark: dotted-quad of whatever DHCP said the gateway is */
-        char gw[20]; u32 gl = 0; gw[0] = 0;
-        for (int sh = 24; sh >= 0; sh -= 8) {
-            u32 oct = (net_cfg.gateway_ip >> sh) & 0xFF;
-            char d[4]; int nd = 0;
-            do { d[nd++] = (char)('0' + oct % 10); oct /= 10; } while (oct);
-            while (nd) gw[gl++] = d[--nd];
-            if (sh) gw[gl++] = '.';
-        }
-        gw[gl] = 0;
-        web_start_fetch(0, gw, 80, "/");
-    }
-}
+void web_go(int site);
 
 /* Is `s` a bare IPv4 address ("10.0.2.2")? A handful of digits and dots
  * is worth checking for on its own, separately from
@@ -226,28 +169,7 @@ static void web_go(int site) {
  * through dns_resolve() (which only knows how to look up names, not
  * parse an address someone already handed us) or, worse, getting
  * treated as a search query because it doesn't contain a letter. */
-static int web_parse_ipv4(const char *s, u32 *out_ip) {
-    u32 octets[4] = {0, 0, 0, 0};
-    int oi = 0, digits_in_octet = 0;
-    for (int i = 0; s[i]; i++) {
-        char c = s[i];
-        if (c >= '0' && c <= '9') {
-            octets[oi] = octets[oi] * 10 + (u32)(c - '0');
-            digits_in_octet++;
-            if (octets[oi] > 255 || digits_in_octet > 3) return 0;
-        } else if (c == '.') {
-            if (digits_in_octet == 0) return 0; /* ".." or leading dot */
-            oi++;
-            digits_in_octet = 0;
-            if (oi > 3) return 0; /* more than 4 octets */
-        } else {
-            return 0; /* any letter, colon, slash, space, etc -- not a bare IPv4 literal */
-        }
-    }
-    if (oi != 3 || digits_in_octet == 0) return 0; /* need exactly 4 octets, last one non-empty */
-    *out_ip = (octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3];
-    return 1;
-}
+int web_parse_ipv4(const char *s, u32 *out_ip);
 
 /* Decides whether what the person typed reads as a URL/hostname (goes
  * straight to that site) or as a search query (gets handed to DuckDuckGo
@@ -262,18 +184,7 @@ static int web_parse_ipv4(const char *s, u32 *out_ip) {
  * field): MiniWeb only ever calls http_get()/https_get() with a bare
  * host + "/" anyway, so anything this parser can't confidently call a
  * hostname is safer routed to search than guessed at. */
-static int web_looks_like_url(const char *s) {
-    int len = 0, dot_at = -1;
-    for (int i = 0; s[i]; i++) {
-        char c = s[i];
-        if (c == ' ' || c == '\t') return 0; /* any whitespace at all -> definitely a search query */
-        if (c == '.' && dot_at < 0 && i > 0 && s[i + 1] != 0) dot_at = i;
-        len++;
-    }
-    if (len == 0) return 0;
-    if (len >= 7 && s[0]=='h' && s[1]=='t' && s[2]=='t' && s[3]=='p') return 1; /* http:// or https:// */
-    return dot_at >= 0;
-}
+int web_looks_like_url(const char *s);
 
 /* Splits "host/path" (as typed in the URL bar, scheme already stripped)
  * into separate host and path buffers -- host gets truncated at the
@@ -293,44 +204,8 @@ static int web_looks_like_url(const char *s) {
 /* Returns 1 if the WHOLE of src was encoded, 0 if it did not fit (what is in `out` is then a cut-off query: the
  * caller must not search with it). */
 /* Percent-encodes every byte >= 0x80 of a typed address's path (Hangul), in place, when it all fits; a path that does not fit is left alone. */
-static void web_pct_high(char *path, u32 sz) {
-    static const char hex[] = "0123456789ABCDEF";
-    u32 n = 0, hi = 0;
-    for (; path[n]; n++) if ((unsigned char)path[n] >= 0x80) hi++;
-    if (!hi || n + 2 * hi + 1 > sz) return;
-    u32 o = n + 2 * hi;
-    path[o] = 0;
-    for (u32 i = n; i-- > 0; ) {
-        unsigned char c = (unsigned char)path[i];
-        if (c >= 0x80) { path[--o] = hex[c & 0xF]; path[--o] = hex[c >> 4]; path[--o] = '%'; }
-        else path[--o] = (char)c;
-    }
-}
-static int web_urlencode(const char *src, char *out, u32 out_sz) {
-    static const char hex[] = "0123456789ABCDEF";
-    u32 oi = 0, i = 0;
-    int complete = 1;
-    for (; src[i] && oi + 1 < out_sz; i++) {
-        unsigned char c = (unsigned char)src[i];
-        int safe = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
-                   (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~';
-        if (c == ' ') {
-            out[oi++] = '+';
-        } else if (safe) {
-            out[oi++] = (char)c;
-        } else if (oi + 3 < out_sz) {
-            out[oi++] = '%';
-            out[oi++] = hex[c >> 4];
-            out[oi++] = hex[c & 0xF];
-        } else {
-            break; /* not enough room left for a full %XX escape -- stop
-                     * cleanly rather than emit a truncated one */
-        }
-    }
-    if (src[i]) complete = 0;
-    out[oi] = 0;
-    return complete;
-}
+void web_pct_high(char *path, u32 sz);
+int web_urlencode(const char *src, char *out, u32 out_sz);
 
 /* Fires off whatever's currently typed in the URL bar: a URL/hostname
  * goes straight to that site over HTTPS (the sensible default for a

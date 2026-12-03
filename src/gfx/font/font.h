@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef FONT_H
 #define FONT_H
+#include "kernel/types.h"
 #include "drivers/console/vga.h"
 #include "font_latin_data.h"
 
@@ -27,10 +28,10 @@
  * carries. Everything that reads a glyph goes through font_latin_glyph() / ko_glyph_for_codepoint(), and everything that lays text out
  * uses FONT_CELL, so switching face is: set font_cell and the table pointers. (Galmuri7/9/14 and the Bold face come from the font pack
  * on the full image; see docs/dev.) */
-static int font_cell = 11;
-static int font_desc = FONT_LATIN_DESC;       /* rows of DESCENDER under each Latin glyph of the face in use: the tails of g j p q y , that do not fit the square cell */
+extern int font_cell;
+extern int font_desc;
 
-static const u16 *font_cur_latin = &font_latin[0][0];                       /* FONT_LATIN_COUNT glyphs of font_cell + font_desc rows */
+extern const u16 *font_cur_latin;
 /* The pitch of lines of text: the cell and the descender rows under it (13 for the 11-pixel face; it was FONT_CELL + 1 before the tails of g j p q y were
  * kept, which made them touch the next line). */
 #define FONT_LINE_H (FONT_CELL + font_desc)
@@ -41,23 +42,7 @@ static inline char to_upper(char c) {
     return c;
 }
 
-static inline void font_draw_char(int x, int y, char c, u32 color) {
-    if (c < FONT_LATIN_FIRST_CP || c >= FONT_LATIN_FIRST_CP + FONT_LATIN_COUNT) {
-        return; /* don't know this character, and not gonna guess */
-    }
-    const u16 *glyph = font_latin_glyph((int)(unsigned char)c - FONT_LATIN_FIRST_CP);
-
-    /* the cell, then the descender rows under it (1.1-alpha-14: the tail of a "g" is no longer cut off at the cell's last row) */
-    for (int row = 0; row < FONT_CELL + font_desc; row++) {
-        u16 bits = glyph[row];
-        if (!bits) continue;
-        for (int col = 0; col < FONT_CELL; col++) {
-            if (bits & (0x8000 >> col)) {
-                bb_putpixel(x + col, y + row, color);
-            }
-        }
-    }
-}
+void font_draw_char(int x, int y, char c, u32 color);
 
 /* ============================================================
  * KERNING (1.1-alpha-12) -- Settings > Text > Kerning.
@@ -75,7 +60,7 @@ static inline void font_draw_char(int x, int y, char c, u32 color) {
  * (layout.h/render.h through font_kern.h). Hangul syllables are full-cell squares and are never kerned.
  * `font_kerning` is the switch (Settings > Text); off, ko_draw_mixed_string is exactly what it was in alpha-11.
  * ============================================================ */
-static int font_kerning = 1;
+extern int font_kerning;
 
 #include "gfx/font/font_kern.h"          /* the arithmetic below, on explicit glyphs (shared with the HTML engine) */
 
@@ -87,9 +72,9 @@ static inline int fk_ink_l(const u16 *g) { return fkx_ink_l(g, FONT_CELL); }
 static inline int fk_ink_r(const u16 *g) { return fkx_ink_r(g, FONT_CELL); }
 static inline int fk_pad(const u16 *g) { return fkx_pad(g, FONT_CELL); }
 /* how far to the right the NEXT character starts after `c` (kerned) */
-static int font_adv(char c) { return fkx_adv(fk_glyph(c), c, FONT_CELL); }
+int font_adv(char c);
 /* the extra shift (0 .. -KERN_MAX) between `a` and a following `b` */
-static int font_kern(char a, char b) { return fkx_kern(fk_glyph(a), fk_glyph(b), FONT_CELL); }
+int font_kern(char a, char b);
 /* one glyph with its ink starting exactly at x (the kerned advance counts from the ink, not from the cell) */
 static inline void font_draw_char_k(int x, int y, char c, u32 color) {
     const u16 *g = fk_glyph(c);
@@ -103,11 +88,11 @@ static inline void font_draw_char_k(int x, int y, char c, u32 color) {
  * font_draw_string() and FONT_CELL * length. */
 /* (1.1-alpha-14) Both are UTF-8 aware now: a 3-byte Hangul syllable/jamo is one full FONT_CELL (drawn through the Korean font), Latin
  * letters are kerned as before -- they ARE ko_string_width() / ko_draw_mixed_string() of font_ko.h, which come later in the include order. */
-static inline int ko_string_width(const char *s);
-static inline void ko_draw_mixed_string(int x, int y, const char *s, u32 color);
-static int font_width_k(const char *s) { return ko_string_width(s); }
+int ko_string_width(const char *s);
+void ko_draw_mixed_string(int x, int y, const char *s, u32 color);
+int font_width_k(const char *s);
 static inline void font_draw_string(int x, int y, const char *s, u32 color);
-static void font_draw_k(int x, int y, const char *s, u32 color) { ko_draw_mixed_string(x, y, s, color); }
+void font_draw_k(int x, int y, const char *s, u32 color);
 
 static inline void font_draw_string(int x, int y, const char *s, u32 color) {
     int cx = x;
@@ -129,20 +114,7 @@ static inline void font_draw_string(int x, int y, const char *s, u32 color) {
  * box, same as font_draw_char -- it just happens to contain a sideways
  * letter. Uppercased first (via to_upper) since the vertical taskbar
  * strip is the one spot in the UI that still wants shouty caps. */
-static inline void font_draw_char_vertical(int x, int y, char c, u32 color) {
-    char u = to_upper(c);
-    if (u < FONT_LATIN_FIRST_CP || u >= FONT_LATIN_FIRST_CP + FONT_LATIN_COUNT) return;
-    const u16 *glyph = font_latin_glyph((int)(unsigned char)u - FONT_LATIN_FIRST_CP);
-
-    for (int row = 0; row < FONT_CELL; row++) {
-        u16 bits = glyph[row];
-        for (int col = 0; col < FONT_CELL; col++) {
-            if (bits & (0x8000 >> col)) {
-                bb_putpixel(x + row, y + (FONT_CELL - 1 - col), color);
-            }
-        }
-    }
-}
+void font_draw_char_vertical(int x, int y, char c, u32 color);
 
 /* Stacks rotated characters upward from (x, y_bottom), so the string
  * reads bottom-to-top -- perfect for a thin vertical strip along the

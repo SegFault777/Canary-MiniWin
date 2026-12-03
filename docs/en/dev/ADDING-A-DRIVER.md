@@ -11,9 +11,9 @@ card follows the same steps with `nic.h` instead of `blk.h`.
 * Decide the scope in a comment at the top of the file: what it is, what it is **not**, and what it was tested on. The existing
   drivers all start with a block like that, and `tools/gen_source_map.py` turns its first sentence into the source map.
 
-## 2. Write `kernel/<name>.h`
+## 2. Write `src/drivers/<bus>/<name>.h` and `<name>.c`
 
-* `static` functions and variables (the kernel is one translation unit), first line `SPDX-License-Identifier: GPL-3.0-only`.
+* The header holds types, `extern` declarations and prototypes; the `.c` holds the code and the state (`static` where nothing else needs it). First line of both: `SPDX-License-Identifier: GPL-3.0-only`.
 * `<name>_init()` finds the hardware (PCI class/vendor, fixed ports, CMOS) and registers each disk; make it idempotent.
 * `<name>_read(i, lba, buf)` / `<name>_write(i, lba, buf)` -- one 512-byte sector, `1` on success, `0` on failure.
 * Polled and **bounded**: no wait without a limit. Use `delay_ms()` (PIT) where the hardware needs real time.

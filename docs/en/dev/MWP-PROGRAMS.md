@@ -90,7 +90,7 @@ including `mw_snprintf`), no global constructors, no floating point and no 64-bi
 `MWP_FLAG_RING3` (trailer flag 8, minimum ABI 4) and compiled with `-DMW_RING3`, which makes `miniwin.h` include
 [`mw_abi3.h`](../../../sdk/include/mw_abi3.h). **The source does not change**: `sys.fill_rect(...)` is still `sys.fill_rect(...)`, but `sys` is now
 a table in the program's own memory whose entries are tiny stubs that execute `int 0x80` (eax = a `MW_SYS_*` number, ebx ecx edx esi edi =
-arguments, the result in eax; a call with six arguments passes a pointer to an int array). The kernel side is [src/arch/i386/context/ring3.h](../../../kernel/ring3.h).
+arguments, the result in eax; a call with six arguments passes a pointer to an int array). The kernel side is [src/arch/i386/context/ring3.h](../../../src/arch/i386/context/ring3.h).
 
 What the CPU then enforces, and `examples/ring3.c` lets you try (keys 1-7):
 - a read or write of anything that is not the program's own pages -- the kernel's code or data, the syscall table page (0x8F0000), the null

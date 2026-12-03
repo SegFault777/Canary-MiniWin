@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef ASN1_H
 #define ASN1_H
+#include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 
 /* ============================================================
@@ -70,45 +71,7 @@ typedef struct {
  * Returns 1 on success, 0 on a malformed/truncated encoding -- checked
  * by every caller, since a hostile or corrupted certificate is exactly
  * the kind of input this function has to not crash on. */
-static inline int asn1_parse_tlv(const u8 *data, u32 max_len, asn1_tlv_t *out) {
-    if (max_len < 2) return 0;
-    out->tag = data[0];
-    u32 pos = 1;
-
-    u8 len_byte = data[pos++];
-    u32 len;
-    if (len_byte < 0x80) {
-        /* short form: the length IS this byte */
-        len = len_byte;
-    } else {
-        /* long form: low 7 bits of len_byte say how many following
-         * bytes encode the actual length, big-endian */
-        u8 num_len_bytes = (u8)(len_byte & 0x7F);
-        if (num_len_bytes == 0 || num_len_bytes > 4) return 0; /* 0 = indefinite
-                                                                 * length, which DER
-                                                                 * (unlike BER)
-                                                                 * never uses -- and
-                                                                 * >4 bytes of length
-                                                                 * would describe
-                                                                 * something bigger
-                                                                 * than any cert this
-                                                                 * client will ever
-                                                                 * see, so treat it as
-                                                                 * malformed rather
-                                                                 * than try to
-                                                                 * represent it */
-        if (pos + num_len_bytes > max_len) return 0;
-        len = 0;
-        for (u8 i = 0; i < num_len_bytes; i++) len = (len << 8) | data[pos++];
-    }
-
-    if (pos + len > max_len) return 0; /* declared length runs past what we actually have */
-
-    out->len = len;
-    out->value = data + pos;
-    out->next = data + pos + len;
-    return 1;
-}
+int asn1_parse_tlv(const u8 *data, u32 max_len, asn1_tlv_t *out);
 
 /* Convenience for the extremely common case of "this TLV should be a
  * SEQUENCE (or SET), now give me a cursor to walk its children" --

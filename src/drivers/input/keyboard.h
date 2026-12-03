@@ -36,46 +36,13 @@
 
 /* US QWERTY scancode set 1 -> ASCII (unshifted). Index straight into this
  * with the raw scancode, no lookup table nonsense. */
-static const char scancode_ascii[128] = {
-    0,  27, '1','2','3','4','5','6','7','8','9','0','-','=','\b',
-    '\t','q','w','e','r','t','y','u','i','o','p','[',']','\n',
-    0, /* ctrl */
-    'a','s','d','f','g','h','j','k','l',';','\'','`',
-    0, /* left shift */
-    '\\','z','x','c','v','b','n','m',',','.','/',
-    0, /* right shift */
-    '*',
-    0, /* alt */
-    ' ',
-    0, /* caps lock */
-    0,0,0,0,0,0,0,0,0,0, /* F1-F10, none of your business here */
-    0, /* num lock */
-    0, /* scroll lock */
-    0,0,0,0,0,0,0,0,0,0,0,0,0, /* numpad stuff we're ignoring */
-};
+extern const char scancode_ascii[128];
 
 /* Same table but shift's held down -- SHOUTING, symbols, the works. */
-static const char scancode_ascii_shift[128] = {
-    0,  27, '!','@','#','$','%','^','&','*','(',')','_','+','\b',
-    '\t','Q','W','E','R','T','Y','U','I','O','P','{','}','\n',
-    0,
-    'A','S','D','F','G','H','J','K','L',':','"','~',
-    0,
-    '|','Z','X','C','V','B','N','M','<','>','?',
-    0,
-    '*',
-    0,
-    ' ',
-    0,
-    0,0,0,0,0,0,0,0,0,0,
-    0,
-    0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,
-};
+extern const char scancode_ascii_shift[128];
 
-static int shift_held = 0;
-static int ctrl_held = 0;
-static int ext_prefix_pending = 0;
+extern int shift_held;
+extern int ctrl_held;
 
 static inline int keyboard_ctrl_held(void) { return ctrl_held; }
 static inline int keyboard_shift_held(void) { return shift_held; }
@@ -83,8 +50,9 @@ static inline int keyboard_shift_held(void) { return shift_held; }
 /* A small ring of keys that did not come from the i8042: the USB HID driver (usb/hid.h) pushes finished key codes here
  * (ASCII, or KEY_UP.. for the special ones) and sets shift_held/ctrl_held itself from the report's modifier byte. */
 #define KBD_Q_SIZE 32
-static int kbd_q[KBD_Q_SIZE];
-static int kbd_q_head = 0, kbd_q_tail = 0;
+extern int kbd_q[KBD_Q_SIZE];
+extern int kbd_q_head;
+extern int kbd_q_tail;
 static inline void keyboard_inject(int key) {
     int next = (kbd_q_tail + 1) % KBD_Q_SIZE;
     if (next == kbd_q_head) return;                 /* full: drop the key rather than the kernel */
@@ -98,56 +66,7 @@ static inline void keyboard_inject(int key) {
  *   0     : nothing happened, or it was a release, or just a modifier --
  *           either way, move along
  * Non-blocking, call it every loop iteration and don't be shy about it. */
-static inline int keyboard_poll_key(void) {
-    if (kbd_q_head != kbd_q_tail) {                 /* a USB key is waiting: it goes first */
-        int k = kbd_q[kbd_q_head];
-        kbd_q_head = (kbd_q_head + 1) % KBD_Q_SIZE;
-        return k;
-    }
-    u8 status = inb(KBD_STATUS_PORT);
-    if (status == 0xFF) return KEY_NONE;   /* an empty bus reads all ones: no i8042 (USB-only machine) */
-    if (!(status & 0x01)) return KEY_NONE; /* keyboard's got nothing to say */
-    if (status & 0x20) {
-        /* This byte is the MOUSE's, not the keyboard's -- bit 5 is how
-         * you tell them apart since they share the same output buffer.
-         * Reading it here instead of leaving it for mouse_poll() is
-         * exactly how we ended up with random '7', '0', ''' characters
-         * typing themselves whenever someone so much as breathed on the
-         * mouse. Not doing that again. */
-        return KEY_NONE;
-    }
-
-    u8 sc = inb(KBD_DATA_PORT);
-
-    if (sc == SC_EXT_PREFIX) { ext_prefix_pending = 1; return KEY_NONE; }
-
-    if (ext_prefix_pending) {
-        ext_prefix_pending = 0;
-        if (sc & 0x80) return KEY_NONE; /* just the key letting go, don't care */
-        switch (sc) {
-            case SC_UP:    return KEY_UP;
-            case SC_DOWN:  return KEY_DOWN;
-            case SC_LEFT:  return KEY_LEFT;
-            case SC_RIGHT: return KEY_RIGHT;
-            case SC_RALT:  return KEY_RALT;
-            case SC_HOME:  return KEY_HOME;
-            case SC_END:   return KEY_END;
-            case SC_DEL:   return KEY_DEL;
-            default:       return KEY_NONE;
-        }
-    }
-
-    if (sc == 0x2A || sc == 0x36) { shift_held = 1; return KEY_NONE; }  /* shift down */
-    if (sc == 0xAA || sc == 0xB6) { shift_held = 0; return KEY_NONE; }  /* shift up */
-    if (sc == 0x1D) { ctrl_held = 1; return KEY_NONE; }                 /* (left) ctrl down */
-    if (sc == 0x9D) { ctrl_held = 0; return KEY_NONE; }                 /* (left) ctrl up */
-
-    if (sc & 0x80) return KEY_NONE; /* a release -- we only care about presses */
-    if (sc >= 128) return KEY_NONE; /* scancode out of range, not our problem */
-
-    char c = shift_held ? scancode_ascii_shift[sc] : scancode_ascii[sc];
-    return (int)(unsigned char)c;
-}
+int keyboard_poll_key(void);
 
 /* Old dumb wrapper from before arrow keys existed. Kept around because
  * something might still call it and I'm not in the mood to go hunting. */
