@@ -70,7 +70,7 @@ syllables as you type; **Right Alt** cycles the active input method. UI strings 
 
 ## Adding an app
 
-1. A header `src/apps/<name>.h` plus `<name>.c` (or a folder) with state, drawing and click handling; include the header from `src/init/main.c` in dependency order and make sure `build.sh` picks up the `.c` (it compiles every `.c` under `src/`).
+1. A header `src/apps/<name>.h` plus `<name>.c` (or a folder) with state, drawing and click handling; include the header where it is used (the header must compile on its own: `tools/test/check_headers.sh`); `build.sh` compiles every `.c` under `src/`, so there is no list to edit.
 2. A cell: bump `DESK_BUILTIN_COUNT`, add `ICONn_*` and the draw/hit-test in `ui/icons.h`/`ui/input.h`, an icon in the cache
    (`ICONC_*`, `memmap.h` cache size) and a start-menu entry.
 3. Strings in both languages; a golden screenshot step in `tools/test/ui_golden.sh` and a re-recorded golden (see

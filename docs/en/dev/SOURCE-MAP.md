@@ -52,7 +52,8 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/apps/terminal.h` | MINISHELL.MWP: the command-line app and its commands. |
 | `src/apps/web/address.c` | The definitions of apps/web/address.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/address.h` | Turning typed text, redirects and clicked links into (scheme, host, port, path). |
-| `src/apps/web/autotest.h` | The -DMW_AUTOTEST_URL test hook (compiled out of normal builds). |
+| `src/apps/web/autotest.c` | ---- TEST HOOK (compiled ONLY when built with -DMW_AUTOTEST_URL="..."; a normal build contains none of this) ---- Drives MiniWeb without a human: once DHCP has finished and the network... |
+| `src/apps/web/autotest.h` | The -DMW_AUTOTEST_URL test hook (compiled out of normal builds; the code is in autotest.c). |
 | `src/apps/web/fetch.c` | The definitions of apps/web/fetch.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/fetch.h` | Starting a fetch: DNS, connect, HTTP/HTTPS transport selection, redirects. |
 | `src/apps/web/page.c` | The definitions of apps/web/page.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
@@ -156,7 +157,11 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/gfx/font/ttf.h` | A TrueType rasterizer for the Fonts folder (1.1-alpha-14). |
 | `src/gfx/img.c` | The definitions of gfx/img.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/gfx/img.h` | Picture decoders for MiniWeb: PNG (all colour types and depths, Adam7 included), JPEG (baseline / extended sequential Huffman; progressive is not decoded) and GIF (first frame), plus the... |
-| `src/init/main.c` | MiniWin's kernel: pulls the layers together and runs the main loop. |
+| `src/init/early.c` | The buffers evicted from .bss (memmap.h: MW_BSSX_BASE..MW_BSSX_END) used to be born zeroed, and some of them keep state, so they are cleared HERE, before the boot (init/init.c) touches... |
+| `src/init/early.h` | The very first thing kmain() does, before any module has run. |
+| `src/init/init.c` | Kernel_boot() |
+| `src/init/init.h` | Bring the machine and the desktop up. |
+| `src/init/main.c` | MiniWin's kernel entry: kmain() is boot + loop and nothing else. |
 | `src/kernel/core/syscfg.c` | The definitions of kernel/core/syscfg.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/kernel/core/syscfg.h` | The settings that outlive a restart, and who the user is (1.1-alpha-14). |
 | `src/kernel/core/sysinfo.c` | The definitions of kernel/core/sysinfo.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
@@ -385,6 +390,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | file | what it is |
 |---|---|
 | `tools/test/check_docs.py` | Documentation link check: every relative Markdown link in README.md and docs/**/*.md must point at a file that exists, and every `docs/<path>.md` path mentioned anywhere in the tracked... |
+| `tools/test/check_headers.sh` | Every header under src/ must compile on its own (it includes what it needs): since 1.1-alpha-15 the kernel is not one translation unit any more, so a header that only works after... |
 | `tools/test/check_version.sh` | The version in include/kernel/version.h must be the one README.md and README_ko.md call current and docs/en/project/CHANGELOG.md lists first. |
 | `tools/test/ecc_tests.h` | The ECC/ECDSA/ECDH half of host_crypto_test.c (pulled in with -DHAVE_ECC_TESTS). |
 | `tools/test/gen_crypto_vectors.py` | Hash lengths straddling the 128-byte block and the 112-byte padding threshold |

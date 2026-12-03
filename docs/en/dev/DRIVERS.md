@@ -1,6 +1,6 @@
 # Drivers
 
-Every driver is a `static` header in `kernel/` included by `kernel.c` in dependency order (see [ARCHITECTURE.md](ARCHITECTURE.md)). All of
+Every driver is a header plus a `.c` under `src/drivers/` (see [ARCHITECTURE.md](ARCHITECTURE.md)). All of
 them are **polled** -- the kernel never enables interrupts, so there are no interrupt handlers, no IRQ routing and no
 deferred work; a driver waits (with a bounded loop) for the hardware to finish. Status below is for 1.1-alpha-9; "tested" always means
 *on QEMU's emulation of that device* unless stated -- no driver has been run on VMware, VirtualBox or real hardware yet.

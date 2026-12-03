@@ -63,7 +63,7 @@ what it was.
 3. **Stage 2** (`src/arch/i386/boot/stage2.asm`, at `0x0600`). Walks the BIOS VBE mode list for a 640x480x32 mode, probes RAM
    (`INT 15h E801`), enables A20, loads the GDT, then reads the **kernel** at `install_base + 5` in 64-sector chunks to
    physical `0x10000` (1024 sectors = 512 KB, ending at `0x90000`), and switches to protected mode.
-4. **Kernel** (`src/init/main.c`): `kernel_boot()` first locates its own disk (below), then initialises everything else.
+4. **Kernel** (`src/init/`): `kmain()` in `main.c` calls `mw_early_init()` (`early.c`) and `mw_init()` (`init.c`); `mw_init()` runs `kernel_boot()`, which first locates its own disk (below) and then initialises everything else.
 
 Both loader stages add `install_base` as a **32-bit** value: a partition's LBAs routinely exceed 65535.
 

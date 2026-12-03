@@ -10,8 +10,10 @@ the order of the `#include`s in `main.c` was the dependency order. Since alpha-1
 `.c` file of the same name (145 `.c` files under `src/`), compiled on its own and linked by `build.sh` together with
 `src/init/main.c` and the Rust half (`libmwrs.a`). The header carries only types, macros, `extern` declarations,
 prototypes and tiny `static inline` helpers; everything else lives in the `.c`. `tools/split_modules.py` did the
-mechanical part (see `tools/split_processed.txt` for what it has handled). `main.c` still includes the headers in
-the old dependency order; shrinking it to the boot flow is the next step, and it is the layer map below.
+mechanical part (see `tools/split_processed.txt` for what it has handled). `src/init/main.c` is only `kmain()`: the
+boot is `init/early.c` (clear the buffers that are not in .bss) and `init/init.c` (`kernel_boot()`, the scheduler tick,
+the first frame), then the main loop. Nothing depends on include order any more; `tools/test/check_headers.sh` proves
+that every header compiles on its own. The layer map below is the order in which the layers may use each other.
 
 Rules that keep this working: a header includes what it needs (`#include "ui/theme.h"`, never a file in
 `ui/themes/`, because the look is picked with `-DMW_THEME_FILE`); state shared between files is `extern` in the

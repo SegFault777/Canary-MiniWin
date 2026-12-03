@@ -112,12 +112,17 @@ VMware / VirtualBox는 [VIRTUAL-MACHINES.md](docs/ko/user/VIRTUAL-MACHINES.md)�
 ## 프로젝트 구조
 
 ```
-boot/            512바이트 MBR과 2단계 로더
-kernel/          OS 본체: kernel.c(층 지도와 메인 루프)와 하위 시스템별 헤더
-  ui/            셸: 테마, 위젯, 창, 작업표시줄, 시작 메뉴, 대화상자(dialog.h), 입력
-  apps/          메모장, 설정, MiniWeb(web/), MiniShell, MiniFiles, 프로그램 창
-  sys/           util, 언어·입력기, 전원, 부트
-  usb/           xHCI / EHCI / OHCI와 HID 키보드·마우스·태블릿
+src/             OS 본체, 층마다 폴더 하나; 모든 모듈은 헤더(인터페이스)와 .c 한 쌍
+  init/          kmain()과 세 단계 부팅: early.c, init.c, main.c(루프)
+  arch/i386/     512바이트 MBR과 로더(boot/), CPU, 인터럽트, 페이징, 링 3
+  platform/pc/   펌웨어 부트, ACPI, 전원
+  kernel/        시스템 설정·정보, 스케줄러(sched/, Rust 쪽 포함), 시스템 콜, 시간
+  mm/ lib/       힙; 문자열, 언어, 압축, 비트맵
+  drivers/       콘솔, 입력, 저장장치, 네트워크 카드, USB(bus/), 소리, 시리얼, 타이머
+  fs/ net/       파일 시스템(MWFS, VFS); TLS·HTTP(S)까지의 네트워크 스택
+  security/      암호; gfx/ 글꼴과 이미지; web/ HTML5 엔진
+  ui/ apps/      셸(창, 작업표시줄, 시작 메뉴)과 응용 프로그램
+include/ config/ linker/ generated/    커널 타입, 빌드 설정, 링커 스크립트, 생성된 헤더
 programs/        커널과 따로 빌드하는 .mwp 프로그램(greeter 등)
 sdk/             프로그램을 짜는 사람을 위한 SDK 3.0: include/, examples/, build.sh, install.sh
 tools/           빌드·설치·생성 스크립트; tools/test/에 시험(호스트 시험, QEMU 시험, 화면 골든)

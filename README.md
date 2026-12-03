@@ -125,12 +125,17 @@ and NVMe (`-device nvme`). VMware / VirtualBox: [VIRTUAL-MACHINES.md](docs/en/us
 ## Project layout
 
 ```
-boot/            the 512-byte MBR and the second-stage loader
-kernel/          the OS: kernel.c (the map of the layers and the main loop) and one header per subsystem
-  ui/            the shell: theme, widgets, windows, task bar, Start menu, dialogs (dialog.h), input
-  apps/          Notepad, Setting, MiniWeb (web/), MiniShell, MiniFiles, the program windows
-  sys/           util, language and IME, power, boot
-  usb/           xHCI / EHCI / OHCI and the HID keyboard, mouse and tablet
+src/             the OS, one folder per layer; every module is a header (interface) plus a .c
+  init/          kmain() and the boot in three steps: early.c, init.c, main.c (the loop)
+  arch/i386/     the 512-byte MBR and loaders (boot/), CPU, interrupts, paging, ring 3
+  platform/pc/   firmware boot, ACPI, power
+  kernel/        system settings and info, the scheduler (sched/, with its Rust half), system calls, time
+  mm/ lib/       the heap; strings, languages, compression, bitmaps
+  drivers/       console, input, storage, network cards, USB (bus/), sound, serial, timer
+  fs/ net/       file systems (MWFS, VFS); the network stack up to TLS and HTTP(S)
+  security/      cryptography; gfx/ fonts and images; web/ the HTML5 engine
+  ui/ apps/      the shell (windows, task bar, Start menu) and the applications
+include/ config/ linker/ generated/    kernel types, build configuration, linker scripts, generated headers
 programs/        .mwp programs built apart from the kernel (greeter, ...)
 sdk/             SDK 3.0 for people who write programs: include/, examples/, build.sh, install.sh
 tools/           build, install and generator scripts; tools/test/ holds the tests (host tests, QEMU tests, screenshot goldens)

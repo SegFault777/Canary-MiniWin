@@ -3,7 +3,7 @@
 ## Orientation
 
 * Modules are a header (interface) plus a `.c` (code) of the same name, linked together (see
-  [ARCHITECTURE.md](ARCHITECTURE.md)); `src/init/main.c` still includes the headers in dependency order. There is a
+  [ARCHITECTURE.md](ARCHITECTURE.md)); `src/init/main.c` is only the main loop and no module depends on include order. There is a
   small heap (`src/mm/heap/mm.h`), but most state is a fixed-size static table, which is why the checks for "table is
   full" exist and why they matter.
 * `build.sh` produces `build/os-image.img` (1 MB, the layout in [DISK-LAYOUT.md](DISK-LAYOUT.md)); `tools/install_all.sh`
@@ -26,7 +26,7 @@ There is no application framework: each app is hand-wired into the same places. 
 | `src/ui/window.h` | `foo_win`, a `window_t` with its default geometry (copy `term_win`) |
 | `src/apps/notepad/windows.h` | `WIN_ID_FOO`, `WIN_ID_COUNT + 1`, and `foo` in `win_is_open()`, `win_is_minimized()` and `win_ptr()` |
 | `src/apps/foo.h` | the app: state, hit-test functions for its title-bar buttons, `draw_foo_window()`, click/key handlers |
-| `src/init/main.c` | `#include "apps/foo.h"` (after anything it calls, before `ui/input.h`) |
+| `src/apps/foo.c` | the code of the app (a new `.c` under `src/` is compiled and linked by `build.sh` without any list to edit); the files that call it include `apps/foo.h` |
 | `src/ui/icons.h`, `src/arch/i386/mm/memmap.h` | a desktop icon: a catalog name in the icon-cache list, `ICONC_*` index and count, `ICONn_X/Y` and `draw_desktop_iconN()`; grow `MW_ICON_CACHE_SIZE` (4 KB per icon). The icon must exist in the catalog: `tools/install_icons.py`, art in `third_party/icon-bundle/` |
 | `src/ui/compose.h` | call the icon's draw function; add the window to the draw dispatch |
 | `src/ui/taskbar.h` | the short taskbar label for the window |
