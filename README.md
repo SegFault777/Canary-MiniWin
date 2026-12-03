@@ -23,6 +23,9 @@ tested on QEMU; for VMware / VirtualBox see
 people who change it ([architecture](docs/en/dev/ARCHITECTURE.md), [source map](docs/en/dev/SOURCE-MAP.md),
 [contributing](docs/en/dev/CONTRIBUTING.md)).
 
+**Pull requests and issues:** please open them in [Canary-MiniWin](https://github.com/SegFault777/Canary-MiniWin), not in this
+repository. Canary is where the work happens (one commit per finished task); this repository only receives each finished version.
+
 ![Desktop](tools/test/golden/s00_desktop.png)
 
 ## What's in here

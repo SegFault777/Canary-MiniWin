@@ -1,5 +1,9 @@
 # Contributing
 
+**Open pull requests and issues in [Canary-MiniWin](https://github.com/SegFault777/Canary-MiniWin)**, not in the main
+MiniWin repository: Canary is where the work happens (one commit per finished task, titled `1.1-alpha-N-x: what was done`), and the
+main repository only receives each finished version.
+
 ## Ground rules
 
 * **Dependency-free.** No libc, no third-party code in the kernel. Bundled data (fonts, root certificates, icons) lives in

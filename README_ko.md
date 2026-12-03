@@ -15,6 +15,9 @@ VMware / VirtualBox는 [가상 머신 안내](docs/ko/user/VIRTUAL-MACHINES.md)�
 
 **다른 언어:** [English](README.md) · 한국어 문서 목차: [docs/ko/README.md](docs/ko/README.md)
 
+**PR(풀 리퀘스트)과 이슈:** 이 저장소가 아니라 [Canary-MiniWin](https://github.com/SegFault777/Canary-MiniWin)에 올려 주세요.
+Canary가 실제 작업이 이루어지는 곳이고(작업 하나마다 커밋 하나), 이 저장소에는 완성된 버전만 올라옵니다.
+
 ![바탕화면](tools/test/golden/s00_desktop.png)
 
 > 이 문서는 영어 [README.md](README.md)의 한국어판입니다. 구현 세부는 [개발자 문서](docs/en/dev/ARCHITECTURE.md)(영어)에 있습니다.
