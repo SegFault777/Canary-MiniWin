@@ -74,9 +74,11 @@ static u64 quic_test_now(void) {   /* the certificates mkcerts.sh just made are 
 }
 #define QUIC_NOW_PACKED() quic_test_now()
 
-#include "../../src/net/tls/tls.h"
-#include "../../src/net/http/httpresp.h"
-#include "../../src/net/quic/h3.h"
+#include "host_crypto_all.h"
+#include "../../src/net/tls/tls.c"
+#include "../../src/net/http/httpresp.c"
+#include "../../src/net/quic/quic.c"
+#include "../../src/net/quic/h3.c"
 
 static tls_conn_t conn_storage;
 static int fails;

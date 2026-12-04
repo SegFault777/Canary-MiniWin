@@ -7,6 +7,7 @@
  *     (run under ASan/UBSan, with the destination placed in a guarded heap block). */
 #include "rd_host.h"
 #include "../../generated/include/font_ko_data.h"
+#include "../../src/lib/lz/lz.c"
 
 static int fails = 0, checks = 0;
 static u32 packed_n, raw_n;                       /* face 0 of the pack: its packed and inflated sizes */

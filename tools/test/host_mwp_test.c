@@ -9,7 +9,7 @@
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-#include "../../src/kernel/syscall/mwp_trailer.h"
+#include "../../src/kernel/syscall/mwp_trailer.c"
 #define MWP_ABI_VERSION 4
 #define MW_LIBC_NO_SYS                      /* no syscall table on the host: leave out mw_heap_new and the default heap */
 #include "../../sdk/include/mw_libc.h"

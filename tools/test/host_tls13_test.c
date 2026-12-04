@@ -52,7 +52,8 @@ static u8 raw_arr[0x5000], hs_arr[0x8000], app_arr[0x8000];
 #define MW_TLS_HS_ADDR  ((unsigned long)hs_arr)
 #define MW_TLS_APP_ADDR ((unsigned long)app_arr)
 
-#include "../../src/net/tls/tls.h"
+#include "host_crypto_all.h"
+#include "../../src/net/tls/tls.c"
 
 static u8 test_ca_der[4096]; static u32 test_ca_len;
 static tls_conn_t conn_storage;

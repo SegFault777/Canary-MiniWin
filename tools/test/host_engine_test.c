@@ -6,7 +6,7 @@
 #define RD_PUTPIXEL(x, y, c) ((void)(c))
 #define RD_FILLRECT(x, y, w, h, c) ((void)(c))
 #define RD_COLOR(rgb) (rgb)
-#include "../../src/web/render.h"
+#include "host_web_all.h"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)

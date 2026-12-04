@@ -81,9 +81,9 @@ def unprotect(data, off, end, po, keys, largest, short):
     pt = keys.aead.decrypt(nonce, bytes(pkt[po + pnl:]), bytes(pkt[:po + pnl]))
     return cand, pt, bool((pkt[0] >> 2) & 1) if short else False
 
-# ---- Huffman (the table comes from the kernel's own h3.h, which tools/gen_huffman.py verified against libnghttp2) ----
+# ---- Huffman (the table comes from the kernel's own h3.c, which tools/gen_huffman.py verified against libnghttp2) ----
 def load_huff():
-    src = open(os.path.join(os.path.dirname(__file__), "../../src/net/quic/h3.h")).read()
+    src = open(os.path.join(os.path.dirname(__file__), "../../src/net/quic/h3.c")).read()
     code = [int(x.rstrip("u"), 16) for x in re.search(r"h3_huff_code\[257\] = \{(.*?)\};", src, re.S).group(1).replace("\n", " ").split(",") if x.strip()]
     ln = [int(x) for x in re.search(r"h3_huff_len\[257\] = \{(.*?)\};", src, re.S).group(1).replace("\n", " ").split(",") if x.strip()]
     return code, ln

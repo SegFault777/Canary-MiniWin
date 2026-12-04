@@ -8,7 +8,7 @@ static unsigned int fb[FB_W * FB_H];
 #define RD_PUTPIXEL(x, y, c) do { int _x = (x), _y = (y); if (_x >= 0 && _x < FB_W && _y >= 0 && _y < FB_H) fb[_y * FB_W + _x] = (c); } while (0)
 #define RD_FILLRECT(x, y, w, h, c) do { int _x0 = (x), _y0 = (y), _x1 = _x0 + (w), _y1 = _y0 + (h); for (int _y = _y0 < 0 ? 0 : _y0; _y < _y1 && _y < FB_H; _y++) for (int _x = _x0 < 0 ? 0 : _x0; _x < _x1 && _x < FB_W; _x++) fb[_y * FB_W + _x] = (c); } while (0)
 #define RD_COLOR(rgb) (rgb)
-#include "../../src/web/render.h"
+#include "host_web_all.h"
 
 static int checks, fails;
 /* Paints `html` into a FB_W x FB_H viewport and returns the pixel at (x, y). */

@@ -7,7 +7,7 @@
  *   - hostile input: bit flips, truncation, a random table directory and random glyph data never crash or read outside the file (ASan/UBSan);
  *   - the fallback face fills the glyphs a font lacks. */
 #include "rd_host.h"
-#include "../../src/gfx/font/ttf.h"
+#include "../../src/gfx/font/ttf.c"
 
 static int fails = 0, checks = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

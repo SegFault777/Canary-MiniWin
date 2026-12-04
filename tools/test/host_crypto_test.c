@@ -10,10 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../src/arch/i386/cpu/io.h"
-#include "../../src/security/crypto/sha512.h"
-#include "../../src/security/crypto/hmac_sha384.h"
-#include "../../src/security/crypto/aes.h"
-#include "../../src/security/crypto/gcm.h"
+#include "host_crypto_all.h"
 
 static int hexval(char c) { return c <= '9' ? c - '0' : (c | 32) - 'a' + 10; }
 static u32 unhex(const char *s, u8 *out) {

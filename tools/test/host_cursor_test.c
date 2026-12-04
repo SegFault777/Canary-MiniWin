@@ -10,17 +10,17 @@
 #include "rd_host.h"
 #include <string.h>
 
-#define TH_CURSOR_OUTLINE 0xAA0001
-#define TH_CURSOR_FILL    0xAA0002
 #define CW 320
 #define CH 200
 static unsigned canvas[CH][CW];
-static void bb_putpixel(int x, int y, unsigned c) { if (x >= 0 && y >= 0 && x < CW && y < CH) canvas[y][x] = c; }
+/* The real vga.h paints into `backbuf`: point it at the test canvas (VGA_WIDTH == CW, so the rows line up) and open the clip. */
+int vga_w = CW, vga_h = CH, bb_cx0 = 0, bb_cy0 = 0, bb_cx1 = 4096, bb_cy1 = 4096;
+u32 *mw_bb_ptr = (u32 *)canvas;
 static u32 fake_ms = 0; static int clock_runs = 1;
 static u32 mwp_sys_ticks_ms(void) { return clock_runs ? fake_ms : 0; }
 static int cursor_pick(int x, int y) { (void)x; (void)y; return 0; }          /* always the arrow */
 
-#include "../../src/ui/cursor.h"
+#include "../../src/ui/cursor.c"
 
 static int fails = 0, checks = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d  %s  ", __FILE__, __LINE__, #c); printf(" " __VA_ARGS__); printf("\n"); } } while (0)
@@ -39,7 +39,7 @@ static int count_pointers(void) {                                               
     for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) ink += canvas[y][x] == TH_CURSOR_OUTLINE;
     return (ink + one_ink / 2) / one_ink;
 }
-static void frame(int x, int y, u32 ms) { memset(canvas, 0, sizeof canvas); fake_ms = ms; draw_cursor(x, y); }
+static void frame(int x, int y, u32 ms) { memset(canvas, 0x5A, sizeof canvas);   /* a background that is neither outline nor fill in any theme (the real theme.h is in play now: classic outline is 0) */ fake_ms = ms; draw_cursor(x, y); }
 
 int main(void) {
     /* trails off */

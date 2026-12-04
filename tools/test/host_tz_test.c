@@ -8,8 +8,8 @@ typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef int32_t 
 #define IO_H
 static void outb(u16 p, u8 v) { (void)p; (void)v; }
 static u8 inb(u16 p) { (void)p; return 0; }
-#include "../../src/drivers/timer/rtc.h"
-#include "../../src/kernel/time/tz.h"
+#include "../../src/drivers/timer/rtc.c"      /* the modules are header + .c since 1.1-alpha-15: the test compiles them into its own translation unit */
+#include "../../src/kernel/time/tz.c"
 
 static int fails, checks;
 #define CHECK(cond, ...) do { checks++; if (!(cond)) { fails++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

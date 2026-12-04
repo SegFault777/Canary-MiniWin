@@ -12,7 +12,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 static char logbuf[4096];
 static void host_log(const char *s) { size_t l = strlen(logbuf); size_t k = strlen(s); if (l + k < sizeof(logbuf) - 1) strcpy(logbuf + l, s); }
 #define JS_LOG(s) host_log(s)
-#include "../../src/web/js.h"
+#include "../../src/web/js.c"
 
 static int checks, failures;
 static u32 fake_ms;

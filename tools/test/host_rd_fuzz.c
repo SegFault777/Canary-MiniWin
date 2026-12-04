@@ -7,7 +7,7 @@ static unsigned int *fb; static int fbw = 320, fbh = 240;
 #define RD_PUTPIXEL(x, y, c) (fb[(y) * fbw + (x)] = (c))
 #define RD_FILLRECT(x, y, w, h, c) do { for (int _j = (y); _j < (y) + (h); _j++) for (int _i = (x); _i < (x) + (w); _i++) fb[_j * fbw + _i] = (c); } while (0)
 #define RD_COLOR(rgb) ((unsigned int)(rgb))
-#include "../../src/web/render.h"
+#include "host_web_all.h"
 
 static unsigned long long rng_state;
 static unsigned rnd(void) { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 7; rng_state ^= rng_state << 17; return (unsigned)(rng_state >> 11); }

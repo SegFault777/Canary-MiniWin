@@ -116,8 +116,20 @@ static u8 fake_bootsect[512];
 static void *kmalloc(u32 n) { return malloc(n); }
 static int kfree(void *p) { free(p); return 0; }
 static void append_str(char *b, u32 *n, u32 cap, const char *s) { while (*s && *n + 1 < cap) b[(*n)++] = *s++; b[*n] = 0; }
-#include "../../src/drivers/storage/storage.h"
-#include "../../src/drivers/storage/os_inst.h"
+#include "../../src/arch/i386/cpu/delay.c"
+#include "../../src/drivers/timer/rtc.c"
+#include "../../src/drivers/bus/pci/pci.c"
+#include "../../src/drivers/storage/ata.c"
+#include "../../src/drivers/storage/atapi.c"
+#include "../../src/drivers/storage/fdc.c"
+#include "../../src/drivers/storage/ahci.c"
+#include "../../src/drivers/storage/nvme.c"
+#include "../../src/drivers/storage/mpt.c"
+#include "../../src/drivers/storage/blk.c"
+#include "../../src/fs/mwfs/mwfs.c"
+#include "../../src/fs/vfs/vfs.c"
+#include "../../src/drivers/storage/storage.c"
+#include "../../src/drivers/storage/os_inst.c"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

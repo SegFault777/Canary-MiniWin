@@ -24,5 +24,5 @@ open(d + "/title_only.mwp", "wb").write(mwp_pack.pack(prog, None, "OnlyTitle", 1
 # packing an already packed file starts again from the program proper (same bytes, not a trailer on a trailer)
 assert mwp_pack.pack(open(d + "/full.mwp", "rb").read(), d + "/icon.png", "MiniCalc", 3) == open(d + "/full.mwp", "rb").read()
 PY
-gcc -O1 -g -Wall -Wextra -Wno-unused-function -Wno-unused-variable -Wno-unused-parameter -fsanitize=undefined,address -o /tmp/host_mwp_test tools/test/host_mwp_test.c
+gcc -O1 -g -Wall -Wextra -Wno-unused-function -Wno-unused-variable -Wno-unused-parameter -Isrc -Igenerated/include -Iinclude -fsanitize=undefined,address -o /tmp/host_mwp_test tools/test/host_mwp_test.c
 /tmp/host_mwp_test "$D"

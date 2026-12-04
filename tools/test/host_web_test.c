@@ -11,7 +11,7 @@
 static unsigned char hr_store[1 << 20];
 #define HR_BUF hr_store
 #define HR_BUF_SIZE (1u << 18)              /* 256KB, like the kernel */
-#include "../../src/net/http/httpresp.h"
+#include "../../src/net/http/httpresp.c"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

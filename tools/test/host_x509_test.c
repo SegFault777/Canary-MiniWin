@@ -7,11 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../src/arch/i386/cpu/io.h"
-#include "../../src/security/crypto/sha512.h"
-#include "../../src/security/crypto/hmac_sha384.h"
-#include "../../src/security/crypto/aes.h"
-#include "../../src/security/crypto/gcm.h"
-#include "../../src/security/crypto/x509.h"
+#include "host_crypto_all.h"
 #include "../../generated/include/trusted_roots.h"
 
 static int checks = 0, failures = 0;

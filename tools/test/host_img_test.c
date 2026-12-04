@@ -11,7 +11,7 @@
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32;
 #define IMG_ALLOC(n) malloc(n)
 #define IMG_FREE(p)  free(p)
-#include "../../src/gfx/img.h"
+#include "../../src/gfx/img.c"
 
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

@@ -84,6 +84,10 @@ checks has a negative test in `tools/test/host_critical_test.c` (or `run_host_x5
 
 ## Testing
 
+Host tests compile the real kernel code on the build host: a test `#include`s the module's `.c` (not just its header), so
+the module sits in the test's own translation unit and the test can stub the hardware around it. `tools/test/host_crypto_all.h`
+and `host_web_all.h` gather the crypto and the HTML-engine modules for the tests that need all of them.
+
 | what | how |
 |---|---|
 | HTML engine (DOM, CSS, layout, forms) | `tools/test/run_host_engine.sh` — assertions + an ASan/UBSan fuzzer, all on the build host |

@@ -396,6 +396,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/gen_crypto_vectors.py` | Hash lengths straddling the 128-byte block and the 112-byte padding threshold |
 | `tools/test/gen_ecc_consts.py` | Prints the C constants for src/security/crypto/ecc.h (NIST P-256 and P-384, from FIPS 186-4 / SEC 2) as little-endian u32 limb arrays, after CHECKING them with plain Python big-int... |
 | `tools/test/host_critical_test.c` | Regression tests for the three "critical" findings of the 2026-10-08 bug audit (docs: MiniWin 버그 감사 보고서): C-01 ATA status polling must time out instead of hanging the kernel forever C-02... |
+| `tools/test/host_crypto_all.h` |  |
 | `tools/test/host_crypto_test.c` | Compiles MiniWin's REAL crypto headers on the build host (they are freestanding C, so they build fine against a hosted libc) and checks them against vectors from gen_crypto_vectors.py. |
 | `tools/test/host_css_bg_test.c` | CSS background colours, checked on real pixels: the page is laid out and painted by src/web/render.h into a small framebuffer and the colour of a chosen pixel is compared. |
 | `tools/test/host_cursor_test.c` | Host test for the pointer trails of src/ui/cursor.h (Settings > Mouse > Motion > "Show pointer trails"). |
@@ -418,6 +419,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_tls13_test.c` | The REAL src/net/tls/tls.h (TLS 1.2 and 1.3) talking to a REAL `openssl s_server` over a loopback socket. |
 | `tools/test/host_ttf_test.c` | Host test for src/gfx/font/ttf.h (the TrueType rasterizer of the Fonts folder). |
 | `tools/test/host_tz_test.c` | Src/kernel/time/tz.h (1.1-alpha-14): the zone list, minute offsets and the daylight-saving rules, run on the real kernel code (only port I/O is stubbed). |
+| `tools/test/host_web_all.h` |  |
 | `tools/test/host_web_test.c` | Unit tests for src/net/http/httpresp.h (HTTP response handling). |
 | `tools/test/host_x509_test.c` | Certificate-extension handling (audit M-02): critical extensions we do not understand must make a certificate unacceptable, and keyUsage must agree with the certificate's role (TLS... |
 | `tools/test/mk_oobe_image.sh` | Usage: tools/test/mk_oobe_image.sh OUT.img -- a copy of the image whose root volume has no SYSTEM.CFG (as an installer would leave it) but has the licence texts |
@@ -433,6 +435,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/qemu_storage.py` | Boots the OS in QEMU on every disk topology the storage layer is meant to handle, and checks the serial log. |
 | `tools/test/quic_server.py` | A small QUIC v1 + TLS 1.3 + HTTP/3 server for testing src/net/quic/quic.h and src/net/quic/h3.h on the build host (no QEMU, no network). |
 | `tools/test/rd_host.h` | Host-side arenas for the MiniWeb HTML engine (src/web/dom.h, css.h, layout.h, render.h). |
+| `tools/test/run_host_all.sh` | Runs every tools/test/run_host_*.sh and prints one line each, then the number that failed. |
 | `tools/test/run_host_critical.sh` | Host-side regression tests for the critical findings of the 2026-10-08 audit (ATA timeouts, partial program loads, TCP SYN-ACK validation + RX checksum). |
 | `tools/test/run_host_crypto.sh` | Host-side crypto unit tests: reference vectors from OpenSSL/hashlib vs MiniWin's actual kernel headers. |
 | `tools/test/run_host_css_bg.sh` | CSS background colours checked on painted pixels (src/web/render.h on the host). |

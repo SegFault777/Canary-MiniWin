@@ -28,8 +28,8 @@ static int blk_write(int d, u32 lba, const void *buf) {
     memcpy(disk + (size_t)lba * 512, buf, 512);
     return 1;
 }
-#include "../../src/fs/mwfs/mwfs.h"
-#include "../../src/fs/vfs/vfs.h"
+#include "../../src/fs/mwfs/mwfs.c"
+#include "../../src/fs/vfs/vfs.c"
 
 static int fails = 0, checks = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL %s:%d  %s  ", __FILE__, __LINE__, #c); printf(" " __VA_ARGS__); printf("\n"); } } while (0)

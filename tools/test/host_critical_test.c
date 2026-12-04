@@ -97,13 +97,29 @@ static void outl(u16 p, u32 v) { (void)p; (void)v; }
 static u32  inl(u16 p) { (void)p; return 0; }
 static void io_wait(void) {}
 
-#include "../../src/drivers/storage/ata.h"
-#include "../../src/fs/mwfs/fs.h"
-#include "../../src/net/tcp/tcp.h"
-#include "../../src/net/udp/udp.h"
-#include "../../src/net/udp/dns.h"
-#include "../../src/net/udp/dhcp.h"
-#include "../../src/net/tls/tls.h"
+#include "host_crypto_all.h"
+#include "../../src/drivers/timer/rtc.c"
+#include "../../src/drivers/storage/ata.c"
+#include "../../src/arch/i386/cpu/delay.c"
+#include "../../src/drivers/bus/pci/pci.c"
+#include "../../src/drivers/storage/atapi.c"
+#include "../../src/drivers/storage/fdc.c"
+#include "../../src/drivers/storage/ahci.c"
+#include "../../src/drivers/storage/nvme.c"
+#include "../../src/drivers/storage/mpt.c"
+#include "../../src/drivers/storage/blk.c"
+#include "../../src/fs/mwfs/mwfs.c"
+#include "../../src/fs/vfs/vfs.c"
+#include "../../src/drivers/net/nic.c"
+#include "../../src/net/core/net.c"
+#include "../../src/net/arp/arp.c"
+#include "../../src/net/ipv4/ip.c"
+#include "../../src/fs/mwfs/fs.c"
+#include "../../src/net/tcp/tcp.c"
+#include "../../src/net/udp/udp.c"
+#include "../../src/net/udp/dns.c"
+#include "../../src/net/udp/dhcp.c"
+#include "../../src/net/tls/tls.c"
 
 static int checks = 0, failures = 0;
 #define CHECK(c, ...) do { checks++; if (!(c)) { failures++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)

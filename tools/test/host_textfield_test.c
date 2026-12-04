@@ -63,8 +63,18 @@ static int bb_cx0 = 0, bb_cy0 = 0, bb_cx1 = 4096, bb_cy1 = 4096;
 static void bb_clip_set(int x, int y, int w, int h) { bb_cx0 = x; bb_cy0 = y; bb_cx1 = x + w; bb_cy1 = y + h; }
 static int fills;
 static void bb_fillrect(int x, int y, int w, int h, u32 c) { (void)x; (void)y; (void)w; (void)h; (void)c; fills++; }
-#include "../../src/ui/clipboard.h"
-#include "../../src/ui/textfield.h"
+/* The stubs above stand in for these kernel headers: define their include guards so the real ones (which textfield.c and clipboard.c now
+ * include themselves, since the modules are a header + a .c) are kept out. */
+#define MEMMAP_H
+#define VGA_H
+#define HANGUL_IME_H
+#define KEYBOARD_H
+#define FONT_H
+#define FONT_KO_H
+#define MW_SYS_LANG_H
+#define MW_UI_THEME_H
+#include "../../src/ui/clipboard.c"
+#include "../../src/ui/textfield.c"
 #define tf_key5(t, b, c, f, k) tf_key(t, b, c, f, k, 0)
 
 static int fails, checks;

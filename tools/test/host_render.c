@@ -7,7 +7,7 @@ static unsigned int *fb; static int fbw, fbh;
 #define RD_PUTPIXEL(x, y, c) (fb[(y) * fbw + (x)] = (c))
 #define RD_FILLRECT(x, y, w, h, c) do { for (int _j = (y); _j < (y) + (h); _j++) for (int _i = (x); _i < (x) + (w); _i++) fb[_j * fbw + _i] = (c); } while (0)
 #define RD_COLOR(rgb) ((unsigned int)(rgb))
-#include "../../src/web/render.h"
+#include "host_web_all.h"
 
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "usage: host_render in.html out.ppm [w] [h] [scroll] [plain]\n"); return 1; }

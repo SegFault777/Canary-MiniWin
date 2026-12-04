@@ -12,8 +12,11 @@ typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef int32_t 
 #define IO_H
 #define VGA_H
 static void bb_putpixel(int x, int y, u32 c) { (void)x; (void)y; (void)c; }
+static void bb_rect(int x, int y, int w, int h, u32 c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
 #include "../../generated/include/font_latin_data.h"
-#include "../../src/gfx/font/font.h"
+#include "../../src/gfx/font/font_kern.c"
+#include "../../src/gfx/font/font_ko.c"
+#include "../../src/gfx/font/font.c"
 
 static int fails, checks;
 #define CHECK(cond, ...) do { checks++; if (!(cond)) { fails++; printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)
