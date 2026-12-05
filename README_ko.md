@@ -10,7 +10,7 @@
 리얼 모드에서 보호 모드로 직접 넘어가고, VGA·마우스·키보드 스택과 자체 디스크 드라이버(IDE, SATA/AHCI, SCSI, NVMe)를 처음부터 만들었으며,
 libc도 부트로더 프레임워크도 남의 커널 코드도 쓰지 않는 창 시스템을 갖췄습니다.
 
-**현재 버전: 1.1-alpha-14** ([변경 내역](docs/en/project/CHANGELOG.md), 영어). QEMU에서 개발·시험했고,
+**현재 버전: 1.1-alpha-15** ([변경 내역](docs/en/project/CHANGELOG.md), 영어). QEMU에서 개발·시험했고,
 VMware / VirtualBox는 [가상 머신 안내](docs/ko/user/VIRTUAL-MACHINES.md)를 보세요.
 
 **다른 언어:** [English](README.md) · 한국어 문서 목차: [docs/ko/README.md](docs/ko/README.md)

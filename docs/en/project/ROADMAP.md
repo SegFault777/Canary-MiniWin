@@ -76,7 +76,7 @@ tests grow with the feature, the docs and the changelog say what is true, and no
 | JSON / XML API | JavaScript has `JSON.parse` / `JSON.stringify` (`js.h`); there is no XML parser (`DOMParser`), no `fetch` / `XMLHttpRequest` for scripts, and no JSON or XML parser a native program can call |
 | SSH / Telnet | none |
 | SMP | one CPU; the others are never started |
-| Scheduler | none: one program runs at a time and the kernel never enables interrupts (everything is polled) |
+| Scheduler | a preemptive priority scheduler for the programs in windows (1.1-alpha-15: PIT tick, four levels, `ps`); the kernel itself is not preemptible and nothing blocks on a lock or a device yet |
 | General synchronization primitives | none (a single thread of control needs none yet) |
 | IPC | none |
 | Copy-on-write | none |
@@ -88,7 +88,8 @@ tests grow with the feature, the docs and the changelog say what is true, and no
 ### The order
 
 * **beta-1: interrupts and a scheduler.** IDT, PIC/APIC timer, interrupt-driven timekeeping, a process/thread table, a preemptive
-  round-robin scheduler with priorities, sleeping and waking. Builds on alpha-14 (ring 3) and alpha-15 (process protection). Everything
+  round-robin scheduler with priorities, sleeping and waking. The PIT tick and a first preemptive scheduler for program windows already arrived
+  in alpha-15; what is left is the rest of the interrupts, a preemptible kernel and drivers that sleep instead of poll. Builds on alpha-14 (ring 3) and alpha-15 (process protection). Everything
   below needs this, because blocking calls need something to switch to.
 * **beta-2: synchronization and IPC.** Spinlocks, mutexes, semaphores, condition variables and wait queues; then pipes, message queues
   and shared memory between programs.
