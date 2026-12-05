@@ -5,3 +5,5 @@ build/
 # my own hand-over notes for the next session: never part of the repository
 HANDOVER*.md
 generated/include/compat_rt_blob.h
+# cargo test (tools/test/run_host_rust.sh) writes its build output here
+target/
