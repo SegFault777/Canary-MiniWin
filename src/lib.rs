@@ -3,7 +3,8 @@
 //!
 //! The files sit next to the C of their subsystem (`src/kernel/sched/`, `src/lib/bitmap/`, ...); this crate root only lists them.
 //! The C side calls the `extern "C"` functions named `mwrs_*`, declared in `include/kernel/rust.h`.
-//! `cargo test` runs the unit tests on the host (the crate is `no_std` only when built for the kernel).
+//! `cargo test --lib` runs the unit tests on the host (the crate is `no_std` only when built for the kernel; plain `cargo test` also builds the
+//! library without a panic handler and fails, so use `--lib`). tools/test/check_rust_abi.py keeps include/kernel/rust.h and these files in step.
 #![cfg_attr(not(test), no_std)]
 
 #[path = "lib/bitmap/bitmap.rs"]

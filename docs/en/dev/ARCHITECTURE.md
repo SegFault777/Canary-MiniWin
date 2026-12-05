@@ -15,6 +15,10 @@ boot is `init/early.c` (clear the buffers that are not in .bss) and `init/init.c
 the first frame), then the main loop. Nothing depends on include order any more; `tools/test/check_headers.sh` proves
 that every header compiles on its own. The layer map below is the order in which the layers may use each other.
 
+The only place where C and Rust meet is `include/kernel/rust.h`: every function and type that crosses, in both directions
+(`mwrs_*` implemented in Rust, `mw_rust_*` implemented in C). `tools/test/check_rust_abi.py` compares it with the Rust sources
+and the C definitions on every build, so a change on one side alone does not build.
+
 Rules that keep this working: a header includes what it needs (`#include "ui/theme.h"`, never a file in
 `ui/themes/`, because the look is picked with `-DMW_THEME_FILE`); state shared between files is `extern` in the
 header and defined once in the `.c` (alignment attributes such as `__attribute__((aligned(4096)))` on DMA buffers

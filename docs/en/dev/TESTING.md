@@ -1,12 +1,15 @@
 # Testing
 
 MiniWin has no continuous-integration service; everything below runs locally. The **host** suites compile the real kernel
-headers with `gcc` and need no emulator; the **QEMU** suites boot the real image. Run from the repository root.
+modules (a test `#include`s the `.c`) with `gcc` and need no emulator; the **QEMU** suites boot the real image. Run from the
+repository root. `tools/test/run_host_all.sh` runs every host suite and prints one line each.
 
 ## Host suites (seconds)
 
 | suite | command | what it covers |
 |---|---|---|
+| rust | `tools/test/run_host_rust.sh` | the Rust half's unit tests (`cargo test --lib`: scheduler policy, bitmap) and `check_rust_abi.py`, which compares `include/kernel/rust.h` with the Rust sources and the C definitions (it also runs in `build.sh`, and its `--self-test` shows that it notices 12 kinds of mismatch) |
+| headers | `tools/test/check_headers.sh` | every header under `src/` compiles on its own (also under `-DMW_AUTOTEST_URL`) |
 | web | `tools/test/run_host_web.sh` | HTTP response parsing (Content-Length, chunked, token lists, oversize), POST, HTML engine basics |
 | engine | `tools/test/run_host_engine.sh [N]` | HTML/CSS/layout engine, form encoding, incomplete-page detection, fuzz loop (`N` iterations) |
 | crypto | `tools/test/run_host_crypto.sh` | AES/GCM/SHA/HMAC/RSA/ECC/X25519 against OpenSSL & hashlib vectors, the embedded trust store |

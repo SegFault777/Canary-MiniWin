@@ -5,6 +5,7 @@
 #include "drivers/serial/serial.h"
 #include "font_latin_data.h"
 #include "gfx/font/font.h"
+#include "kernel/rust.h"                  /* mw_rust_panic(): declared in the C <-> Rust boundary header, so the compiler checks this definition */
 #include "kernel/types.h"
 
 void fatal_hex(char *out, u32 v, int digits) {
@@ -44,7 +45,7 @@ void fatal_screen(const char *const *lines, int count) {
 }
 
 /* A Rust panic (src/kernel/debug/panic.rs) is a kernel bug: stop with a named error screen. `file` is not NUL-terminated. */
-__attribute__((noreturn, used)) void mw_rust_panic(const char *file, u32 len, u32 line) {
+__attribute__((used)) void mw_rust_panic(const char *file, u32 len, u32 line) {
     char l[FATAL_MAX_LINES][64];
     const char *p[FATAL_MAX_LINES];
     for (int i = 0; i < FATAL_MAX_LINES; i++) { l[i][0] = 0; p[i] = l[i]; }

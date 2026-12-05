@@ -100,6 +100,7 @@ done
 
 echo "[3b] Building the Rust half (Cargo.toml: no_std, no alloc; tools/build_rust.sh)..."
 tools/build_rust.sh $BUILD/libmwrs.a || exit 1
+python3 tools/test/check_rust_abi.py || exit 1          # include/kernel/rust.h is THE C <-> Rust boundary: it must match the Rust sources and the C definitions
 
 echo "[4/5] Linking kernel..."
 ld -m elf_i386 -T linker/i386/link.ld -nostdlib --gc-sections \

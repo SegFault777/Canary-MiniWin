@@ -324,7 +324,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 
 | file | what it is |
 |---|---|
-| `include/kernel/rust.h` | The C side of MiniWin's Rust half (1.1-alpha-15; Cargo.toml, src/lib.rs). |
+| `include/kernel/rust.h` | THE C <-> Rust boundary of MiniWin (1.1-alpha-15; Cargo.toml, src/lib.rs). |
 | `include/kernel/types.h` | The fixed-width integer types the kernel (and the C half of the Rust boundary, kernel/rust.h) is written with. |
 | `include/kernel/version.h` | The ONE place the version number lives. |
 
@@ -391,6 +391,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 |---|---|
 | `tools/test/check_docs.py` | Documentation link check: every relative Markdown link in README.md and docs/**/*.md must point at a file that exists, and every `docs/<path>.md` path mentioned anywhere in the tracked... |
 | `tools/test/check_headers.sh` | Every header under src/ must compile on its own (it includes what it needs): since 1.1-alpha-15 the kernel is not one translation unit any more, so a header that only works after... |
+| `tools/test/check_rust_abi.py` | Checks the C <-> Rust boundary of MiniWin: include/kernel/rust.h against the Rust sources and the C definitions. |
 | `tools/test/check_version.sh` | The version in include/kernel/version.h must be the one README.md and README_ko.md call current and docs/en/project/CHANGELOG.md lists first. |
 | `tools/test/ecc_tests.h` | The ECC/ECDSA/ECDH half of host_crypto_test.c (pulled in with -DHAVE_ECC_TESTS). |
 | `tools/test/gen_crypto_vectors.py` | Hash lengths straddling the 128-byte block and the 112-byte padding threshold |
@@ -448,6 +449,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_mwfs.sh` | Src/fs/mwfs/mwfs.h on a RAM disk: files, directories, a full volume, a randomized run against a model, and a crash sweep. |
 | `tools/test/run_host_mwp.sh` | The .mwp metadata trailer (src/kernel/syscall/mwp_trailer.h, files made by tools/mwp_pack.py) and the SDK's small C library (sdk/include/mw_libc.h) on the host, with the address and... |
 | `tools/test/run_host_quic.sh` | End-to-end QUIC / HTTP/3 test on the build host: src/net/quic/quic.h + h3.h + tls.h (QUIC mode) <-> tools/test/quic_server.py over loopback UDP, no QEMU. Covers: a plain GET (RSA and... |
+| `tools/test/run_host_rust.sh` | The Rust half on the build host: its unit tests (the scheduler policy, the bitmap) and the check that include/kernel/rust.h, the Rust sources and the C definitions agree (the check... |
 | `tools/test/run_host_sdk_libc.sh` | Sdk/include/mw_libc.h (the program-side C library: heap, rand, strtol, qsort ...), built 32-bit like a program is, with the sanitizers on. |
 | `tools/test/run_host_storage.sh` | Src/drivers/storage/storage.h (+ the generalized ata.h) against a fake four-position IDE controller. |
 | `tools/test/run_host_textfield.sh` | Src/ui/textfield.h (the shared one-line text field) on the real kernel code, font and screen stubbed. |

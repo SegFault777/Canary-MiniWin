@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The panic handler of the Rust half: a Rust panic is a kernel bug, and the kernel already knows how to stop with a named error screen.
-//! It hands the file and line to the C function `mw_rust_panic` (src/arch/i386/irq/fatal.h), which never returns.
+//! It hands the file and line to the C function `mw_rust_panic` (declared in include/kernel/rust.h, defined in src/arch/i386/irq/fatal.c), which never returns.
 use core::panic::PanicInfo;
 
 extern "C" {
