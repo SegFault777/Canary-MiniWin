@@ -9,6 +9,7 @@ repository root. `tools/test/run_host_all.sh` runs every host suite and prints o
 | suite | command | what it covers |
 |---|---|---|
 | rust | `tools/test/run_host_rust.sh` | the Rust half's unit tests (`cargo test --lib`: scheduler policy, bitmap) and `check_rust_abi.py`, which compares `include/kernel/rust.h` with the Rust sources and the C definitions (it also runs in `build.sh`, and its `--self-test` shows that it notices 12 kinds of mismatch) |
+| usb ehci | `tools/test/run_host_ehci.sh` | the EHCI driver against a fake EHCI controller (asynchronous ring, qTD/QH overlay, five buffer pages, short packets and the alternate pointer, three transaction-error tries) and a fake device that enforces the data toggle: control and bulk transfers, page-crossing buffers, NAK / STALL / error / babble / timeout, 107 checks; twelve deliberate bugs in the driver are all caught (`-m32`, ASan/UBSan) |
 | usb storage | `tools/test/run_host_msc.sh` | `msc.c` against a fake Bulk-Only device: the CBW/CSW bytes, tags, the 8-sector read window, writes, stall / wrong tag / phase error / short status recovery, write protection, not-ready drives, 2048-byte blocks, optical drives, the four-drive table, unplugging (49 checks) |
 | headers | `tools/test/check_headers.sh` | every header under `src/` compiles on its own (also under `-DMW_AUTOTEST_URL`) |
 | web | `tools/test/run_host_web.sh` | HTTP response parsing (Content-Length, chunked, token lists, oversize), POST, HTML engine basics |
@@ -47,7 +48,7 @@ A suite prints
 | plain HTTP | `NIC=rtl8139\|e1000 tools/test/qemu_plain_http.sh 30 small.html` | DHCP, ARP, TCP and the HTTP client against `tools/test/webserver.py` |
 | TLS | `mkdir -p /tmp/pki; tools/test/tls_e2e.sh rsa rsa 45 -tls1_2 -cipher ECDHE-RSA-AES128-GCM-SHA256 -curves X25519` | the whole stack to an `openssl s_server` (success = `RESULT https-ok`); `LEAF_KU=` / `LEAF_EXTRA=` make negative certificates |
 | os-inst | `tools/test/qemu_osinst.sh` | installs onto a second disk (whole disk, then a partition behind a blank MBR), boots the result alone on the primary and the secondary channel, and checks the disk bytes: the copied sectors, the freshly formatted root filesystem filling the target, nothing else touched (about 4 minutes) |
-| USB storage | `tools/test/qemu_usb_storage.sh` | a stick on QEMU's xHCI: format, mount, copy, check; then a second boot reads the file off it (about two minutes) |
+| USB storage | `tools/test/qemu_usb_storage.sh [xhci\|ehci]` | a stick on QEMU's xHCI (or EHCI): format, mount, copy, check; then a second boot reads the file off it (about two minutes each) |
 | USB input | by hand, see below | the three controller types and the input devices on them |
 
 Tools you need: `nasm`, `qemu-system-x86`, `gcc` with 32-bit support (`gcc-multilib`), `python3` with Pillow (screenshots)

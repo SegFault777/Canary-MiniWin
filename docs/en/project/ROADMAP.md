@@ -12,8 +12,8 @@ a stock image of exactly 1440 KB; the docs in `docs/en/` and `docs/ko/`. See [CH
 ## Known limits
 
 * **Storage drivers.** Legacy ATA (PIO, LBA28: IDE disks, and SATA disks the firmware shows in IDE/compatibility mode), AHCI SATA
-  (DMA), LSI Logic / Fusion-MPT SCSI, NVMe, the boot floppy and ATAPI CD/DVD (read-only). **USB storage** has no driver, so `os-inst` and `part`
-  cannot reach USB disks. All of it has only been run on QEMU.
+  (DMA), LSI Logic / Fusion-MPT SCSI, NVMe, the boot floppy and ATAPI CD/DVD (read-only). **USB storage** (Bulk-Only sticks and disks) works on xHCI and EHCI
+  controllers and not yet on OHCI, so `os-inst` and `part` reach USB disks there. All of it has only been run on QEMU.
 * **USB.** Keyboards, mice and tablets only; no hubs (a device behind one is invisible), no UHCI, no interrupts; verified on QEMU's
   models, not on real hardware. The EHCI-to-companion hand-off for low/full-speed devices follows the specification but could not be
   exercised on QEMU.

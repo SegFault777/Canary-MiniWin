@@ -27,7 +27,7 @@
  *   `scsi`: disks behind an LSI Logic / MPT controller (mpt.h: VMware and VirtualBox "LSI Logic", QEMU mptsas1068),
  *   numbered the same way: controller by controller, SCSI target id by target id.
  *   `nvme`: NVM Express SSDs (nvme.h), namespace 1 of each controller: nvme1, nvme2, ... in discovery order.
- *   `usb`: USB mass storage (usb/msc.h), xHCI only so far: usb1, usb2, ... in the order the drives were plugged in.
+ *   `usb`: USB mass storage (usb/msc.h), xHCI and EHCI so far: usb1, usb2, ... in the order the drives were plugged in.
  *   A type name this build cannot drive would still parse, so an id gets a precise answer instead of "syntax
  *   error", and would be reported as "no driver in this build".
  *

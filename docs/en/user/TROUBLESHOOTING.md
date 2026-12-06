@@ -36,7 +36,7 @@ The older message *"MiniWin: DISK READ ERROR"* no longer exists; it is replaced 
 
 ## Everything looks fine but a disk is missing in MiniFiles / `os-inst list`
 
-* USB sticks and disks work on xHCI controllers only (`usb1`, ... in `part list`; if one is missing check the serial `[USB]` log). USB keyboards, mice and tablets work on xHCI/EHCI/OHCI; devices behind a USB hub are not seen, and neither are Intel UHCI controllers.
+* USB sticks and disks work on xHCI and EHCI controllers only (`usb1`, ... in `part list`; if one is missing check the serial `[USB]` log). USB keyboards, mice and tablets work on xHCI/EHCI/OHCI; devices behind a USB hub are not seen, and neither are Intel UHCI controllers.
 * A SATA disk behind a RAID-mode controller is not seen (only AHCI is supported).
 * SCSI disks must be on an LSI Logic controller; other SCSI adapters (BusLogic, VMware Paravirtual, virtio) are not supported.
 

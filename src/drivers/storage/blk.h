@@ -23,7 +23,7 @@
  *      20..23  nvme  -- NVM Express SSDs (nvme.h), namespace 1 of each controller
  *      24      fd    -- the floppy the machine booted from (fdc.h), only when it did
  *      25..28  cd    -- ATAPI CD/DVD drives (atapi.h), by IDE POSITION like ide1..4: cd3 = the secondary master. Read-only.
- *      29..32  usb   -- USB mass storage (usb/msc.h), in the order the drives were plugged in: usb1, usb2, ... (xHCI only so far)
+ *      29..32  usb   -- USB mass storage (usb/msc.h), in the order the drives were plugged in: usb1, usb2, ... (xHCI and EHCI so far)
  * and a storage id's device number is 1-based within its type ("sata2" = the second AHCI disk found).
  *
  * The BOOT device (blk_boot_dev) is the disk this installation runs from, and ata_read_sector()/ata_write_sector() --

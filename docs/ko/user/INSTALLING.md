@@ -131,7 +131,7 @@ Type YES to install; else cancels.
 * 파티션을 만들거나 크기를 바꾸지 않습니다. 파티션은 다른 도구로 먼저 만드세요(ID 목록이 무엇이 있는지 보여 줍니다).
 * 내 문서나 프로그램을 복사하지 않습니다(새 시스템은 일부러 비어 있습니다).
 * BIOS로 부팅할 수 있는 기계가 필요합니다(레거시/CSM 부팅). UEFI 로더는 없습니다.
-* IDE, SATA(AHCI), SCSI, NVMe, xHCI USB 디스크에 닿습니다. EHCI/OHCI의 USB 저장 장치와 USB 부팅은 아직 지원하지 않습니다([ROADMAP.md](../../en/project/ROADMAP.md), 영어).
+* IDE, SATA(AHCI), SCSI, NVMe, xHCI·EHCI USB 디스크에 닿습니다. OHCI의 USB 저장 장치와 USB 부팅은 아직 지원하지 않습니다([ROADMAP.md](../../en/project/ROADMAP.md), 영어).
 * LBA28: 디스크의 처음 128 GB만 주소 지정이 됩니다.
 
 ## 메시지

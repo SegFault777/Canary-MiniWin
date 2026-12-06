@@ -9,6 +9,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 export CPATH="$PWD/../../src:$PWD/../../generated/include:$PWD/../../include:$PWD/../.."   # the kernel headers include each other by their path under src/
 D=/tmp/quic_test; rm -rf $D; mkdir -p $D /tmp/pki
+[ -f /tmp/pki/test_roots.h ] || ./mkcerts.sh rsa rsa >/dev/null 2>&1      # the unit checks below compile against it, so a fresh machine needs it before the first case makes its own
 fails=0
 build() { gcc -O1 -g -Wall -Wno-unused-function -Wno-unused-variable -DMW_TLS_TEST_ROOTS="\"$1\"" -o $D/t host_quic_test.c 2>$D/cc.log || { cat $D/cc.log; exit 1; }; }
 run() {  # name leaf wrongroot server-args expect path [post]

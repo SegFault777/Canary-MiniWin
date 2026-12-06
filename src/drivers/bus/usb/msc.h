@@ -16,7 +16,7 @@
  * A failed transfer is recovered the way the specification says: clear the stalled endpoint, and after a phase error or a lost wrapper the
  * Bulk-Only Mass Storage Reset followed by clearing both endpoints.
  *
- * The transfers themselves are the host controller's (usb_bulk() in usb.h): only xHCI implements them so far. This file sits ABOVE them
+ * The transfers themselves are the host controller's (usb_bulk() in usb.h): xHCI and EHCI implement them (OHCI not yet). This file sits ABOVE them
  * and below drivers/storage/blk.h, which gives every drive an index (usb1, usb2, ...) like the other buses. Everything goes through ONE
  * page-aligned bounce buffer (usb_mbuf), and a read fetches the 8-sector window around the sector asked for and keeps it there as its cache
  * (a 4 KB read costs three transfers, like a 512-byte one), so the next seven sectors are free; any other command drops the cache. */

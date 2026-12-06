@@ -77,7 +77,7 @@ typedef struct {
     u8  msc;                    /* 1 = this device is a mass storage device (and msc_devs[] has it) */
     u8  bin, bout;              /* bulk IN / OUT endpoint numbers */
     u16 bmps;                   /* their max packet size */
-    u8  dt_in, dt_out;          /* ehci/ohci: the next data toggle of each bulk endpoint */
+    u8  dt_in, dt_out;          /* ehci/ohci: the next data toggle of each bulk endpoint (xHCI keeps its own in the ring) */
 } usb_dev_t;
 
 extern usb_hc_t  usb_hcs[MW_USB_HC_MAX];
@@ -98,7 +98,7 @@ extern u8 usb_csw[64];
 
 /* One bulk transfer of `len` bytes between `buf` (identity-mapped, so its address is the bus address) and the bulk IN or OUT endpoint of device `d`
  * (usb_dev_t.bin / .bout). Returns the bytes moved, -1 on an error or a timeout, -2 when the endpoint stalled (clear it with usb_clear_halt()).
- * Only xHCI implements it so far; the other two controllers return -1 (core.c). */
+ * xHCI and EHCI implement it (1.1-alpha-15-i and -j); OHCI does not yet and returns -1 (core.c). */
 int  usb_bulk(usb_dev_t *d, int in, void *buf, u32 len);
 void usb_clear_halt(usb_dev_t *d, int in);
 /* A class request to the interface of `d` that has no data stage and is not a descriptor read (Bulk-Only Reset): 0 on success. */

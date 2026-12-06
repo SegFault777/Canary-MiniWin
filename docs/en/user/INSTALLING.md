@@ -155,7 +155,7 @@ is simply called `LIVE`, and everything starts from the defaults every time. `wh
 * It does not create or resize partitions: make the partition with another tool first (the id list shows what exists).
 * It does not copy your documents or programs (a fresh system is empty by design).
 * It needs a BIOS-bootable machine (legacy/CSM boot); there is no UEFI loader.
-* It reaches IDE, SATA (AHCI), SCSI, NVMe and xHCI USB disks; USB storage on EHCI/OHCI controllers and booting from USB are not supported yet ([ROADMAP.md](../project/ROADMAP.md)).
+* It reaches IDE, SATA (AHCI), SCSI, NVMe and xHCI and EHCI USB disks; USB storage on OHCI controllers and booting from USB are not supported yet ([ROADMAP.md](../project/ROADMAP.md)).
 * LBA28: only the first 128 GB of a disk are addressable.
 
 ## Messages

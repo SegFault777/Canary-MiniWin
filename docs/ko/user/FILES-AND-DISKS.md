@@ -66,10 +66,10 @@ MiniWin은 USB 호스트 컨트롤러 세 종류를 구동합니다: **xHCI**(US
 
 ## USB 저장 장치
 
-**xHCI**(USB 3) 컨트롤러에 꽂은 USB 메모리, 카드 리더, USB 디스크는 **`usb1`, `usb2`, …**(최대 네 개, 꽂은 순서)로 나타나며 다른 디스크처럼 쓸 수 있습니다: `part list`, `part format usb100`(드라이브 전체),
+**xHCI**(USB 3)나 **EHCI**(USB 2) 컨트롤러에 꽂은 USB 메모리, 카드 리더, USB 디스크는 **`usb1`, `usb2`, …**(최대 네 개, 꽂은 순서)로 나타나며 다른 디스크처럼 쓸 수 있습니다: `part list`, `part format usb100`(드라이브 전체),
 `part mount usb100`(`/mnt/usb100`으로 나타남), `part check`, `cp`, `ls`, `cat`, 파일 앱. 시작 전이나 후에 꽂아도 됩니다. `lsusb`는 `storage`로 보여 줍니다. 섹터가 512바이트이고 2 TB까지인 드라이브만 씁니다.
-**EHCI/OHCI** 컨트롤러의 메모리는 알아보지만 직렬 기록에 한 줄(`mass storage on ehci is not supported yet`)을 남기고 거부합니다. 지금은 xHCI만 벌크 전송을 구현했기 때문입니다.
-마운트한 채 뽑으면 응답하지 않게 되니 먼저 마운트를 해제하세요. QEMU의 xHCI 모델(`-device usb-storage`)에서 확인했고 실제 USB 메모리와 VMware·VirtualBox 모델은 아직 해 보지 않았습니다.
+**OHCI** 컨트롤러의 메모리는 알아보지만 직렬 기록에 한 줄(`mass storage on ohci is not supported yet`)을 남기고 거부합니다. 아직 OHCI에는 벌크 전송이 없기 때문입니다.
+마운트한 채 뽑으면 응답하지 않게 되니 먼저 마운트를 해제하세요. QEMU의 xHCI와 EHCI 모델(`-device usb-storage`)에서 확인했고 실제 USB 메모리와 VMware·VirtualBox 모델은 아직 해 보지 않았습니다.
 
 ## MiniWin을 다른 디스크에 설치하기
 

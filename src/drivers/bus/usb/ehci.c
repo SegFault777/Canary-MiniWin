@@ -54,10 +54,14 @@ int ehci_init(usb_hc_t *hc, pci_device_t *pd) {
     usb_wr32(anchor, 1u | 2u); usb_wr32(anchor + 4, (2u << 12)); usb_wr32(anchor + 8, 0);
     usb_wr32(anchor + 16, 1); usb_wr32(anchor + 20, 1); usb_wr32(anchor + 24, 0x40u);   /* a QH that is empty and halted: skipped */
     for (u32 i = 0; i < 1024; i++) usb_wr32(hc->dma + i * 4, anchor | 2u);
-    u32 qh = hc->dma + EHCI_QH_CTL;
-    usb_wr32(qh, qh | 2u);                                           /* the one-QH async ring points at itself */
+    u32 qh = hc->dma + EHCI_QH_CTL, bq = hc->dma + EHCI_QH_BULK;
+    usb_wr32(qh, bq | 2u);                                           /* the async ring: control QH (the head, H = 1) -> bulk QH -> back to the control QH */
     usb_wr32(qh + 4, (1u << 15) | (2u << 12));
     usb_wr32(qh + 16, 1); usb_wr32(qh + 20, 1);
+    usb_wr32(bq, qh | 2u);
+    usb_wr32(bq + 4, (2u << 12) | (1u << 14));                       /* high speed, qTD-supplied toggle; address and endpoint are filled in per transfer */
+    usb_wr32(bq + 8, 1u << 30);
+    usb_wr32(bq + 16, 1); usb_wr32(bq + 20, 1);                      /* idle: no next qTD */
 
     if (hcc & 1u) usb_wr32(e->op + 0x10, 0);                         /* 4 GB segment 0 */
     usb_wr32(e->op + 8, 0);                                          /* no interrupts */
@@ -202,3 +206,75 @@ void ehci_release(usb_hc_t *hc, usb_dev_t *d) {
     e->used[d->slot] = 0;
 }
 
+
+/* ---- mass storage: bulk transfers (usb.h's usb_bulk() for a device on this controller) ---- */
+
+int ehci_setup_bulk(usb_hc_t *hc, usb_dev_t *d) {
+    (void)hc;
+    if (d->bin < 1 || d->bin > 15 || d->bout < 1 || d->bout > 15 || d->bmps < 8 || d->bmps > 512) return 0;
+    d->dt_in = 0; d->dt_out = 0;
+    return 1;
+}
+
+u32 ehci_bulk_packets(u32 got, u32 len, u32 mps, int in) {
+    if (!mps) return 0;
+    if (len == 0) return 1;                                          /* a zero-length transfer is one zero-length packet */
+    u32 p = (got + mps - 1u) / mps;
+    if (in && got < len && got % mps == 0) p++;                      /* ended early on a full packet: the zero-length packet that ended it */
+    return p;
+}
+
+/* Stop the asynchronous schedule (the controller may be writing into a buffer that is about to be reused) and make the bulk QH idle. */
+static void ehci_bulk_idle(ehci_t *e, u32 qh) {
+    u32 cmd = usb_rd32(e->op);
+    if (cmd & (1u << 5)) { usb_wr32(e->op, cmd & ~(1u << 5)); ehci_wait(e->op + 4, 1u << 15, 0, 100); }
+    usb_wr32(qh + 12, 0); usb_wr32(qh + 16, 1); usb_wr32(qh + 20, 1); usb_wr32(qh + 24, 0);
+}
+
+void ehci_clear_halt(usb_hc_t *hc, usb_dev_t *d, int in) {
+    if (in) d->dt_in = 0; else d->dt_out = 0;                        /* CLEAR_FEATURE(ENDPOINT_HALT) (sent by core.c) resets the device's toggle too */
+    ehci_bulk_idle(&ehci_st[hc->idx], hc->dma + EHCI_QH_BULK);
+}
+
+int ehci_bulk(usb_hc_t *hc, usb_dev_t *d, int in, void *buf, u32 len) {
+    ehci_t *e = &ehci_st[hc->idx];
+    u32 mps = d->bmps;
+    if (!mps || len > EHCI_BULK_MAX) return -1;
+    u32 qh = hc->dma + EHCI_QH_BULK, q = hc->dma + EHCI_QTD_BULK;
+    u32 a = (u32)(unsigned long)buf;
+    u8 *dtp = in ? &d->dt_in : &d->dt_out;
+
+    /* 1. the qTD: active, PID, three error tries, interrupt on completion, the byte count and the data toggle. Its five buffer pointers name the
+     *    five pages from the one the buffer starts in (the first one also carries the offset): the controller steps from page to page by itself. */
+    ehci_zero_qtd(q);
+    usb_wr32(q + 8, 0x80u | ((in ? 1u : 0u) << 8) | (3u << 10) | (1u << 15) | (len << 16) | ((u32)(*dtp & 1u) << 31));
+    usb_wr32(q + 12, a);
+    for (u32 k = 1; k < 5; k++) usb_wr32(q + 12 + 4u * k, (a & ~0xFFFu) + 0x1000u * k);
+
+    /* 2. the QH, while it is idle (its overlay has no active qTD and no next one), then the qTD pointer that arms it */
+    usb_wr32(qh + 4, (u32)d->addr | ((u32)(in ? d->bin : d->bout) << 8) | (2u << 12) | (1u << 14) | (mps << 16));
+    usb_wr32(qh + 8, 1u << 30);
+    usb_wr32(qh + 12, 0); usb_wr32(qh + 20, 1); usb_wr32(qh + 24, 0);
+    for (u32 k = 28; k < 48; k += 4) usb_wr32(qh + k, 0);
+    USB_BARRIER();
+    usb_wr32(qh + 16, q);
+    u32 cmd = usb_rd32(e->op);
+    if (!(cmd & (1u << 5))) {                                        /* the schedule is off (first transfer, or a control transfer stopped it) */
+        usb_wr32(e->op + 0x18, hc->dma + EHCI_QH_CTL);               /* it starts where this register says: at the head of the ring */
+        usb_wr32(e->op, cmd | (1u << 5));
+    }
+
+    /* 3. wait: the first moments are spun (a flash drive answers in microseconds), then 1 ms steps, about 4 s in all */
+    for (int i = 0; i < 4000; i++) {
+        u32 t = usb_rd32(q + 8);
+        if (!(t & 0x80u)) {                                          /* no longer active: done, stalled or failed */
+            if (t & 0x78u) { ehci_bulk_idle(e, qh); return (t & 0x38u) ? -1 : -2; }   /* halted alone is a STALL; with the buffer / babble / transaction bits an error */
+            u32 got = len - (((t >> 16) & 0x7FFFu) < len ? ((t >> 16) & 0x7FFFu) : len);   /* a short packet leaves bytes untransferred */
+            *dtp = (u8)((*dtp ^ ehci_bulk_packets(got, len, mps, in)) & 1u);
+            return (int)got;
+        }
+        if (i > 50) delay_ms(1);
+    }
+    ehci_bulk_idle(e, qh);                                           /* a timeout: nothing may be left running into the buffer */
+    return -1;
+}

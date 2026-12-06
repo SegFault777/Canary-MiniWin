@@ -75,12 +75,12 @@ pointer or a mass storage drive.
 
 ## USB storage
 
-A USB stick, card reader or USB disk that is plugged into an **xHCI** (USB 3) controller shows up as **`usb1`, `usb2`, ...** (up to four, in the
+A USB stick, card reader or USB disk that is plugged into an **xHCI** (USB 3) or **EHCI** (USB 2) controller shows up as **`usb1`, `usb2`, ...** (up to four, in the
 order they were plugged in) and then works like any other disk: `part list`, `part format usb100` (the whole drive), `part mount usb100`
 (it appears as `/mnt/usb100`), `part check`, `cp`, `ls`, `cat`, and Files. Plug it in before or after the start. `lsusb` lists it as
-`storage`. Only drives with 512-byte sectors and up to 2 TB are used. Sticks on **EHCI/OHCI** controllers are recognised but refused with a
-line in the serial log (`mass storage on ehci is not supported yet`), because only xHCI has bulk transfers so far. A drive that is
-unplugged while mounted stops answering; unmount first. Written in the QEMU xHCI model (`-device usb-storage`); real sticks and the VMware /
+`storage`. Only drives with 512-byte sectors and up to 2 TB are used. Sticks on **OHCI** controllers are recognised but refused with a
+line in the serial log (`mass storage on ohci is not supported yet`), because OHCI has no bulk transfers yet. A drive that is
+unplugged while mounted stops answering; unmount first. Written in the QEMU xHCI and EHCI models (`-device usb-storage`); real sticks and the VMware /
 VirtualBox models have not been tried.
 
 ## Installing MiniWin onto another disk

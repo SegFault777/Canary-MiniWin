@@ -20,7 +20,7 @@ driver. `ata_read_sector()`/`ata_write_sector()` -- what the file system uses --
 | `scsi1`-`scsi8` | `mpt.h` | LSI Logic / Fusion-MPT (VMware/VirtualBox "LSI Logic", QEMU `mptsas1068`) | PCI vendor 1000 | MPI 1.x; doorbell handshake, then polled request frames; targets 0-15, LUN 0, 512-byte blocks |
 | `nvme1`-`nvme4` | `nvme.h` | NVMe SSD (PCI 01:08:02) | PCI scan, BAR0 | admin + one I/O queue pair, namespace 1 only, 512-byte blocks; controller must be below 4 GB |
 | `fd1` | `fdc.h` | the boot **floppy** (8272/82077 + ISA DMA 2) | only when booted from drive 00h/01h | 1.44 MB; whole-track read cache; motor left on |
-| `usb/msc.h` | usb | 512 B | 2 TB | Bulk-Only mass storage (SCSI READ(10)/WRITE(10)) over xHCI bulk endpoints; an 8-sector read window is the cache; max 4 drives; EHCI/OHCI have no bulk transfers yet |
+| `usb/msc.h` | usb | 512 B | 2 TB | Bulk-Only mass storage (SCSI READ(10)/WRITE(10)) over xHCI and EHCI bulk endpoints; an 8-sector read window is the cache; max 4 drives; OHCI has no bulk transfers yet |
 
 A disk's size is capped at 2^28 - 1 sectors (128 GB) everywhere, like IDE LBA28.
 
@@ -56,14 +56,15 @@ sit on top. Not supported: VMware e1000e/vmxnet3, VirtualBox PCnet, virtio-net.
 |---|---|
 | `usb.h` | the device table, the setup-packet helper, a millisecond clock from the PIT, logging |
 | `xhci.h` | xHCI (PCI 0C:03, prog-if 0x30): BIOS hand-off, reset, command/event rings, Enable Slot, Address Device, control transfers, Configure Endpoint, one interrupt-IN endpoint per device re-armed on completion; up to 6 slots and 8 scratchpad pages per controller |
-| `ehci.h` | EHCI (0x20): BIOS hand-off, reset, `CONFIGFLAG`, root-port reset; **high-speed devices only** -- low/full-speed ones are handed to the companion by setting the port-owner bit; control transfers through a one-QH asynchronous ring, interrupt endpoints on the periodic frame list behind an anchor QH |
+| `ehci.h` | EHCI (0x20): BIOS hand-off, reset, `CONFIGFLAG`, root-port reset; **high-speed devices only** -- low/full-speed ones are handed to the companion by setting the port-owner bit; control transfers and bulk transfers (mass storage: one shared bulk QH that stays in the asynchronous ring behind the control QH, one qTD per transfer, data toggles tracked in software) on a two-QH asynchronous ring, interrupt endpoints on the periodic frame list behind an anchor QH |
 | `ohci.h` | OHCI (0x10): SMM take-over, reset, HCCA, EDs and TDs; control list for control transfers, the periodic table for interrupt endpoints with a ping-pong pair of TDs; this is also the EHCI companion |
 | `hid.h` | the HID class: boot keyboards (HID usage -> PS/2 scancode -> `keyboard.h`'s own ASCII tables, so a USB `A` is the same byte as a PS/2 `A`, with software key repeat), mice and tablets through a compact report-descriptor parser (buttons, X/Y relative or absolute, wheel) |
 | `core.h` | PCI discovery, enumeration (address, descriptors, configuration, picking the HID function), hot-plug scan every 250 ms, `usb_poll()` called once per main-loop pass |
 
 Verified on QEMU only (`qemu-xhci`, `usb-ehci`, `pci-ohci` with `usb-kbd`/`usb-mouse`/`usb-tablet`, with the PS/2 controller removed via
-`-machine pc,i8042=off` so the USB path is the only one). **Not implemented:** hubs (a device behind one is invisible), UHCI,
-mass storage, interrupts/MSI, suspend; the EHCI-to-companion hand-off of low/full-speed devices is written to the specification but
+`-machine pc,i8042=off` so the USB path is the only one); mass storage on `qemu-xhci` and `usb-ehci` (`tools/test/qemu_usb_storage.sh [xhci|ehci]`) and the EHCI bulk
+transfers against a fake controller (`tools/test/run_host_ehci.sh`). **Not implemented:** hubs (a device behind one is invisible), UHCI,
+mass storage on OHCI, interrupts/MSI, suspend; the EHCI-to-companion hand-off of low/full-speed devices is written to the specification but
 QEMU's models do not exercise it. Debug: build with `EXTRA_CFLAGS=-DMW_USB_DEBUG` for raw HID report and EHCI queue dumps on the serial port.
 
 ## Conventions all drivers follow

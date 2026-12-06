@@ -69,7 +69,7 @@ Canary가 실제 작업이 이루어지는 곳이고(작업 하나마다 커밋 
 
 ## 아직 없는 것
 
-MiniWin은 **알파**이며 취미·교육용 시스템이지 일상 작업용이 아닙니다. QEMU에서만 돌려 보았습니다. 솔직하게: USB 저장 장치는 xHCI에서만, USB 허브 없음, 레거시 BIOS만(UEFI 없음),
+MiniWin은 **알파**이며 취미·교육용 시스템이지 일상 작업용이 아닙니다. QEMU에서만 돌려 보았습니다. 솔직하게: USB 저장 장치는 xHCI와 EHCI에서만, USB 허브 없음, 레거시 BIOS만(UEFI 없음),
 IPv4만, CPU 하나에 프로그램 창용 첫 선점형 스케줄러만(커널 자체는 선점되지 않고 드라이버를 폴링), 소켓 API 없음, 문서는 4 KB까지(메모장 버퍼), MiniWeb은 작은 엔진이지 범용 브라우저가 아님
 (쿠키 아직 없음, WebP/SVG 없음, CSS3와 JavaScript 일부 빠짐). 전체 목록과 앞으로의 계획 — 프로세스 보호, EHCI/OHCI의 USB 저장 장치, FAT/ext 읽기, 선점 가능한 커널, IPv6 … — 은
 [ROADMAP.md](docs/en/project/ROADMAP.md)(영어)에 있습니다.

@@ -404,6 +404,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_css_bg_test.c` | CSS background colours, checked on real pixels: the page is laid out and painted by src/web/render.h into a small framebuffer and the colour of a chosen pixel is compared. |
 | `tools/test/host_cursor_test.c` | Host test for the pointer trails of src/ui/cursor.h (Settings > Mouse > Motion > "Show pointer trails"). |
 | `tools/test/host_dom_dump.c` | Dumps the DOM src/web/dom.h builds for an HTML file: a quick way to eyeball the tree builder. |
+| `tools/test/host_ehci_test.c` | The EHCI driver (src/drivers/bus/usb/ehci.c) against a FAKE EHCI controller and a fake USB device, on the build host. |
 | `tools/test/host_engine_test.c` | Deterministic tests for the HTML5 engine (src/web/dom.h, css.h, layout.h, render.h). |
 | `tools/test/host_img_test.c` | Src/gfx/img.h (the PNG / JPEG / GIF decoders of MiniWeb's <img>) on the real kernel code, against reference decodes made by Pillow. |
 | `tools/test/host_js_dom_test.c` | Js.h + js_dom.h against the REAL DOM/CSS/layout engine: scripts edit the page, events fire, timers tick, and the edits survive a relayout. |
@@ -438,6 +439,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/qemu_power.py` | Without ACPI tables only the hypervisor ports are left. |
 | `tools/test/qemu_shot.sh` | Boots the OS in QEMU with the autotest URL pointing at a page served from /tmp/www, runs a monitor script (waits, key presses, mouse clicks, screenshots) and prints the serial log's... |
 | `tools/test/qemu_storage.py` | Boots the OS in QEMU on every disk topology the storage layer is meant to handle, and checks the serial log. |
+| `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci`, on its EHCI model). |
 | `tools/test/quic_server.py` | A small QUIC v1 + TLS 1.3 + HTTP/3 server for testing src/net/quic/quic.h and src/net/quic/h3.h on the build host (no QEMU, no network). |
 | `tools/test/rd_host.h` | Host-side arenas for the MiniWeb HTML engine (src/web/dom.h, css.h, layout.h, render.h). |
 | `tools/test/run_host_all.sh` | Runs every tools/test/run_host_*.sh and prints one line each, then the number that failed. |
@@ -445,6 +447,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_crypto.sh` | Host-side crypto unit tests: reference vectors from OpenSSL/hashlib vs MiniWin's actual kernel headers. |
 | `tools/test/run_host_css_bg.sh` | CSS background colours checked on painted pixels (src/web/render.h on the host). |
 | `tools/test/run_host_cursor.sh` | The pointer trails of src/ui/cursor.h with a fake clock and a canvas (ASan/UBSan). |
+| `tools/test/run_host_ehci.sh` | The EHCI driver (src/drivers/bus/usb/ehci.c) against a FAKE EHCI controller that walks the asynchronous ring, runs qTDs, counts data toggles and follows short packets to the alternate... |
 | `tools/test/run_host_engine.sh` | Host-side tests for the HTML5 engine (dom/css/layout/render), then a burst of the ASan/UBSan fuzzer. |
 | `tools/test/run_host_font.sh` | The compressed Korean font: the checked-in header is up to date and round-trips, and the kernel's LZ4 decoder (src/lib/lz/lz.h) inflates it to exactly the bytes the generator says, and... |
 | `tools/test/run_host_img.sh` | The PNG / JPEG / GIF decoders -- against Pillow's decodes of tools/test/img_corpus/ (made with Pillow, plus hand-built Adam7 PNGs), with truncated and corrupted copies of every small... |

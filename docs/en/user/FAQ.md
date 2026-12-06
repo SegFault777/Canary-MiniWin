@@ -27,7 +27,7 @@ back. (Tested with simulated power cuts at every sector of every operation.)
 
 **Does it support USB (keyboard, mouse, drives)?**
 Keyboards, mice and tablets yes (PS/2 too): xHCI, EHCI and OHCI controllers are driven, with keyboards, mice (including the wheel) and "USB tablets"; `lsusb` shows what was
-found. USB sticks and disks work on xHCI controllers (`usb1`, `usb2`, ...: `part list`, `part format`, `part mount`). USB hubs, sticks on EHCI/OHCI and Intel UHCI controllers are not supported yet.
+found. USB sticks and disks work on xHCI and EHCI controllers (`usb1`, `usb2`, ...: `part list`, `part format`, `part mount`). USB hubs, sticks on OHCI and Intel UHCI controllers are not supported yet.
 
 **Can I install it onto a real disk?**
 `os-inst` can write MiniWin onto another disk or partition that MiniWin can see (IDE, SATA, SCSI, NVMe). It is careful -- it refuses
