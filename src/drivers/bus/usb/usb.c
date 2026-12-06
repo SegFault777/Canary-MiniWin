@@ -14,11 +14,11 @@ usb_dev_t usb_devs[USB_MAX_DEVS];
  * controller can DMA to) and aligned so it never straddles a page. 256 bytes covers every descriptor we ask for. */
 u8 usb_cbuf[USB_CBUF_SIZE] __attribute__((aligned(64)));
 
-static u8 usb_mbuf[USB_MBUF_SIZE] __attribute__((aligned(4096)));
+u8 usb_mbuf[USB_MBUF_SIZE] __attribute__((aligned(4096)));
 
-static u8 usb_cbw[64] __attribute__((aligned(64)));
+u8 usb_cbw[64] __attribute__((aligned(64)));
 
-static u8 usb_csw[64] __attribute__((aligned(64)));
+u8 usb_csw[64] __attribute__((aligned(64)));
 
 /* A millisecond clock built from the PIT: usb_poll() calls it every pass, and the PIT's 16-bit counter wraps every 55 ms,
  * so as long as it is called at least that often the sum is exact (a long stall just makes key repeat late, nothing worse). */

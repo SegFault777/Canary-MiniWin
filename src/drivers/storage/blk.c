@@ -5,6 +5,7 @@
 #include "drivers/storage/ahci.h"
 #include "drivers/storage/ata.h"
 #include "drivers/storage/atapi.h"
+#include "drivers/bus/usb/msc.h"
 #include "drivers/storage/fdc.h"
 #include "drivers/storage/mpt.h"
 #include "drivers/storage/nvme.h"
@@ -32,7 +33,8 @@ int blk_read(int d, u32 lba, void *buf) {
     if (d < BLK_NVME_FIRST) return mpt_read(d - BLK_SCSI_FIRST, lba, buf);
     if (d < BLK_FD_FIRST) return nvme_read(d - BLK_NVME_FIRST, lba, buf);
     if (d < BLK_CD_FIRST) return fd_read(d - BLK_FD_FIRST, lba, buf);
-    return atapi_read(d - BLK_CD_FIRST, lba, buf);
+    if (d < BLK_USB_FIRST) return atapi_read(d - BLK_CD_FIRST, lba, buf);
+    return msc_read(d - BLK_USB_FIRST, lba, buf);
 }
 
 int blk_write(int d, u32 lba, const void *buf) {
@@ -48,7 +50,8 @@ int blk_write(int d, u32 lba, const void *buf) {
     if (d < BLK_NVME_FIRST) return mpt_write(d - BLK_SCSI_FIRST, lba, buf);
     if (d < BLK_FD_FIRST) return nvme_write(d - BLK_NVME_FIRST, lba, buf);
     if (d < BLK_CD_FIRST) return fd_write(d - BLK_FD_FIRST, lba, buf);
-    return 0;                                                 /* optical discs are read-only */
+    if (d < BLK_USB_FIRST) return 0;                          /* optical discs are read-only */
+    return msc_write(d - BLK_USB_FIRST, lba, buf);
 }
 
 /* Brings the bus drivers up (once) and fills st_devs[]. Cheap to repeat: IDE is re-identified, the other buses report
@@ -89,6 +92,11 @@ void st_scan(void) {
         st_dev_t *s = &st_devs[BLK_NVME_FIRST + i];
         s->present = 1; s->sectors = nvme_devs[i].sectors;
         for (int k = 0; k < 41; k++) s->model[k] = nvme_devs[i].model[k];
+    }
+    for (int i = 0; i < MSC_MAX_DEVS; i++) if (msc_devs[i].present) {           /* USB drives: whatever usb_init()/the hot-plug poll attached so far */
+        st_dev_t *s = &st_devs[BLK_USB_FIRST + i];
+        s->present = 1; s->sectors = msc_devs[i].sectors;
+        for (int k = 0; k < 41; k++) s->model[k] = msc_devs[i].model[k];
     }
     if (fd_dev_count) {
         st_dev_t *s = &st_devs[BLK_FD_FIRST];

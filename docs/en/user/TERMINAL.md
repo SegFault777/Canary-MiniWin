@@ -52,7 +52,7 @@ An existing file at the destination of `cp` or `mv` is replaced (the replacement
 | `?` | list the commands |
 | `tick` | show the date and time (in the time zone chosen in Setting) |
 | `fetch` | show information about the system and the machine (below) |
-| `lsusb` (`plug`) | list the USB controllers and the keyboards, mice and tablets on them |
+| `lsusb` (`plug`) | list the USB controllers and the keyboards, mice, tablets and storage drives on them |
 | `part ...` | partitions and file systems (below) |
 | `os-inst <id> [<arch>]` | install MiniWin onto another disk or partition (below) |
 | `clear` (`cls`, `wipe`) | clear the screen |

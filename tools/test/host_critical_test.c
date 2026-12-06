@@ -107,6 +107,7 @@ static void io_wait(void) {}
 #include "../../src/drivers/storage/ahci.c"
 #include "../../src/drivers/storage/nvme.c"
 #include "../../src/drivers/storage/mpt.c"
+#include "host_msc_stub.h"
 #include "../../src/drivers/storage/blk.c"
 #include "../../src/fs/mwfs/mwfs.c"
 #include "../../src/fs/vfs/vfs.c"

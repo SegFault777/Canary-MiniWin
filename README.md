@@ -40,7 +40,7 @@ framework, no kernel code from another system. [docs/en/dev/ARCHITECTURE.md](doc
 - Screen: 32-bit true colour at **640x480** (or **854x480** or **320x200**, chosen in Display Properties and remembered across restarts).
 - Disks: IDE/ATA and ATAPI, **SATA (AHCI)**, **LSI SCSI**, **NVMe** and the boot floppy, found by themselves from the disk MiniWin booted from;
   PCI enumeration; ACPI power off; a CPU-exception handler that shows a named error screen; a COM1 debug log.
-- Input: PS/2 and **USB** (xHCI, EHCI, OHCI: keyboard, wheel mouse, tablet).
+- Input: PS/2 and **USB** (xHCI, EHCI, OHCI: keyboard, wheel mouse, tablet). USB sticks and disks work on xHCI (`usb1`, ...).
 - Network: Intel e1000 family and RTL8139 cards, polled; ARP, IPv4, ICMP, UDP, DHCP, DNS, TCP.
 - **TLS 1.3 and 1.2** and **HTTP/3 over QUIC**, with every primitive written here (SHA-2, AES-GCM, X25519, P-256/P-384, RSA/ECDSA, X.509 chain
   validation against a built-in trust store of 198 roots taken from Mozilla's bundle, hostname and date checks).
@@ -80,9 +80,9 @@ framework, no kernel code from another system. [docs/en/dev/ARCHITECTURE.md](doc
 ## What is not there (yet)
 
 MiniWin is an **alpha**, a hobby and teaching system, not something to run your day on. It has only been run on QEMU. Plainly:
-no USB storage and no USB hubs; legacy BIOS only (no UEFI); IPv4 only; a single CPU and no scheduler (one program at a time, the kernel polls everything);
+USB storage only on xHCI and no USB hubs; legacy BIOS only (no UEFI); IPv4 only; a single CPU and a first, preemptive scheduler for the program windows only (the kernel itself is not preemptible and polls its drivers);
 no sockets API; documents are limited to 4 KB (Notepad's buffer); MiniWeb is a small engine, not a general browser (no cookies yet, no WebP/SVG, parts of
-CSS3 and JavaScript are missing). The honest, complete list and what comes next -- process protection, USB flash drives, FAT/ext readers, a scheduler, IPv6, ... --
+CSS3 and JavaScript are missing). The honest, complete list and what comes next -- process protection, USB storage on EHCI/OHCI, FAT/ext readers, a preemptible kernel, IPv6, ... --
 is in [ROADMAP.md](docs/en/project/ROADMAP.md).
 
 ## Building

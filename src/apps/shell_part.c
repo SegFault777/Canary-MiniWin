@@ -487,11 +487,11 @@ void term_cmd_usb(void) {
     int n = 0;
     for (int i = 0; i < USB_MAX_DEVS; i++) {
         usb_dev_t *dv = &usb_devs[i];
-        if (!dv->present || !dv->hid) continue;
+        if (!dv->present || (!dv->hid && !dv->msc)) continue;
         char line[TERM_COLS + 1]; u32 l = 0;
         static const char hx[] = "0123456789abcdef";
         append_str(line, &l, sizeof(line), "  ");
-        append_str(line, &l, sizeof(line), dv->hid == HID_KBD ? "keyboard" : dv->hid == HID_MOUSE ? "mouse" : "tablet");
+        append_str(line, &l, sizeof(line), dv->msc ? "storage" : dv->hid == HID_KBD ? "keyboard" : dv->hid == HID_MOUSE ? "mouse" : "tablet");
         append_str(line, &l, sizeof(line), " ");
         for (int k = 3; k >= 0; k--) { char c[2] = { hx[(dv->vid >> (4 * k)) & 15], 0 }; append_str(line, &l, sizeof(line), c); }
         append_str(line, &l, sizeof(line), ":");
@@ -502,6 +502,6 @@ void term_cmd_usb(void) {
         term_print(line);
         n++;
     }
-    if (!n) term_print("  no keyboard/mouse attached");
+    if (!n) term_print("  no keyboard, mouse or storage attached");
 }
 

@@ -125,6 +125,7 @@ static void append_str(char *b, u32 *n, u32 cap, const char *s) { while (*s && *
 #include "../../src/drivers/storage/ahci.c"
 #include "../../src/drivers/storage/nvme.c"
 #include "../../src/drivers/storage/mpt.c"
+#include "host_msc_stub.h"
 #include "../../src/drivers/storage/blk.c"
 #include "../../src/fs/mwfs/mwfs.c"
 #include "../../src/fs/vfs/vfs.c"
@@ -431,7 +432,12 @@ int main(void) {
     CHECK(st_resolve("ide200", &t) == ST_OK, "a 3000-sector whole disk is big enough");
     CHECK(st_resolve("ide400", &t) == ST_E_NO_DEVICE, "an empty position: no such device");
     CHECK(st_resolve("ide501", &t) == ST_E_NO_DEVICE, "device 5 does not exist on IDE");
-    CHECK(st_resolve("usb101", &t) == ST_E_NO_DRIVER, "a type without a driver (usb) is named as such");
+    CHECK(st_resolve("usb101", &t) == ST_E_NO_DEVICE && st_resolve("usb900", &t) == ST_E_NO_DEVICE, "usb has a driver now: no drive plugged in is just \"no such device\"");
+    CHECK(blk_index(ST_USB, 1) == BLK_USB_FIRST && blk_index(ST_USB, MSC_MAX_DEVS) == BLK_USB_FIRST + MSC_MAX_DEVS - 1 && blk_index(ST_USB, MSC_MAX_DEVS + 1) == -1,
+          "usb1..usb%d are the last range of the disk table", MSC_MAX_DEVS);
+    CHECK(blk_type_of(BLK_USB_FIRST) == ST_USB && blk_type_of(BLK_USB_FIRST - 1) == ST_CD && blk_type_of(BLK_DEV_MAX - 1) == ST_USB && blk_type_of(BLK_CD_FIRST - 1) == ST_FD,
+          "the type of a disk index: cd ends where usb starts");
+    CHECK(st_type_has_driver(ST_USB) && st_type_has_driver(ST_CD) && st_type_has_driver(ST_IDE), "every storage type has a driver");
     CHECK(st_resolve("sata101", &t) == ST_E_NO_DEVICE && st_resolve("sata900", &t) == ST_E_NO_DEVICE
           && st_resolve("scsi101", &t) == ST_E_NO_DEVICE && st_resolve("scsi900", &t) == ST_E_NO_DEVICE
           && st_resolve("nvme101", &t) == ST_E_NO_DEVICE && st_resolve("nvme900", &t) == ST_E_NO_DEVICE,

@@ -85,7 +85,7 @@ DISKS tab with its size and no partitions.
 |---|---|
 | `ST_E_SYNTAX` | not matching the grammar |
 | `ST_E_UNKNOWN_TYPE` | letters that are not a known type |
-| `ST_E_NO_DRIVER` | a known type without a driver (`sata`, `nvme`, `scsi`, `usb`) |
+| `ST_E_NO_DRIVER` | a known type without a driver (none left in this build: every type has one) |
 | `ST_E_NO_DEVICE` | disk number outside the type's range, or an empty position |
 | `ST_E_NO_PARTITION` | no such partition on that disk |
 | `ST_E_EXTENDED` | the partition is an MBR extended container |
@@ -113,5 +113,5 @@ take them too ([TERMINAL.md](../user/TERMINAL.md)). `part` resolves ids with its
 differs from `st_resolve()` in one way only: a data volume may be smaller than the 1 MB an installation needs. Everything that could harm
 the running system (formatting, deleting, mounting a second time) refuses a target that overlaps the installation MiniWin booted from.
 
-`usb` ids are still reserved by the grammar and still have no driver: the USB support of 1.1-alpha-9 is for keyboards, mice and tablets
-(`lsusb`), not for storage.
+`usb` ids have a driver since 1.1-alpha-15 (src/drivers/bus/usb/msc.c): `usb1`, `usb2`, ... in the order the drives were plugged in (at most
+`MSC_MAX_DEVS` = 4), xHCI only. The disk index range is `BLK_USB_FIRST` .. `BLK_DEV_MAX`, after the CD drives.

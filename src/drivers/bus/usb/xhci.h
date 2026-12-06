@@ -69,4 +69,8 @@ int xhci_setup_intr(usb_hc_t *hc, usb_dev_t *d);
 int xhci_intr_poll(usb_hc_t *hc, usb_dev_t *d, u8 *buf);
 
 void xhci_release(usb_hc_t *hc, usb_dev_t *d);
+/* mass storage (msc.h): Configure Endpoint for the two bulk endpoints, one bulk transfer, and the recovery from a stall */
+int  xhci_setup_bulk(usb_hc_t *hc, usb_dev_t *d);
+int  xhci_bulk(usb_hc_t *hc, usb_dev_t *d, int in, void *buf, u32 len);
+void xhci_clear_halt(usb_hc_t *hc, usb_dev_t *d, int in);
 #endif

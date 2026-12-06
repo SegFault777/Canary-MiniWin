@@ -41,11 +41,10 @@ Examples: `sata103` = the 1st SATA disk, partition 3. `ide200` = the whole 2nd I
 3rd IDE position. The last two digits are always the partition, so `nvme1205` is disk 12, partition 05.
 Full rules and the error table are in [STORAGE-IDS.md](../dev/STORAGE-IDS.md).
 
-**This build drives IDE, SATA (AHCI), SCSI (LSI Logic / MPT) and NVMe disks.** `ide1`/`ide2` are the primary channel's
+**This build drives IDE, SATA (AHCI), SCSI (LSI Logic / MPT), NVMe and USB (xHCI) disks.** `ide1`/`ide2` are the primary channel's
 master/slave, `ide3`/`ide4` the secondary channel's; `sata1`, `sata2`, ... and `scsi1`, `scsi2`, ... are numbered in the
-order the disks are found (see [STORAGE-IDS.md](../dev/STORAGE-IDS.md)), so run `os-inst list` first. The other type name
-(`usb`) is recognised (so `nvme101` gets a precise answer rather than "syntax error") and reported as "no driver
-in this build yet".
+order the disks are found (see [STORAGE-IDS.md](../dev/STORAGE-IDS.md)), so run `os-inst list` first. USB sticks and disks on an xHCI
+controller are `usb1`, `usb2`, ... in the order they were plugged in.
 
 ## A session
 
@@ -156,7 +155,7 @@ is simply called `LIVE`, and everything starts from the defaults every time. `wh
 * It does not create or resize partitions: make the partition with another tool first (the id list shows what exists).
 * It does not copy your documents or programs (a fresh system is empty by design).
 * It needs a BIOS-bootable machine (legacy/CSM boot); there is no UEFI loader.
-* It reaches IDE, SATA (AHCI), SCSI and NVMe disks; USB storage is not supported yet ([ROADMAP.md](../project/ROADMAP.md)).
+* It reaches IDE, SATA (AHCI), SCSI, NVMe and xHCI USB disks; USB storage on EHCI/OHCI controllers and booting from USB are not supported yet ([ROADMAP.md](../project/ROADMAP.md)).
 * LBA28: only the first 128 GB of a disk are addressable.
 
 ## Messages

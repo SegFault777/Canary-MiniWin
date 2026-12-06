@@ -60,7 +60,8 @@ MiniWin starts from any of these and finds the disk it started from by itself:
 | floppy (`fd1`) | the 1.44 MB floppy image, when MiniWin was started from it |
 | CD/DVD (`cd1`...) | any IDE CD/DVD drive with a disc (read-only) |
 
-USB **keyboards, mice and tablets** work (see below); USB sticks and USB drives are **not** supported yet. The **ids** (`sata2`,
+USB **keyboards, mice and tablets** work, and so do **USB sticks and disks on an xHCI controller** (they are `usb1`, `usb2`, ... below; see
+"USB storage"). The **ids** (`sata2`,
 `nvme1`, ...) name a disk; two more digits name a partition (`sata203` = partition 3 of the second SATA disk, `sata200` = the whole
 disk). The full rules are in [STORAGE-IDS.md](../dev/STORAGE-IDS.md).
 
@@ -69,8 +70,18 @@ disk). The full rules are in [STORAGE-IDS.md](../dev/STORAGE-IDS.md).
 MiniWin drives the three kinds of USB host controller: **xHCI** (USB 3), **EHCI** (USB 2) and **OHCI** (USB 1.1; also the
 companion that low- and full-speed devices behind an EHCI controller are handed to), and the keyboard, mouse and "USB tablet"
 (absolute pointer) devices on them, with the mouse wheel. They are found at start-up and hot-plugging is noticed. `lsusb` lists what
-was found. Not supported: USB hubs (a device behind one is invisible), Intel UHCI controllers, USB mass storage, and everything that
-is not a keyboard or pointer.
+was found. Not supported: USB hubs (a device behind one is invisible), Intel UHCI controllers, and everything that is not a keyboard, a
+pointer or a mass storage drive.
+
+## USB storage
+
+A USB stick, card reader or USB disk that is plugged into an **xHCI** (USB 3) controller shows up as **`usb1`, `usb2`, ...** (up to four, in the
+order they were plugged in) and then works like any other disk: `part list`, `part format usb100` (the whole drive), `part mount usb100`
+(it appears as `/mnt/usb100`), `part check`, `cp`, `ls`, `cat`, and Files. Plug it in before or after the start. `lsusb` lists it as
+`storage`. Only drives with 512-byte sectors and up to 2 TB are used. Sticks on **EHCI/OHCI** controllers are recognised but refused with a
+line in the serial log (`mass storage on ehci is not supported yet`), because only xHCI has bulk transfers so far. A drive that is
+unplugged while mounted stops answering; unmount first. Written in the QEMU xHCI model (`-device usb-storage`); real sticks and the VMware /
+VirtualBox models have not been tried.
 
 ## Installing MiniWin onto another disk
 

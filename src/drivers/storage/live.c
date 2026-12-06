@@ -35,7 +35,7 @@ int live_try(void) {
     const u8 *mem = MW_BOOTSECT_COPY;
     u32 magic = st_le32(mem + LIVE_FIELD_OFF), sectors = st_le32(mem + LIVE_FIELD_OFF + 4);
     if (magic != LIVE_MAGIC || sectors < 2048u || sectors > LIVE_MAX_SECTORS) return 0;    /* not stamped as a live image */
-    for (int d = BLK_CD_FIRST; d < BLK_DEV_MAX; d++) {
+    for (int d = BLK_CD_FIRST; d < BLK_USB_FIRST; d++) {
         if (!st_devs[d].present) continue;
         u32 image = live_find_image(d);
         if (!image) continue;

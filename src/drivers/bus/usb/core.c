@@ -6,6 +6,7 @@
 #include "drivers/bus/pci/pci.h"
 #include "drivers/bus/usb/ehci.h"
 #include "drivers/bus/usb/hid.h"
+#include "drivers/bus/usb/msc.h"
 #include "drivers/bus/usb/ohci.h"
 #include "drivers/bus/usb/usb.h"
 #include "drivers/bus/usb/xhci.h"
@@ -28,6 +29,22 @@ static int usb_ctrl(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx, u16 len) {
     return -1;
 }
 
+int usb_class_request(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx) { return usb_ctrl(d, bm, req, val, idx, 0) < 0 ? -1 : 0; }
+
+/* The bulk endpoints (mass storage). Only xHCI has them so far: a stick on EHCI/OHCI is recognised and then refused in usb_enumerate(). */
+int usb_bulk(usb_dev_t *d, int in, void *buf, u32 len) {
+    usb_hc_t *hc = &usb_hcs[d->hc];
+    if (hc->type == USB_HC_XHCI) return xhci_bulk(hc, d, in, buf, len);
+    return -1;
+}
+
+void usb_clear_halt(usb_dev_t *d, int in) {
+    usb_hc_t *hc = &usb_hcs[d->hc];
+    if (hc->type != USB_HC_XHCI) return;
+    xhci_clear_halt(hc, d, in);
+    usb_ctrl(d, 0x02, 1, 0, (u16)((in ? 0x80 : 0x00) | (in ? d->bin : d->bout)), 0);      /* CLEAR_FEATURE(ENDPOINT_HALT) on the device's side too */
+}
+
 static void usb_release(usb_dev_t *d) {
     usb_hc_t *hc = &usb_hcs[d->hc];
     if (d->hid) {
@@ -37,8 +54,11 @@ static void usb_release(usb_dev_t *d) {
             case USB_HC_OHCI: ohci_release(hc, d); break;
         }
         if (d->hid == HID_KBD) { shift_held = 0; ctrl_held = 0; }
-    } else if (hc->type == USB_HC_XHCI) xhci_release(hc, d);
-    d->present = 0; d->hid = HID_NONE;
+    } else if (hc->type == USB_HC_XHCI) {
+        if (d->msc) msc_detach(d);
+        xhci_release(hc, d);
+    }
+    d->present = 0; d->hid = HID_NONE; d->msc = 0;
 }
 
 static void usb_enumerate(int hci, int port, int speed) {
@@ -85,13 +105,15 @@ static void usb_enumerate(int hci, int port, int speed) {
 
     usb_cand_t cand[6];
     int nc = -1, in_hid = 0;
+    int msc_if = -1, in_msc = 0, msc_in = 0, msc_out = 0; u16 msc_mps_in = 0, msc_mps_out = 0;     /* a Bulk-Only mass storage interface and its two bulk endpoints */
     for (u32 off = 9; off + 2 <= total; ) {
         u8 len = usb_cbuf[off], typ = usb_cbuf[off + 1];
         if (len < 2 || off + len > total) break;
         const u8 *p = usb_cbuf + off;
         if (typ == 4) {                                               /* interface */
-            in_hid = 0;
-            if (p[5] == 3 && p[3] == 0 && nc < 5) {                   /* HID, alternate setting 0 */
+            in_hid = 0; in_msc = 0;
+            if (p[5] == 8 && p[6] == 6 && p[7] == 0x50 && p[3] == 0 && msc_if < 0) { msc_if = p[2]; in_msc = 1; }   /* mass storage, SCSI, Bulk-Only, alternate setting 0 */
+            else if (p[5] == 3 && p[3] == 0 && nc < 5) {                   /* HID, alternate setting 0 */
                 nc++; in_hid = 1;
                 cand[nc].num = p[2]; cand[nc].sub = p[6]; cand[nc].proto = p[7];
                 cand[nc].ep = 0; cand[nc].mps = 0; cand[nc].interval = 0; cand[nc].rdesc_len = 0;
@@ -100,6 +122,12 @@ static void usb_enumerate(int hci, int port, int speed) {
             }
         } else if (typ == 0x21 && in_hid && len >= 9) {              /* HID descriptor: the report descriptor length */
             if (p[5] >= 1 && p[6] == 0x22) cand[nc].rdesc_len = (u16)(p[7] | (p[8] << 8));   /* bNumDescriptors, bDescriptorType, wDescriptorLength */
+        } else if (typ == 5 && in_msc) {                             /* a bulk endpoint of the mass storage interface */
+            u16 mps = (u16)((p[4] | (p[5] << 8)) & 0x7FF);
+            if ((p[3] & 3) == 2) {
+                if ((p[2] & 0x80) && !msc_in) { msc_in = p[2] & 15; msc_mps_in = mps; }
+                else if (!(p[2] & 0x80) && !msc_out) { msc_out = p[2] & 15; msc_mps_out = mps; }
+            }
         } else if (typ == 5 && in_hid) {                             /* endpoint */
             if ((p[3] & 3) == 3 && (p[2] & 0x80) && cand[nc].ep == 0) {
                 cand[nc].ep = p[2] & 15; cand[nc].mps = (u16)((p[4] | (p[5] << 8)) & 0x7FF); cand[nc].interval = p[6];
@@ -136,6 +164,21 @@ static void usb_enumerate(int hci, int port, int speed) {
             pick = i;
         }
     }
+    if (pick < 0 && msc_if >= 0 && msc_in && msc_out) {                 /* not an input device: a USB stick or disk */
+        if (hc->type != USB_HC_XHCI) {
+            serial_puts("[USB] mass storage on "); serial_puts(usb_hc_names[hc->type]); serial_puts(" is not supported yet (xHCI only)\n");
+            goto fail;
+        }
+        d->iface = (u8)msc_if; d->bin = (u8)msc_in; d->bout = (u8)msc_out;
+        d->bmps = msc_mps_in && msc_mps_out ? (msc_mps_in < msc_mps_out ? msc_mps_in : msc_mps_out) : (msc_mps_in ? msc_mps_in : msc_mps_out);
+        if (usb_ctrl(d, 0x00, 9, d->cfg, 0, 0) < 0) { usb_log("SET_CONFIGURATION failed"); goto fail; }
+        if (!xhci_setup_bulk(hc, d)) { usb_log("could not set up the bulk endpoints"); goto fail; }
+        if (!msc_attach(d)) goto fail;
+        serial_puts("[USB] mass storage ready on "); serial_puts(usb_hc_names[hc->type]); serial_put_dec(hc->idx);
+        serial_puts(" port "); serial_put_dec((u32)port + 1); serial_puts(" id "); serial_put_hex16(d->vid); serial_putc(':'); serial_put_hex16(d->pid);
+        serial_putc('\n');
+        return;
+    }
     if (pick < 0 || d->hid == HID_NONE) {
         serial_puts("[USB] device "); serial_put_hex16(d->vid); serial_putc(':'); serial_put_hex16(d->pid);
         serial_puts(" has no keyboard/mouse function this kernel can use (class "); serial_put_hex8(d->cls); serial_puts(")\n");
@@ -163,7 +206,7 @@ static void usb_enumerate(int hci, int port, int speed) {
     return;
 fail:
     if (hc->type == USB_HC_XHCI && d->slot) xhci_release(hc, d);
-    d->present = 0; d->hid = HID_NONE;
+    d->present = 0; d->hid = HID_NONE; d->msc = 0;
 }
 
 static void usb_port_changed(int hci, int port, int first) {

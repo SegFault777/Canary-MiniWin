@@ -15,6 +15,12 @@
 * **A preemptive scheduler.** The PIT ticks at 1 kHz (IRQ 0); four priority levels, round-robin inside a level, a 5-tick quantum, demotion for tasks that always use their
   whole slice, aging, sleeping and blocking. Every program window is a task, so a ring-3 program that never calls the system (`sdk/examples/spin.c`, installed as
   SPIN.MWP) no longer freezes the desktop. MiniShell's `ps` lists the tasks. The kernel itself is not preempted, and there are no locks yet.
+* **USB mass storage (xHCI).** A USB stick, card reader or disk on an xHCI controller is `usb1`, `usb2`, ... (up to four) and works like any disk: `part list`,
+  `part format usb100`, `part mount`, `part check`, `cp`, `ls`, Files; `lsusb` lists it as `storage`; plugging and unplugging while running is noticed. New
+  `src/drivers/bus/usb/msc.c` speaks Bulk-Only SCSI (INQUIRY, TEST UNIT READY, READ CAPACITY, READ(10), WRITE(10)) with stall and reset recovery and an
+  8-sector read window as its cache; the xHCI bulk transfers that were begun earlier are connected. 512-byte sectors up to 2 TB only; EHCI and OHCI have no
+  bulk transfers yet, so sticks on them are recognised and refused. Tested on QEMU (`-device qemu-xhci -device usb-storage`) and by `tools/test/run_host_msc.sh`
+  (49 checks against a fake device, five deliberate bugs in the driver are all caught).
 * **Tests.** All 20 host suites build against the modules again (a test `#include`s the module's `.c`; `tools/test/run_host_all.sh` runs them). `ui_diff.py` fails when a
   run produced no screenshots (a broken build used to look like a pass), and the five golden sets were recorded again for SPIN.MWP and the new version line.
 * **Fixed while splitting:** a `THEME=dark` build mixed classic colours into 40 files, and alignment attributes on the e1000 rings, the double-fault stack and the USB

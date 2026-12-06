@@ -37,9 +37,8 @@ os-inst <id>       <id>에 설치
 예: `sata103` = 첫 SATA 디스크의 3번 파티션. `ide200` = 두 번째 IDE 디스크 전체. `ide302` = 세 번째 IDE 자리의 2번 파티션. 마지막 두 자리는 항상 파티션이므로 `nvme1205`는 12번 디스크의 05번 파티션입니다.
 전체 규칙과 오류표는 [STORAGE-IDS.md](../../en/dev/STORAGE-IDS.md)(영어)에 있습니다.
 
-**이 빌드는 IDE, SATA(AHCI), SCSI(LSI Logic / MPT), NVMe 디스크를 구동합니다.** `ide1`/`ide2`는 기본 채널의 마스터/슬레이브, `ide3`/`ide4`는 보조 채널입니다. `sata1`, `sata2`, …와 `scsi1`, `scsi2`, …는
-디스크를 찾은 순서로 번호가 붙으므로([STORAGE-IDS.md](../../en/dev/STORAGE-IDS.md) 참고) 먼저 `os-inst list`를 실행하세요. 나머지 종류 이름(`usb`)은 알아보고(그래서 `nvme101` 같은 것이 "문법 오류"가 아니라
-정확한 답을 받습니다) "이 빌드에는 아직 드라이버가 없음"이라고 알려 줍니다.
+**이 빌드는 IDE, SATA(AHCI), SCSI(LSI Logic / MPT), NVMe, USB(xHCI) 디스크를 구동합니다.** `ide1`/`ide2`는 기본 채널의 마스터/슬레이브, `ide3`/`ide4`는 보조 채널입니다. `sata1`, `sata2`, …와 `scsi1`, `scsi2`, …는
+디스크를 찾은 순서로 번호가 붙으므로([STORAGE-IDS.md](../../en/dev/STORAGE-IDS.md) 참고) 먼저 `os-inst list`를 실행하세요. xHCI 컨트롤러의 USB 메모리·디스크는 꽂은 순서대로 `usb1`, `usb2`, …입니다.
 
 ## 한 번의 세션
 
@@ -132,7 +131,7 @@ Type YES to install; else cancels.
 * 파티션을 만들거나 크기를 바꾸지 않습니다. 파티션은 다른 도구로 먼저 만드세요(ID 목록이 무엇이 있는지 보여 줍니다).
 * 내 문서나 프로그램을 복사하지 않습니다(새 시스템은 일부러 비어 있습니다).
 * BIOS로 부팅할 수 있는 기계가 필요합니다(레거시/CSM 부팅). UEFI 로더는 없습니다.
-* IDE, SATA(AHCI), SCSI, NVMe 디스크에 닿습니다. USB 저장 장치는 아직 지원하지 않습니다([ROADMAP.md](../../en/project/ROADMAP.md), 영어).
+* IDE, SATA(AHCI), SCSI, NVMe, xHCI USB 디스크에 닿습니다. EHCI/OHCI의 USB 저장 장치와 USB 부팅은 아직 지원하지 않습니다([ROADMAP.md](../../en/project/ROADMAP.md), 영어).
 * LBA28: 디스크의 처음 128 GB만 주소 지정이 됩니다.
 
 ## 메시지

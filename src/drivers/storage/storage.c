@@ -179,7 +179,7 @@ const char *st_error_text(int e) {
     switch (e) {
         case ST_E_SYNTAX:       return "bad id: expected <type><device><2-digit partition>, e.g. ide101 (see os-inst ?)";
         case ST_E_UNKNOWN_TYPE: return "unknown storage type (known: ide sata nvme scsi usb fd cd)";
-        case ST_E_NO_DRIVER:    return "this build has no driver for that storage type yet (only ide, sata, scsi, nvme, fd, cd)";
+        case ST_E_NO_DRIVER:    return "this build has no driver for that storage type yet (only ide, sata, scsi, nvme, usb, fd, cd)";
         case ST_E_NO_DEVICE:    return "no such device (see os-inst list)";
         case ST_E_NO_PARTITION: return "no such partition on that device (see os-inst list)";
         case ST_E_EXTENDED:     return "that is an extended-partition container; pick a logical partition inside it";

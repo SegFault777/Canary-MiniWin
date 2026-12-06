@@ -749,8 +749,8 @@ static void term_inst_list(void) {
         append_str(line, &l, sizeof(line), id);
         term_print(line);
     }
-    if (!any) term_print("  no ide/sata/scsi/nvme disk found");
-    term_print("usb: keyboards/mice only (lsusb)");
+    if (!any) term_print("  no ide/sata/scsi/nvme/usb disk found");
+    term_print("usb: drives on xHCI show as usb1, usb2, ... (lsusb lists the devices)");
 }
 
 static void term_inst_start(void) {

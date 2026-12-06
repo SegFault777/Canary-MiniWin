@@ -92,6 +92,17 @@ extern u8 usb_cbuf[USB_CBUF_SIZE];
  * more buffer pages than it can (EHCI 5, OHCI 2 -- which is why OHCI moves 4 KB at a time). The command and status wrappers (31 and 13 bytes) get
  * their own small aligned buffers. */
 #define USB_MBUF_SIZE 16384
+extern u8 usb_mbuf[USB_MBUF_SIZE];
+extern u8 usb_cbw[64];
+extern u8 usb_csw[64];
+
+/* One bulk transfer of `len` bytes between `buf` (identity-mapped, so its address is the bus address) and the bulk IN or OUT endpoint of device `d`
+ * (usb_dev_t.bin / .bout). Returns the bytes moved, -1 on an error or a timeout, -2 when the endpoint stalled (clear it with usb_clear_halt()).
+ * Only xHCI implements it so far; the other two controllers return -1 (core.c). */
+int  usb_bulk(usb_dev_t *d, int in, void *buf, u32 len);
+void usb_clear_halt(usb_dev_t *d, int in);
+/* A class request to the interface of `d` that has no data stage and is not a descriptor read (Bulk-Only Reset): 0 on success. */
+int  usb_class_request(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx);
 
 #define USB_BARRIER() __asm__ volatile ("" ::: "memory")
 

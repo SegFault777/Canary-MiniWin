@@ -88,6 +88,8 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/drivers/bus/usb/ehci.h` | The EHCI (USB 2.0) host controller driver: PCI class 0C:03, prog-if 0x20. |
 | `src/drivers/bus/usb/hid.c` | The definitions of drivers/bus/usb/hid.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/hid.h` | The USB Human Interface Device class: turns the reports a keyboard, mouse or tablet sends into the same key codes and pointer state the PS/2 drivers produce (keyboard_inject(),... |
+| `src/drivers/bus/usb/msc.c` | The definitions of drivers/bus/usb/msc.h: USB mass storage over the Bulk-Only Transport. |
+| `src/drivers/bus/usb/msc.h` | USB mass storage (flash drives, card readers, USB disks): the Bulk-Only Transport (BOT) class driver, 1.1-alpha-15. |
 | `src/drivers/bus/usb/ohci.c` | The definitions of drivers/bus/usb/ohci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/ohci.h` | The OHCI (USB 1.1) host controller driver: PCI class 0C:03, prog-if 0x10. |
 | `src/drivers/bus/usb/usb.c` | The definitions of drivers/bus/usb/usb.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
@@ -409,6 +411,8 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_kern_test.c` | Kerning (src/gfx/font/font.h, 1.1-alpha-12): properties that must hold for EVERY pair of printable ASCII letters, checked against the real kernel code (font.h is included as it is; only... |
 | `tools/test/host_lz_test.c` | Host test for src/lib/lz/lz.h (the LZ4 block decoder) and the compressed Korean font table in the font pack (tools/gen_font_pack.py). |
 | `tools/test/host_mm_test.c` | Src/mm/heap/mm.h on an ordinary array: the page allocator (contiguous runs, exhaustion, refused bad frees), the heap (alignment, split/merge, chunk growth and release, krealloc, double... |
+| `tools/test/host_msc_stub.h` |  |
+| `tools/test/host_msc_test.c` | The USB mass storage class driver (src/drivers/bus/usb/msc.c) against a FAKE Bulk-Only device on the build host. |
 | `tools/test/host_mwfs_test.c` | Src/fs/mwfs/mwfs.h on a RAM disk: mkfs/open, files from 0 bytes to past the double-indirect boundary, directories of any depth, replace/rename/unlink, a full volume, a randomized run... |
 | `tools/test/host_mwp_test.c` | Src/kernel/syscall/mwp_trailer.h (the .mwp metadata trailer) and sdk/include/mw_libc.h (the SDK's small C library) on the host, under ASan + UBSan. |
 | `tools/test/host_quic_test.c` | The REAL src/net/quic/quic.h + h3.h + tls.h (QUIC mode) talking to tools/test/quic_server.py over loopback UDP. Only the layer under QUIC is faked: udp_send()/udp_listen() are backed by... |
@@ -446,6 +450,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_img.sh` | The PNG / JPEG / GIF decoders -- against Pillow's decodes of tools/test/img_corpus/ (made with Pillow, plus hand-built Adam7 PNGs), with truncated and corrupted copies of every small... |
 | `tools/test/run_host_js.sh` | Host-side tests for the JavaScript engine (src/web/js.h) and its DOM glue (src/web/js_dom.h). |
 | `tools/test/run_host_mm.sh` | Src/mm/heap/mm.h (page allocator + heap) on an ordinary array, with the address and undefined-behaviour sanitizers on. |
+| `tools/test/run_host_msc.sh` | The USB mass storage class driver (src/drivers/bus/usb/msc.c) against a fake Bulk-Only device, on the build host, with ASan/UBSan. |
 | `tools/test/run_host_mwfs.sh` | Src/fs/mwfs/mwfs.h on a RAM disk: files, directories, a full volume, a randomized run against a model, and a crash sweep. |
 | `tools/test/run_host_mwp.sh` | The .mwp metadata trailer (src/kernel/syscall/mwp_trailer.h, files made by tools/mwp_pack.py) and the SDK's small C library (sdk/include/mw_libc.h) on the host, with the address and... |
 | `tools/test/run_host_quic.sh` | End-to-end QUIC / HTTP/3 test on the build host: src/net/quic/quic.h + h3.h + tls.h (QUIC mode) <-> tools/test/quic_server.py over loopback UDP, no QEMU. Covers: a plain GET (RSA and... |

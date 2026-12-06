@@ -20,7 +20,7 @@ driver. `ata_read_sector()`/`ata_write_sector()` -- what the file system uses --
 | `scsi1`-`scsi8` | `mpt.h` | LSI Logic / Fusion-MPT (VMware/VirtualBox "LSI Logic", QEMU `mptsas1068`) | PCI vendor 1000 | MPI 1.x; doorbell handshake, then polled request frames; targets 0-15, LUN 0, 512-byte blocks |
 | `nvme1`-`nvme4` | `nvme.h` | NVMe SSD (PCI 01:08:02) | PCI scan, BAR0 | admin + one I/O queue pair, namespace 1 only, 512-byte blocks; controller must be below 4 GB |
 | `fd1` | `fdc.h` | the boot **floppy** (8272/82077 + ISA DMA 2) | only when booted from drive 00h/01h | 1.44 MB; whole-track read cache; motor left on |
-| (none) | usb | -- | -- | mass storage not implemented (the USB stack below only drives keyboards, mice and tablets) |
+| `usb/msc.h` | usb | 512 B | 2 TB | Bulk-Only mass storage (SCSI READ(10)/WRITE(10)) over xHCI bulk endpoints; an 8-sector read window is the cache; max 4 drives; EHCI/OHCI have no bulk transfers yet |
 
 A disk's size is capped at 2^28 - 1 sectors (128 GB) everywhere, like IDE LBA28.
 

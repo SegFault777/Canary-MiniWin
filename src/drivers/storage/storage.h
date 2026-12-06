@@ -27,8 +27,9 @@
  *   `scsi`: disks behind an LSI Logic / MPT controller (mpt.h: VMware and VirtualBox "LSI Logic", QEMU mptsas1068),
  *   numbered the same way: controller by controller, SCSI target id by target id.
  *   `nvme`: NVM Express SSDs (nvme.h), namespace 1 of each controller: nvme1, nvme2, ... in discovery order.
- *   The other type name (usb) parse, so an id like "nvme101" gets a precise answer instead of "syntax
- *   error", and are reported as "no driver in this build". They are the next drivers to write, not an oversight.
+ *   `usb`: USB mass storage (usb/msc.h), xHCI only so far: usb1, usb2, ... in the order the drives were plugged in.
+ *   A type name this build cannot drive would still parse, so an id gets a precise answer instead of "syntax
+ *   error", and would be reported as "no driver in this build".
  *
  * ---- Partition numbers -----------------------------------------------------------------------------------------
  *   MBR: 01-04 = the four primary entries (by table position), 05, 06 ... = logical partitions inside the
@@ -39,7 +40,7 @@
  */
 
 extern const char *const st_type_names[ST_TYPE_COUNT];
-static inline int st_type_has_driver(st_type_t t) { return t == ST_IDE || t == ST_SATA || t == ST_SCSI || t == ST_NVME || t == ST_FD || t == ST_CD; }
+static inline int st_type_has_driver(st_type_t t) { return t == ST_IDE || t == ST_SATA || t == ST_SCSI || t == ST_NVME || t == ST_USB || t == ST_FD || t == ST_CD; }
 
 /* result codes of st_parse_id() / st_resolve() */
 #define ST_OK              0

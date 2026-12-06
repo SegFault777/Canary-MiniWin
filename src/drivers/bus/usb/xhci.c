@@ -292,7 +292,7 @@ int xhci_intr_poll(usb_hc_t *hc, usb_dev_t *d, u8 *buf) {
 }
 
 /* ---- mass storage: two bulk endpoints (msc.h) ---- */
-static int xhci_setup_bulk(usb_hc_t *hc, usb_dev_t *d) {
+int xhci_setup_bulk(usb_hc_t *hc, usb_dev_t *d) {
     xhci_t *x = &xhci_st[hc->idx];
     u32 s = d->slot, base = xhci_slot_base(hc, (int)s), in = base + 0x600, out = base, cs = x->cs;
     if (d->bin < 1 || d->bin > 7 || d->bout < 1 || d->bout > 7 || !d->bmps) return 0;
@@ -315,7 +315,7 @@ static int xhci_setup_bulk(usb_hc_t *hc, usb_dev_t *d) {
 }
 
 /* One bulk transfer of `len` bytes between `buf` and the endpoint: bytes moved, -1 on an error, -2 when the endpoint stalled. */
-static int xhci_bulk(usb_hc_t *hc, usb_dev_t *d, int in, void *buf, u32 len) {
+int xhci_bulk(usb_hc_t *hc, usb_dev_t *d, int in, void *buf, u32 len) {
     xhci_t *x = &xhci_st[hc->idx];
     u32 s = d->slot, dci = in ? x->dci_i[s] : x->dci_o[s];
     xhci_ring_t *r = in ? &x->bi[s] : &x->bo[s];
@@ -336,7 +336,7 @@ static int xhci_bulk(usb_hc_t *hc, usb_dev_t *d, int in, void *buf, u32 len) {
 }
 
 /* After a stall: Reset Endpoint, move the ring's dequeue pointer past the dead TRB, and tell the device (CLEAR_FEATURE ENDPOINT_HALT). */
-static void xhci_clear_halt(usb_hc_t *hc, usb_dev_t *d, int in) {
+void xhci_clear_halt(usb_hc_t *hc, usb_dev_t *d, int in) {
     xhci_t *x = &xhci_st[hc->idx];
     u32 s = d->slot, dci = in ? x->dci_i[s] : x->dci_o[s];
     xhci_ring_t *r = in ? &x->bi[s] : &x->bo[s];
