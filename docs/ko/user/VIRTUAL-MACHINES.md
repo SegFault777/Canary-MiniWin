@@ -20,7 +20,7 @@ MiniWin은 **QEMU**에서 개발하고 시험합니다. 아래 VMware와 Virtual
 | 무엇 | 됨 | 안 됨 |
 |---|---|---|
 | 디스크 컨트롤러 | **플로피(1.44 MB, 부팅 플로피)**, IDE, **SATA(AHCI)**(VirtualBox 기본, VMware "SATA"), **LSI Logic / LSI Logic SAS**(VMware SCSI 기본, VirtualBox "LsiLogic"), **NVMe**(VMware 17+, VirtualBox 6.1+) | BusLogic, VMware Paravirtual SCSI, virtio-blk/virtio-scsi, USB 저장 장치 |
-| USB 컨트롤러 | **xHCI**(VMware "USB 3.x", VirtualBox "USB 3.0"), **EHCI**("USB 2.0"), **OHCI**(VirtualBox "USB 1.1")와 하이퍼바이저가 내놓는 키보드, 마우스(휠 포함), "USB 태블릿", USB 메모리·디스크(지금은 QEMU에서만) | 인텔 UHCI(VMware "USB 1.1"), USB 허브 |
+| USB 컨트롤러 | **xHCI**(VMware "USB 3.x", VirtualBox "USB 3.0"), **EHCI**("USB 2.0"), **OHCI**(VirtualBox "USB 1.1"), **UHCI**(VMware "USB 1.1", 키보드·마우스·태블릿만)와 하이퍼바이저가 내놓는 키보드, 마우스(휠 포함), "USB 태블릿", USB 메모리·디스크(지금은 QEMU에서만) | UHCI의 USB 메모리·디스크, USB 허브 |
 | 네트워크 카드 | **인텔 e1000** 계열: VMware "e1000", VirtualBox "Intel PRO/1000 MT Desktop / MT Server / T Server"; RTL8139 | VMware e1000e와 vmxnet3, VirtualBox PCnet-FAST III / virtio-net |
 | 입력 | PS/2 키보드와 마우스(휠 포함), USB 키보드/마우스/태블릿 | |
 | 끄기 | ACPI 전원 끄기: 가상 머신이 정말로 꺼짐 | |
@@ -29,7 +29,7 @@ MiniWin은 어느 버스에서든 자기가 부팅한 디스크를 스스로 찾
 `part format` / `part mount`의 데이터 디스크가 될 수 있습니다.
 
 **포인터와 키보드:** VirtualBox와 최근 VMware의 기본 포인터 장치는 *절대 좌표* "USB 태블릿"입니다(포인터가 호스트와 정확히 같이 움직이고 붙잡기가 없음). MiniWin은 USB 드라이버로 처리합니다.
-어느 USB 컨트롤러를 켤지는 가상 머신 설정입니다. xHCI나 OHCI/EHCI는 되고 UHCI는 안 됩니다. USB 드라이버는 QEMU의 xHCI/EHCI/OHCI 모델에서만 검증했으며 실제 하드웨어와 VMware/VirtualBox 모델은 다를 수 있습니다.
+어느 USB 컨트롤러를 켤지는 가상 머신 설정입니다. xHCI, OHCI, EHCI, UHCI 모두 키보드와 포인터는 됩니다(UHCI는 메모리·디스크만 안 됩니다). USB 드라이버는 QEMU의 xHCI/EHCI/OHCI 모델에서만 검증했으며 실제 하드웨어와 VMware/VirtualBox 모델은 다를 수 있습니다.
 PS/2 컨트롤러가 없는 기계에서 키보드가 죽어 있다면 `lsusb`(셸에 닿을 수 있을 때)와 직렬 `[USB]` 기록이 무엇을 찾았는지 알려 줍니다.
 
 ## 부팅이 안 될 때

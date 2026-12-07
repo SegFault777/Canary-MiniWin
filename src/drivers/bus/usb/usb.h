@@ -9,10 +9,10 @@
 #include "arch/i386/cpu/delay.h"
 
 /* usb/usb.h -- what every USB piece shares: the device table, the setup-packet helper, a millisecond clock and the few
- * constants the three host-controller drivers (xhci.h, ehci.h, ohci.h) and the enumerator (core.h) agree on.
+ * constants the four host-controller drivers (xhci.h, ehci.h, ohci.h, uhci.h) and the enumerator (core.h) agree on.
  *
  * The shape of the stack, bottom to top:
- *      xhci.h / ehci.h / ohci.h   a host controller driver each: bring the controller up, find devices on its root ports,
+ *      xhci.h / ehci.h / ohci.h / uhci.h   a host controller driver each: bring the controller up, find devices on its root ports,
  *                                 do ONE kind of control transfer and keep ONE interrupt-IN endpoint polled per device
  *      core.h                     enumeration (address, descriptors, configuration) and the poll that drives it all
  *      hid.h                      the class driver: boot keyboards, boot mice and report-descriptor mice/tablets
@@ -23,6 +23,7 @@
 #define USB_HC_OHCI 1
 #define USB_HC_EHCI 2
 #define USB_HC_XHCI 3
+#define USB_HC_UHCI 4
 
 #define USB_SPEED_FULL  1       /* the numbers xHCI uses in PORTSC and in the slot context; the others convert to them */
 #define USB_SPEED_LOW   2
@@ -54,7 +55,7 @@ typedef struct {
     u8  hc;                     /* index into usb_hcs[] */
     u8  port;                   /* root-hub port, 0-based */
     u8  speed;
-    u8  addr;                   /* USB address (ehci/ohci) */
+    u8  addr;                   /* USB address (ehci/ohci/uhci) */
     u8  slot;                   /* xHCI slot id */
     u16 mps0;                   /* endpoint 0 max packet size */
     u16 vid, pid;
@@ -77,7 +78,7 @@ typedef struct {
     u8  msc;                    /* 1 = this device is a mass storage device (and msc_devs[] has it) */
     u8  bin, bout;              /* bulk IN / OUT endpoint numbers */
     u16 bmps;                   /* their max packet size */
-    u8  dt_in, dt_out;          /* ehci/ohci: the next data toggle of each bulk endpoint (xHCI keeps its own in the ring) */
+    u8  dt_in, dt_out;          /* ehci/ohci: the next data toggle of each bulk endpoint (xHCI keeps its own in the ring); uhci: dt_in is the interrupt endpoint's */
 } usb_dev_t;
 
 extern usb_hc_t  usb_hcs[MW_USB_HC_MAX];
@@ -98,7 +99,7 @@ extern u8 usb_csw[64];
 
 /* One bulk transfer of `len` bytes between `buf` (identity-mapped, so its address is the bus address) and the bulk IN or OUT endpoint of device `d`
  * (usb_dev_t.bin / .bout). Returns the bytes moved, -1 on an error or a timeout, -2 when the endpoint stalled (clear it with usb_clear_halt()).
- * xHCI, EHCI and OHCI implement it (1.1-alpha-15-i, -j and -k); UHCI is not supported at all yet (core.c). */
+ * xHCI, EHCI and OHCI implement it (1.1-alpha-15-i, -j and -k); UHCI does not yet (1.1-alpha-16) and returns -1 (core.c). */
 int  usb_bulk(usb_dev_t *d, int in, void *buf, u32 len);
 void usb_clear_halt(usb_dev_t *d, int in);
 /* How many packets crossed the bus when `got` of the `len` requested bytes moved over a bulk endpoint whose packets are `mps` bytes. EHCI and OHCI
@@ -133,7 +134,7 @@ static inline u32 usb_now_ms(void) {
     return usb_now_ms_v;
 }
 
-/* The 8-byte SETUP packet, built once, used by all three controllers. */
+/* The 8-byte SETUP packet, built once, used by all four controllers. */
 static inline void usb_setup_pkt(u8 *p, u8 bm, u8 req, u16 val, u16 idx, u16 len) {
     p[0] = bm; p[1] = req; p[2] = (u8)val; p[3] = (u8)(val >> 8);
     p[4] = (u8)idx; p[5] = (u8)(idx >> 8); p[6] = (u8)len; p[7] = (u8)(len >> 8);

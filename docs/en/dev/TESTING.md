@@ -10,6 +10,8 @@ repository root. `tools/test/run_host_all.sh` runs every host suite and prints o
 |---|---|---|
 | rust | `tools/test/run_host_rust.sh` | the Rust half's unit tests (`cargo test --lib`: scheduler policy, bitmap) and `check_rust_abi.py`, which compares `include/kernel/rust.h` with the Rust sources and the C definitions (it also runs in `build.sh`, and its `--self-test` shows that it notices 12 kinds of mismatch) |
 | usb ehci | `tools/test/run_host_ehci.sh` | the EHCI driver against a fake EHCI controller (asynchronous ring, qTD/QH overlay, five buffer pages, short packets and the alternate pointer, three transaction-error tries) and a fake device that enforces the data toggle: control and bulk transfers, page-crossing buffers, NAK / STALL / error / babble / timeout, 107 checks; twelve deliberate bugs in the driver are all caught (`-m32`, ASan/UBSan) |
+| usb uhci | `tools/test/run_host_uhci.sh` | the UHCI driver against a fake UHCI controller (I/O-port registers, the frame list, queue heads, TDs as single transactions, the worst-case short-packet stop, a low-speed bit that must match the device, the queue head moving on a frame late) and the toggle-enforcing fake device: ports, control transfers (8- and 64-byte packets, short and long data stages, OUT data, errors, timeouts), interrupt endpoints, slots, 100 checks; seventeen deliberate bugs are all caught (`-m32`, ASan/UBSan) |
+| usb hid | `tools/test/run_host_hid.sh` | the HID keyboard code against the kernel's real millisecond clock: a press is typed once, repeat starts after 500 ms and runs every 40 ms, a release stops it (this would have caught the doubled keys of 1.1-alpha-15) |
 | usb ohci | `tools/test/run_host_ohci.sh` | the OHCI driver against a fake OHCI controller (control and bulk lists, skipped and halted EDs, explicit toggles, buffer rounding, the two-page buffer rule, three error tries, the done queue) and the same toggle-enforcing fake device (`host_usb_fakedev.h`, shared with the EHCI test): control and bulk transfers, page-crossing buffers, NAK / STALL / error / babble / timeout, packet sizes 32 and 64, 99 checks; fifteen deliberate bugs are all caught (`-m32`, ASan/UBSan) |
 | usb storage | `tools/test/run_host_msc.sh` | `msc.c` against a fake Bulk-Only device: the CBW/CSW bytes, tags, the 8-sector read window, writes, stall / wrong tag / phase error / short status recovery, write protection, not-ready drives, 2048-byte blocks, optical drives, the four-drive table, unplugging (49 checks) |
 | headers | `tools/test/check_headers.sh` | every header under `src/` compiles on its own (also under `-DMW_AUTOTEST_URL`) |
@@ -62,10 +64,11 @@ USB path is the only way in (the kernel must then treat the empty `0x60/0x64` po
 
     qemu-system-i386 -machine pc,i8042=off -drive file=build/os-image.img,format=raw \
         -device qemu-xhci,id=x -device usb-kbd,bus=x.0 -device usb-mouse,bus=x.0 -device usb-tablet,bus=x.0
-    # or  -device usb-ehci,id=e ... bus=e.0     or  -device pci-ohci,id=o ... bus=o.0
+    # or  -device usb-ehci,id=e ... bus=e.0     or  -device pci-ohci,id=o ... bus=o.0     or  -device piix3-usb-uhci,id=u ... bus=u.0
+    # ALWAYS give  port=N  (usb-kbd,bus=u.0,port=1): with no port QEMU plugs a hub into the last free port as soon as one is left, and a device behind a hub is invisible
     # the serial log (-serial file:...) says "[USB] keyboard ready on xhci0 port 5 ...";  lsusb in MiniShell shows the same
 
-Drive it with the monitor (`tools/test/qemu_mon.py`): `move`/`click` for a relative mouse and `key`/`type` for the keyboard. A tablet takes
+Drive it with the monitor (`tools/test/qemu_mon.py`): `move`/`click` for a relative mouse and `key`/`type` for the keyboard. Check the keyboard by typing into NOTEPAD, where the text shows: a password prompt hides it, and a doubled key looks like "the two do not match". A tablet takes
 absolute positions through QMP `input-send-event` (0..32767), its buttons through the HMP `mouse_button`; the wheel is `mouse_move 0 0 <dz>`.
 Another QEMU already holding the image gives "Failed to get write lock": kill it first. Not testable on QEMU: the EHCI-to-companion hand-off,
 because QEMU's EHCI models accept full-speed devices on their own ports.

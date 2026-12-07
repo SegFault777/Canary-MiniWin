@@ -14,7 +14,7 @@ a stock image of exactly 1440 KB; the docs in `docs/en/` and `docs/ko/`. See [CH
 * **Storage drivers.** Legacy ATA (PIO, LBA28: IDE disks, and SATA disks the firmware shows in IDE/compatibility mode), AHCI SATA
   (DMA), LSI Logic / Fusion-MPT SCSI, NVMe, the boot floppy and ATAPI CD/DVD (read-only). **USB storage** (Bulk-Only sticks and disks) works on xHCI, EHCI and OHCI
   controllers, so `os-inst` and `part` reach USB disks there. All of it has only been run on QEMU.
-* **USB.** Keyboards, mice and tablets only; no hubs (a device behind one is invisible), no UHCI, no interrupts; verified on QEMU's
+* **USB.** Keyboards, mice and tablets (and mass storage, except on UHCI); no hubs (a device behind one is invisible), no interrupts; verified on QEMU's
   models, not on real hardware. The EHCI-to-companion hand-off for low/full-speed devices follows the specification but could not be
   exercised on QEMU.
 * **Install targets.** An existing partition of at least 1 MB (create one with `part create`), on a BIOS machine; whole-disk and
@@ -48,7 +48,7 @@ same way (`tools/gen_hangul_font.py` has the compressor), moving `.bss` tables t
 * **1.1-alpha-14** (in progress, see the [changelog](CHANGELOG.md)): **ring 3**, **more paging**, **JavaScript in part (a little)**, **CSS3 (most of it)** and **HTML5 (most of it)**.
 * **1.1-alpha-15**: **process protection**, **memory management**, **a kernel that behaves like a real OS kernel**, and **USB flash
   drives** (mass storage on xHCI, EHCI and OHCI: done in -i, -j and -k) and an **Intel UHCI** host controller driver for keyboards, mice and tablets
-  (decided 2026-12-06: UHCI **storage** is left to alpha-16).
+  (done in -l; UHCI **storage** is left to alpha-16, with the **MiniWeb download** feature).
 * **1.1-alpha-16**: the source tree changes shape: modules written as headers (like `css.h`) become directories of `.c` files
   (`css/dom.c`, `css/layout.c`, ...), everywhere -- together with some of the essential features of a modern OS. Among those: **more file
   systems, read-only first**: a **FAT family** reader (FAT12/16/32 and **exFAT**), an **ext family** reader (ext2/3/4), and a **minimal NTFS**

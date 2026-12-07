@@ -53,7 +53,7 @@ static void hid_kbd_report(usb_dev_t *d, const u8 *r, int n) {
         if (k < 4) continue;                                  /* 0 = empty, 1..3 = rollover/error markers */
         if (hid_in_report(d->last, k)) continue;              /* held from before: not a new press */
         int code = hid_key_code(k);
-        if (code) { keyboard_inject(code); d->rep_key = k; d->rep_next = usb_now_ms_v + 500; }
+        if (code) { keyboard_inject(code); d->rep_key = k; d->rep_next = usb_now_ms() + 500; }                      /* the same clock hid_kbd_tick() is given (since the PIT became the 1 kHz tick, usb_now_ms_v no longer moves) */
     }
     if (d->rep_key && !hid_in_report(cur, d->rep_key)) d->rep_key = 0;
     for (int i = 0; i < 8; i++) d->last[i] = cur[i];

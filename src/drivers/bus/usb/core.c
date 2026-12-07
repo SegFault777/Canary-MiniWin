@@ -8,13 +8,14 @@
 #include "drivers/bus/usb/hid.h"
 #include "drivers/bus/usb/msc.h"
 #include "drivers/bus/usb/ohci.h"
+#include "drivers/bus/usb/uhci.h"
 #include "drivers/bus/usb/usb.h"
 #include "drivers/bus/usb/xhci.h"
 #include "drivers/input/keyboard.h"
 #include "drivers/serial/serial.h"
 #include "kernel/types.h"
 
-const char *const usb_hc_names[] = { "none", "ohci", "ehci", "xhci" };
+const char *const usb_hc_names[] = { "none", "ohci", "ehci", "xhci", "uhci" };
 
 static int usb_ctrl(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx, u16 len) {
     u8 s[8];
@@ -25,6 +26,7 @@ static int usb_ctrl(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx, u16 len) {
         case USB_HC_XHCI: return xhci_control(hc, d, s, len, in);
         case USB_HC_EHCI: return ehci_control(hc, d, s, len, in);
         case USB_HC_OHCI: return ohci_control(hc, d, s, len, in);
+        case USB_HC_UHCI: return uhci_control(hc, d, s, len, in);
     }
     return -1;
 }
@@ -56,6 +58,7 @@ static void usb_release(usb_dev_t *d) {
             case USB_HC_XHCI: xhci_release(hc, d); break;
             case USB_HC_EHCI: ehci_release(hc, d); break;
             case USB_HC_OHCI: ohci_release(hc, d); break;
+            case USB_HC_UHCI: uhci_release(hc, d); break;
         }
         if (d->hid == HID_KBD) { shift_held = 0; ctrl_held = 0; }
     } else {
@@ -79,6 +82,7 @@ static void usb_enumerate(int hci, int port, int speed) {
         case USB_HC_XHCI: ok = xhci_address(hc, d); break;
         case USB_HC_EHCI: ok = ehci_address(hc, d); break;
         case USB_HC_OHCI: ok = ohci_address(hc, d); break;
+        case USB_HC_UHCI: ok = uhci_address(hc, d); break;
     }
     if (!ok) { usb_log("could not address a device"); goto fail; }
     if (hc->type != USB_HC_XHCI) {                                    /* ehci/ohci: we hand out the address ourselves */
@@ -169,6 +173,10 @@ static void usb_enumerate(int hci, int port, int speed) {
         }
     }
     if (pick < 0 && msc_if >= 0 && msc_in && msc_out) {                 /* not an input device: a USB stick or disk */
+        if (hc->type == USB_HC_UHCI) {
+            serial_puts("[USB] mass storage on uhci is not supported yet\n");
+            goto fail;
+        }
         d->iface = (u8)msc_if; d->bin = (u8)msc_in; d->bout = (u8)msc_out;
         d->bmps = msc_mps_in && msc_mps_out ? (msc_mps_in < msc_mps_out ? msc_mps_in : msc_mps_out) : (msc_mps_in ? msc_mps_in : msc_mps_out);
         if (usb_ctrl(d, 0x00, 9, d->cfg, 0, 0) < 0) { usb_log("SET_CONFIGURATION failed"); goto fail; }
@@ -196,6 +204,7 @@ static void usb_enumerate(int hci, int port, int speed) {
         case USB_HC_XHCI: ok = xhci_setup_intr(hc, d); break;
         case USB_HC_EHCI: ok = ehci_setup_intr(hc, d); break;
         case USB_HC_OHCI: ok = ohci_setup_intr(hc, d); break;
+        case USB_HC_UHCI: ok = uhci_setup_intr(hc, d); break;
     }
     if (!ok) { usb_log("could not start the interrupt endpoint"); goto fail; }
     serial_puts("[USB] ");
@@ -217,6 +226,7 @@ static void usb_port_changed(int hci, int port, int first) {
         case USB_HC_XHCI: r = xhci_port_scan(hc, port, first, &speed); break;
         case USB_HC_EHCI: r = ehci_port_scan(hc, port, first, &speed); break;
         case USB_HC_OHCI: r = ohci_port_scan(hc, port, first, &speed); break;
+        case USB_HC_UHCI: r = uhci_port_scan(hc, port, first, &speed); break;
     }
     if (r == 2) {
         for (int i = 0; i < USB_MAX_DEVS; i++)
@@ -238,8 +248,8 @@ static void usb_scan_all(int first) {
 
 void usb_init(void) {
     usb_hc_count = 0;
-    static const u8 order[3] = { 0x30, 0x10, 0x20 };                  /* xHCI first, then OHCI, then EHCI (which hands ports to OHCI) */
-    for (int o = 0; o < 3; o++) {
+    static const u8 order[4] = { 0x30, 0x10, 0x00, 0x20 };            /* xHCI first, then OHCI and UHCI, then EHCI (which hands ports to its OHCI or UHCI companions) */
+    for (int o = 0; o < 4; o++) {
         for (int i = 0; i < pci_device_count && usb_hc_count < (int)MW_USB_HC_MAX; i++) {
             pci_device_t *pd = &pci_devices[i];
             if (pd->class_code != 0x0C || pd->subclass != 0x03 || pd->prog_if != order[o]) continue;
@@ -250,6 +260,7 @@ void usb_init(void) {
             int ok = 0;
             if (order[o] == 0x30) { hc->type = USB_HC_XHCI; ok = xhci_init(hc, pd); }
             else if (order[o] == 0x10) { hc->type = USB_HC_OHCI; ok = ohci_init(hc, pd); }
+            else if (order[o] == 0x00) { hc->type = USB_HC_UHCI; ok = uhci_init(hc, pd); }
             else { hc->type = USB_HC_EHCI; ok = ehci_init(hc, pd); }
             if (!ok) { usb_log("controller failed to start, ignored"); hc->type = USB_HC_NONE; continue; }
             serial_puts("[USB] "); serial_puts(usb_hc_names[hc->type]); serial_put_dec(hc->idx);
@@ -257,9 +268,6 @@ void usb_init(void) {
             usb_hc_count++;
         }
     }
-    for (int i = 0; i < pci_device_count; i++)
-        if (pci_devices[i].class_code == 0x0C && pci_devices[i].subclass == 0x03 && pci_devices[i].prog_if == 0x00)
-            usb_log("a UHCI controller is present but UHCI is not supported");
     if (!usb_hc_count) return;
     usb_now_last = pit_read();
     usb_scan_all(1);                                                  /* devices already plugged in */
@@ -287,6 +295,7 @@ void usb_poll(void) {
             case USB_HC_XHCI: n = xhci_intr_poll(hc, d, buf); break;
             case USB_HC_EHCI: n = ehci_intr_poll(hc, d, buf); break;
             case USB_HC_OHCI: n = ohci_intr_poll(hc, d, buf); break;
+            case USB_HC_UHCI: n = uhci_intr_poll(hc, d, buf); break;
         }
         if (d->dead) { usb_log("device stopped answering, dropped"); usb_release(d); continue; }
         if (n > 0) hid_report(d, buf, n);

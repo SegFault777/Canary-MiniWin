@@ -33,7 +33,7 @@ MiniWin이 시작하지 못하면 막연한 "디스크 오류" 대신 무엇이 
 
 ## 다 멀쩡한데 MiniFiles / `os-inst list`에 디스크가 없을 때
 
-* USB 메모리·디스크는 xHCI, EHCI, OHCI 컨트롤러에서 됩니다(`part list`의 `usb1`, …; 안 보이면 직렬 `[USB]` 기록을 보세요). USB 키보드, 마우스, 태블릿은 xHCI/EHCI/OHCI에서 됩니다. USB 허브 뒤의 장치는 보이지 않고 인텔 UHCI 컨트롤러도 안 됩니다.
+* USB 메모리·디스크는 xHCI, EHCI, OHCI 컨트롤러에서 됩니다(`part list`의 `usb1`, …; 안 보이면 직렬 `[USB]` 기록을 보세요). USB 키보드, 마우스, 태블릿은 xHCI/EHCI/OHCI/UHCI에서 됩니다. USB 허브 뒤의 장치는 보이지 않고 인텔 UHCI 컨트롤러에서는 아직 메모리·디스크가 안 됩니다.
 * RAID 모드 컨트롤러 뒤의 SATA 디스크는 보이지 않습니다(AHCI만 지원).
 * SCSI 디스크는 LSI Logic 컨트롤러에 있어야 합니다. 다른 SCSI 어댑터(BusLogic, VMware Paravirtual, virtio)는 지원하지 않습니다.
 

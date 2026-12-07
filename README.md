@@ -80,9 +80,9 @@ framework, no kernel code from another system. [docs/en/dev/ARCHITECTURE.md](doc
 ## What is not there (yet)
 
 MiniWin is an **alpha**, a hobby and teaching system, not something to run your day on. It has only been run on QEMU. Plainly:
-no USB storage or keyboard on Intel UHCI and no USB hubs; legacy BIOS only (no UEFI); IPv4 only; a single CPU and a first, preemptive scheduler for the program windows only (the kernel itself is not preemptible and polls its drivers);
+no USB storage on Intel UHCI (its keyboards, mice and tablets work) and no USB hubs; legacy BIOS only (no UEFI); IPv4 only; a single CPU and a first, preemptive scheduler for the program windows only (the kernel itself is not preemptible and polls its drivers);
 no sockets API; documents are limited to 4 KB (Notepad's buffer); MiniWeb is a small engine, not a general browser (no cookies yet, no WebP/SVG, parts of
-CSS3 and JavaScript are missing). The honest, complete list and what comes next -- process protection, UHCI, FAT/ext readers, a preemptible kernel, IPv6, ... --
+CSS3 and JavaScript are missing). The honest, complete list and what comes next -- process protection, USB storage on UHCI, MiniWeb downloads, FAT/ext readers, a preemptible kernel, IPv6, ... --
 is in [ROADMAP.md](docs/en/project/ROADMAP.md).
 
 ## Building

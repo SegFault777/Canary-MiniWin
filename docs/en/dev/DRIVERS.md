@@ -59,12 +59,13 @@ sit on top. Not supported: VMware e1000e/vmxnet3, VirtualBox PCnet, virtio-net.
 | `ehci.h` | EHCI (0x20): BIOS hand-off, reset, `CONFIGFLAG`, root-port reset; **high-speed devices only** -- low/full-speed ones are handed to the companion by setting the port-owner bit; control transfers and bulk transfers (mass storage: one shared bulk QH that stays in the asynchronous ring behind the control QH, one qTD per transfer, data toggles tracked in software) on a two-QH asynchronous ring, interrupt endpoints on the periodic frame list behind an anchor QH |
 | `ohci.h` | OHCI (0x10): SMM take-over, reset, HCCA, EDs and TDs; control list for control transfers, the periodic table for interrupt endpoints with a ping-pong pair of TDs, and bulk transfers (mass storage: ONE bulk ED that stays on the bulk list and is skipped while idle, one TD of at most 4096 bytes per transfer, explicit data toggles counted in software); this is also the EHCI companion |
 | `hid.h` | the HID class: boot keyboards (HID usage -> PS/2 scancode -> `keyboard.h`'s own ASCII tables, so a USB `A` is the same byte as a PS/2 `A`, with software key repeat), mice and tablets through a compact report-descriptor parser (buttons, X/Y relative or absolute, wheel) |
+| `uhci.h` | UHCI (0x00; I/O-port registers in PCI BAR4): BIOS legacy-support off, global and host reset, a frame list whose 1024 entries all lead to one chain of interrupt QHs and the control QH; a control transfer is submitted stage by stage (SETUP, the DATA TDs, STATUS) and the TDs' own status is polled; an interrupt-IN endpoint is one TD re-armed after each report, polled every frame. Keyboards, mice and tablets (low and full speed); storage is left to 1.1-alpha-16 |
 | `core.h` | PCI discovery, enumeration (address, descriptors, configuration, picking the HID function), hot-plug scan every 250 ms, `usb_poll()` called once per main-loop pass |
 
-Verified on QEMU only (`qemu-xhci`, `usb-ehci`, `pci-ohci` with `usb-kbd`/`usb-mouse`/`usb-tablet`, with the PS/2 controller removed via
+Verified on QEMU only (`qemu-xhci`, `usb-ehci`, `pci-ohci`, `piix3-usb-uhci` with `usb-kbd`/`usb-mouse`/`usb-tablet`, with the PS/2 controller removed via
 `-machine pc,i8042=off` so the USB path is the only one); mass storage on `qemu-xhci`, `usb-ehci` and `pci-ohci` (`tools/test/qemu_usb_storage.sh [xhci|ehci|ohci]`) and the EHCI and OHCI bulk
-transfers against fake controllers (`tools/test/run_host_ehci.sh`, `run_host_ohci.sh`). **Not implemented:** hubs (a device behind one is invisible), UHCI,
-interrupts/MSI, suspend; the EHCI-to-companion hand-off of low/full-speed devices is written to the specification but
+transfers and the UHCI control and interrupt transfers against fake controllers (`tools/test/run_host_ehci.sh`, `run_host_ohci.sh`, `run_host_uhci.sh`), and the HID key repeat (`run_host_hid.sh`). **Not implemented:** hubs (a device behind one is invisible), mass storage
+on UHCI, interrupts/MSI, suspend; the EHCI-to-companion hand-off of low/full-speed devices is written to the specification but
 QEMU's models do not exercise it. Debug: build with `EXTRA_CFLAGS=-DMW_USB_DEBUG` for raw HID report and EHCI queue dumps on the serial port.
 
 ## Conventions all drivers follow

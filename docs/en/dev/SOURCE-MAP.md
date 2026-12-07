@@ -83,7 +83,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/drivers/bus/pci/pci.c` | The definitions of drivers/bus/pci/pci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/pci/pci.h` | PCI configuration space -- the "phone book" every PCI device sits behind. |
 | `src/drivers/bus/usb/core.c` | The definitions of drivers/bus/usb/core.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
-| `src/drivers/bus/usb/core.h` | What ties the three host controller drivers and the HID class driver together: finding the controllers on the PCI bus, enumerating every device that shows up on a root port (address,... |
+| `src/drivers/bus/usb/core.h` | What ties the four host controller drivers and the HID class driver together: finding the controllers on the PCI bus, enumerating every device that shows up on a root port (address,... |
 | `src/drivers/bus/usb/ehci.c` | The definitions of drivers/bus/usb/ehci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/ehci.h` | The EHCI (USB 2.0) host controller driver: PCI class 0C:03, prog-if 0x20. |
 | `src/drivers/bus/usb/hid.c` | The definitions of drivers/bus/usb/hid.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
@@ -92,8 +92,10 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/drivers/bus/usb/msc.h` | USB mass storage (flash drives, card readers, USB disks): the Bulk-Only Transport (BOT) class driver, 1.1-alpha-15. |
 | `src/drivers/bus/usb/ohci.c` | The definitions of drivers/bus/usb/ohci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/ohci.h` | The OHCI (USB 1.1) host controller driver: PCI class 0C:03, prog-if 0x10. |
+| `src/drivers/bus/usb/uhci.c` | The definitions of drivers/bus/usb/uhci.h (the UHCI host controller: keyboards, mice and tablets; 1.1-alpha-15-l). |
+| `src/drivers/bus/usb/uhci.h` | The UHCI (USB 1.1, Intel) host controller driver (1.1-alpha-15-l): PCI class 0C:03, prog-if 0x00. |
 | `src/drivers/bus/usb/usb.c` | The definitions of drivers/bus/usb/usb.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
-| `src/drivers/bus/usb/usb.h` | What every USB piece shares: the device table, the setup-packet helper, a millisecond clock and the few constants the three host-controller drivers (xhci.h, ehci.h, ohci.h) and the... |
+| `src/drivers/bus/usb/usb.h` | What every USB piece shares: the device table, the setup-packet helper, a millisecond clock and the few constants the four host-controller drivers (xhci.h, ehci.h, ohci.h, uhci.h) and... |
 | `src/drivers/bus/usb/xhci.c` | The definitions of drivers/bus/usb/xhci.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/drivers/bus/usb/xhci.h` | The xHCI (USB 3.x) host controller driver: PCI class 0C:03, prog-if 0x30. |
 | `src/drivers/console/vga.c` | The definitions of drivers/console/vga.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
@@ -406,6 +408,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_dom_dump.c` | Dumps the DOM src/web/dom.h builds for an HTML file: a quick way to eyeball the tree builder. |
 | `tools/test/host_ehci_test.c` | The EHCI driver (src/drivers/bus/usb/ehci.c) against a FAKE EHCI controller and a fake USB device, on the build host. |
 | `tools/test/host_engine_test.c` | Deterministic tests for the HTML5 engine (src/web/dom.h, css.h, layout.h, render.h). |
+| `tools/test/host_hid_test.c` | The USB HID keyboard code (src/drivers/bus/usb/hid.c): key presses, releases, rollover and KEY REPEAT, against the clock the kernel really uses. |
 | `tools/test/host_img_test.c` | Src/gfx/img.h (the PNG / JPEG / GIF decoders of MiniWeb's <img>) on the real kernel code, against reference decodes made by Pillow. |
 | `tools/test/host_js_dom_test.c` | Js.h + js_dom.h against the REAL DOM/CSS/layout engine: scripts edit the page, events fire, timers tick, and the edits survive a relayout. |
 | `tools/test/host_js_test.c` | Unit tests for src/web/js.h (the JavaScript engine core). |
@@ -426,6 +429,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_tls13_test.c` | The REAL src/net/tls/tls.h (TLS 1.2 and 1.3) talking to a REAL `openssl s_server` over a loopback socket. |
 | `tools/test/host_ttf_test.c` | Host test for src/gfx/font/ttf.h (the TrueType rasterizer of the Fonts folder). |
 | `tools/test/host_tz_test.c` | Src/kernel/time/tz.h (1.1-alpha-14): the zone list, minute offsets and the daylight-saving rules, run on the real kernel code (only port I/O is stubbed). |
+| `tools/test/host_uhci_test.c` | The UHCI driver (src/drivers/bus/usb/uhci.c) against a FAKE UHCI controller and the fake USB device of host_usb_fakedev.h. |
 | `tools/test/host_usb_fakedev.h` | The fake USB device the EHCI and OHCI host tests talk to (tools/test/host_ehci_test.c, host_ohci_test.c). |
 | `tools/test/host_web_all.h` |  |
 | `tools/test/host_web_test.c` | Unit tests for src/net/http/httpresp.h (HTTP response handling). |
@@ -452,6 +456,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_ehci.sh` | The EHCI driver (src/drivers/bus/usb/ehci.c) against a FAKE EHCI controller that walks the asynchronous ring, runs qTDs, counts data toggles and follows short packets to the alternate... |
 | `tools/test/run_host_engine.sh` | Host-side tests for the HTML5 engine (dom/css/layout/render), then a burst of the ASan/UBSan fuzzer. |
 | `tools/test/run_host_font.sh` | The compressed Korean font: the checked-in header is up to date and round-trips, and the kernel's LZ4 decoder (src/lib/lz/lz.h) inflates it to exactly the bytes the generator says, and... |
+| `tools/test/run_host_hid.sh` | The USB HID keyboard code (src/drivers/bus/usb/hid.c): presses, releases, rollover and key repeat against the clock the kernel really uses (since the PIT became the 1 kHz tick:... |
 | `tools/test/run_host_img.sh` | The PNG / JPEG / GIF decoders -- against Pillow's decodes of tools/test/img_corpus/ (made with Pillow, plus hand-built Adam7 PNGs), with truncated and corrupted copies of every small... |
 | `tools/test/run_host_js.sh` | Host-side tests for the JavaScript engine (src/web/js.h) and its DOM glue (src/web/js_dom.h). |
 | `tools/test/run_host_mm.sh` | Src/mm/heap/mm.h (page allocator + heap) on an ordinary array, with the address and undefined-behaviour sanitizers on. |
@@ -467,6 +472,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_tls13.sh` | End-to-end TLS test on the build host: src/net/tls/tls.h <-> `openssl s_server` over loopback, no QEMU. Covers TLS 1.3 (RSA-PSS, ECDSA P-256 and P-384 certificates, AES-128 and AES-256... |
 | `tools/test/run_host_ttf.sh` | The TrueType rasterizer (src/gfx/font/ttf.h): Galmuri's TTFs must reproduce the font pack's bitmap faces exactly, other fonts must render, hostile fonts must not crash it (ASan/UBSan). |
 | `tools/test/run_host_tz.sh` | Src/kernel/time/tz.h (time zones, minute offsets, daylight-saving rules) on the real kernel code. |
+| `tools/test/run_host_uhci.sh` | The UHCI driver (src/drivers/bus/usb/uhci.c) against a FAKE UHCI controller (I/O-port registers, the frame list, queue heads, TDs as single transactions, the SPD short-packet stop, a... |
 | `tools/test/run_host_web.sh` | Host-side tests for the HTTP response handling and the HTML renderer. |
 | `tools/test/run_host_x509.sh` | Certificate-extension tests (audit M-02). |
 | `tools/test/tls_e2e.sh` | End-to-end TLS test in QEMU against a local `openssl s_server` -- the only way to exercise the whole stack (NIC -> IP -> TCP -> TLS -> x509 -> HTTPS) headlessly, since real sites can't... |

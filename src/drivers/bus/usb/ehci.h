@@ -11,8 +11,7 @@
  * mouse that exists) is handed to the controller's COMPANION (OHCI or UHCI) by setting the port-owner bit -- the
  * companion then sees an ordinary connect. So this driver's real jobs are: take the controller over from the BIOS, reset
  * it, route the ports to it (CONFIGFLAG), give away what is not high speed, and run the high-speed devices that remain
- * (virtual tablets, and the odd real HID gadget). On a machine whose companions are UHCI -- which this kernel does not
- * drive -- low/full-speed devices behind EHCI therefore stay dark; that is logged.
+ * (virtual tablets, and the odd real HID gadget). The companions can be OHCI or UHCI; this kernel drives both (UHCI for keyboards, mice and tablets).
  *
  * The 64 KB DMA slice, offsets from its start:
  *      0x0000 periodic frame list (1024 entries, 4 KB)          0x1000 control QH (a one-QH asynchronous ring)

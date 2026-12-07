@@ -26,6 +26,14 @@
   by `tools/test/run_host_msc.sh` (49 checks against a fake device, five deliberate bugs in the driver are all caught) by `tools/test/run_host_ehci.sh` (107 checks
   against a fake EHCI controller that runs the queue heads and qTDs and a fake device that enforces the data toggle, which QEMU never checks; twelve deliberate bugs are all caught)
   and by `tools/test/run_host_ohci.sh` (99 checks against a fake OHCI controller and the same fake device, fifteen deliberate bugs are all caught).
+* **UHCI host controller (keyboards, mice and tablets).** New `src/drivers/bus/usb/uhci.c`: Intel UHCI (PCI 0C:03, prog-if 0x00; VMware's "USB 1.1", the PIIX and ICH chipsets, and the
+  companion that EHCI hands low- and full-speed devices to), driven through its I/O ports. A frame list of 1024 entries all lead to one chain of four interrupt queue heads and the control
+  queue head; every frame a keyboard, mouse or tablet is offered an IN token. A control transfer is built and submitted stage by stage and its TDs' own status bits are polled, so nothing depends on
+  what a controller does to the queue head after a short packet. Low-speed devices work (the LS bit), hot-plugging is noticed. A stick on UHCI is recognised and refused ("mass storage on uhci is
+  not supported yet"): that is 1.1-alpha-16. Tested on QEMU (`-device piix3-usb-uhci` with `usb-kbd`, `usb-mouse`, `usb-tablet`, the PS/2 controller removed) and by `tools/test/run_host_uhci.sh`
+  (100 checks against a fake UHCI controller and the toggle-enforcing fake device, seventeen deliberate bugs are all caught).
+* **Fix: every USB keyboard typed each key twice.** Since the PIT became the 1 kHz scheduler tick, `usb_now_ms()` returns `mw_irq_ticks`, but `hid.c` still started the key-repeat timer from a variable that no
+  longer moved, so the first repeat fired at once. The timer now starts from `usb_now_ms()`. New `tools/test/run_host_hid.sh` (11 checks; with the old line put back, 9 fail).
 * **Tests.** All 20 host suites build against the modules again (a test `#include`s the module's `.c`; `tools/test/run_host_all.sh` runs them). `ui_diff.py` fails when a
   run produced no screenshots (a broken build used to look like a pass), and the five golden sets were recorded again for SPIN.MWP and the new version line.
 * **Fixed while splitting:** a `THEME=dark` build mixed classic colours into 40 files, and alignment attributes on the e1000 rings, the double-fault stack and the USB

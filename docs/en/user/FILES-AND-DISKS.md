@@ -70,8 +70,8 @@ disk). The full rules are in [STORAGE-IDS.md](../dev/STORAGE-IDS.md).
 MiniWin drives the three kinds of USB host controller: **xHCI** (USB 3), **EHCI** (USB 2) and **OHCI** (USB 1.1; also the
 companion that low- and full-speed devices behind an EHCI controller are handed to), and the keyboard, mouse and "USB tablet"
 (absolute pointer) devices on them, with the mouse wheel. They are found at start-up and hot-plugging is noticed. `lsusb` lists what
-was found. Not supported: USB hubs (a device behind one is invisible), Intel UHCI controllers, and everything that is not a keyboard, a
-pointer or a mass storage drive.
+was found. Not supported: USB hubs (a device behind one is invisible), USB sticks and disks on Intel UHCI controllers (keyboards, mice and tablets work there), and everything that is
+not a keyboard, a pointer or a mass storage drive.
 
 ## USB storage
 
