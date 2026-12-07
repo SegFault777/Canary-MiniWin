@@ -31,11 +31,12 @@ static int usb_ctrl(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx, u16 len) {
 
 int usb_class_request(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx) { return usb_ctrl(d, bm, req, val, idx, 0) < 0 ? -1 : 0; }
 
-/* The bulk endpoints (mass storage). xHCI and EHCI have them; OHCI does not yet: a stick on it is recognised and then refused in usb_enumerate(). */
+/* The bulk endpoints (mass storage). xHCI, EHCI and OHCI have them (1.1-alpha-15-i, -j, -k). */
 int usb_bulk(usb_dev_t *d, int in, void *buf, u32 len) {
     usb_hc_t *hc = &usb_hcs[d->hc];
     if (hc->type == USB_HC_XHCI) return xhci_bulk(hc, d, in, buf, len);
     if (hc->type == USB_HC_EHCI) return ehci_bulk(hc, d, in, buf, len);
+    if (hc->type == USB_HC_OHCI) return ohci_bulk(hc, d, in, buf, len);
     return -1;
 }
 
@@ -43,6 +44,7 @@ void usb_clear_halt(usb_dev_t *d, int in) {
     usb_hc_t *hc = &usb_hcs[d->hc];
     if (hc->type == USB_HC_XHCI) xhci_clear_halt(hc, d, in);
     else if (hc->type == USB_HC_EHCI) ehci_clear_halt(hc, d, in);
+    else if (hc->type == USB_HC_OHCI) ohci_clear_halt(hc, d, in);
     else return;
     usb_ctrl(d, 0x02, 1, 0, (u16)((in ? 0x80 : 0x00) | (in ? d->bin : d->bout)), 0);      /* CLEAR_FEATURE(ENDPOINT_HALT) on the device's side too */
 }
@@ -167,14 +169,11 @@ static void usb_enumerate(int hci, int port, int speed) {
         }
     }
     if (pick < 0 && msc_if >= 0 && msc_in && msc_out) {                 /* not an input device: a USB stick or disk */
-        if (hc->type == USB_HC_OHCI) {
-            serial_puts("[USB] mass storage on "); serial_puts(usb_hc_names[hc->type]); serial_puts(" is not supported yet (xHCI and EHCI only)\n");
-            goto fail;
-        }
         d->iface = (u8)msc_if; d->bin = (u8)msc_in; d->bout = (u8)msc_out;
         d->bmps = msc_mps_in && msc_mps_out ? (msc_mps_in < msc_mps_out ? msc_mps_in : msc_mps_out) : (msc_mps_in ? msc_mps_in : msc_mps_out);
         if (usb_ctrl(d, 0x00, 9, d->cfg, 0, 0) < 0) { usb_log("SET_CONFIGURATION failed"); goto fail; }
-        if (!(hc->type == USB_HC_XHCI ? xhci_setup_bulk(hc, d) : ehci_setup_bulk(hc, d))) { usb_log("could not set up the bulk endpoints"); goto fail; }
+        int bulk_ok = hc->type == USB_HC_XHCI ? xhci_setup_bulk(hc, d) : hc->type == USB_HC_EHCI ? ehci_setup_bulk(hc, d) : ohci_setup_bulk(hc, d);
+        if (!bulk_ok) { usb_log("could not set up the bulk endpoints"); goto fail; }
         if (!msc_attach(d)) goto fail;
         serial_puts("[USB] mass storage ready on "); serial_puts(usb_hc_names[hc->type]); serial_put_dec(hc->idx);
         serial_puts(" port "); serial_put_dec((u32)port + 1); serial_puts(" id "); serial_put_hex16(d->vid); serial_putc(':'); serial_put_hex16(d->pid);

@@ -28,7 +28,7 @@
  * "rewrite the idle QH, hang the qTDs on it, wait for them" with no stopping and restarting of the schedule (the schedule is switched on at
  * the first transfer and left running; the control transfer above still stops it, and the next bulk transfer starts it again). Everything
  * is polled, one transfer at a time. The data toggle is not left to the QH (DTC = 1: every qTD carries its own), so ONE QH can serve every
- * endpoint; the toggles live in usb_dev_t.dt_in / dt_out and are advanced by counting the packets that really moved (ehci_bulk_packets()). */
+ * endpoint; the toggles live in usb_dev_t.dt_in / dt_out and are advanced by counting the packets that really moved (usb_bulk_packets() in usb.h). */
 
 #define EHCI_MAX_INT 4
 
@@ -71,9 +71,4 @@ int  ehci_setup_bulk(usb_hc_t *hc, usb_dev_t *d);
 int  ehci_bulk(usb_hc_t *hc, usb_dev_t *d, int in, void *buf, u32 len);
 /* After a stall (and after the Bulk-Only reset): the toggle of that direction goes back to DATA0, as it does in the device, and the QH is made idle. */
 void ehci_clear_halt(usb_hc_t *hc, usb_dev_t *d, int in);
-
-/* How many packets crossed the bus when `got` of the `len` requested bytes moved over an endpoint whose packets are `mps` bytes (this decides the
- * next data toggle, see above). OUT: the packets the host sent. IN: a transfer that ended early on a packet of exactly `mps * k` bytes was
- * ended by a zero-length packet, which is one more packet and flips the toggle. A zero-length transfer is one (zero-length) packet. */
-u32  ehci_bulk_packets(u32 got, u32 len, u32 mps, int in);
 #endif

@@ -10,7 +10,7 @@ PC에는 레거시 BIOS나 UEFI의 "CSM" 모드가 필요하고 아직 실제 �
 
 **USB(키보드, 마우스, 드라이브)를 지원하나요?**
 키보드, 마우스, 태블릿은 됩니다(PS/2도 됩니다). xHCI, EHCI, OHCI 컨트롤러를 구동하며 키보드, 휠 마우스, "USB 태블릿"을 지원하고, `lsusb`가 찾은 장치를 보여 줍니다.
-xHCI와 EHCI 컨트롤러에서는 USB 메모리·디스크도 됩니다(`usb1`, `usb2`, …: `part list`, `part format`, `part mount`). USB 허브, OHCI의 USB 메모리, 인텔 UHCI 컨트롤러는 아직 지원하지 않습니다.
+xHCI, EHCI, OHCI 컨트롤러에서는 USB 메모리·디스크도 됩니다(`usb1`, `usb2`, …: `part list`, `part format`, `part mount`). USB 허브와 인텔 UHCI 컨트롤러는 아직 지원하지 않습니다.
 
 **64비트인가요?**
 아니요, 32비트(i386) 시스템입니다. 64비트 버전은 나중 계획이고 아직 64비트 커널은 없습니다.

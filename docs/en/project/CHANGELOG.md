@@ -15,15 +15,17 @@
 * **A preemptive scheduler.** The PIT ticks at 1 kHz (IRQ 0); four priority levels, round-robin inside a level, a 5-tick quantum, demotion for tasks that always use their
   whole slice, aging, sleeping and blocking. Every program window is a task, so a ring-3 program that never calls the system (`sdk/examples/spin.c`, installed as
   SPIN.MWP) no longer freezes the desktop. MiniShell's `ps` lists the tasks. The kernel itself is not preempted, and there are no locks yet.
-* **USB mass storage (xHCI and EHCI).** A USB stick, card reader or disk on an xHCI or EHCI controller is `usb1`, `usb2`, ... (up to four) and works like any disk:
+* **USB mass storage (xHCI, EHCI and OHCI).** A USB stick, card reader or disk on an xHCI, EHCI or OHCI controller is `usb1`, `usb2`, ... (up to four) and works like any disk:
   `part list`, `part format usb100`, `part mount`, `part check`, `cp`, `ls`, Files; `lsusb` lists it as `storage`; plugging and unplugging while running is noticed.
   New `src/drivers/bus/usb/msc.c` speaks Bulk-Only SCSI (INQUIRY, TEST UNIT READY, READ CAPACITY, READ(10), WRITE(10)) with stall and reset recovery and an
   8-sector read window as its cache; the xHCI bulk transfers that were begun earlier are connected. EHCI (1.1-alpha-15-j) got bulk transfers too: one shared bulk
   queue head stays in the asynchronous ring behind the control one, a transfer is one qTD (it reaches five pages, so any buffer up to 16 KB fits, aligned or
-  not), and the data toggle of each endpoint is counted in software. 512-byte sectors up to 2 TB only; OHCI has no bulk transfers yet, so sticks on it are
-  recognised and refused. Tested on QEMU (`-device qemu-xhci` and `-device usb-ehci`, each with `-device usb-storage`, by `tools/test/qemu_usb_storage.sh [xhci|ehci]`),
-  by `tools/test/run_host_msc.sh` (49 checks against a fake device, five deliberate bugs in the driver are all caught) and by `tools/test/run_host_ehci.sh` (107 checks
-  against a fake EHCI controller that runs the queue heads and qTDs and a fake device that enforces the data toggle, which QEMU never checks; twelve deliberate bugs are all caught).
+  not), and the data toggle of each endpoint is counted in software. OHCI (1.1-alpha-15-k) got them as well: one bulk ED stays on the bulk list and is skipped while
+  idle, a transfer is one TD of at most 4096 bytes (a TD may cross only one page boundary, and 4096 bytes starting anywhere do exactly that) with the data toggle written
+  out in the TD. 512-byte sectors up to 2 TB only. Tested on QEMU (`-device qemu-xhci`, `-device usb-ehci` and `-device pci-ohci`, each with `-device usb-storage`, by `tools/test/qemu_usb_storage.sh [xhci|ehci|ohci]`),
+  by `tools/test/run_host_msc.sh` (49 checks against a fake device, five deliberate bugs in the driver are all caught) by `tools/test/run_host_ehci.sh` (107 checks
+  against a fake EHCI controller that runs the queue heads and qTDs and a fake device that enforces the data toggle, which QEMU never checks; twelve deliberate bugs are all caught)
+  and by `tools/test/run_host_ohci.sh` (99 checks against a fake OHCI controller and the same fake device, fifteen deliberate bugs are all caught).
 * **Tests.** All 20 host suites build against the modules again (a test `#include`s the module's `.c`; `tools/test/run_host_all.sh` runs them). `ui_diff.py` fails when a
   run produced no screenshots (a broken build used to look like a pass), and the five golden sets were recorded again for SPIN.MWP and the new version line.
 * **Fixed while splitting:** a `THEME=dark` build mixed classic colours into 40 files, and alignment attributes on the e1000 rings, the double-fault stack and the USB

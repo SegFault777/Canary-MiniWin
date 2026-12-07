@@ -98,9 +98,13 @@ extern u8 usb_csw[64];
 
 /* One bulk transfer of `len` bytes between `buf` (identity-mapped, so its address is the bus address) and the bulk IN or OUT endpoint of device `d`
  * (usb_dev_t.bin / .bout). Returns the bytes moved, -1 on an error or a timeout, -2 when the endpoint stalled (clear it with usb_clear_halt()).
- * xHCI and EHCI implement it (1.1-alpha-15-i and -j); OHCI does not yet and returns -1 (core.c). */
+ * xHCI, EHCI and OHCI implement it (1.1-alpha-15-i, -j and -k); UHCI is not supported at all yet (core.c). */
 int  usb_bulk(usb_dev_t *d, int in, void *buf, u32 len);
 void usb_clear_halt(usb_dev_t *d, int in);
+/* How many packets crossed the bus when `got` of the `len` requested bytes moved over a bulk endpoint whose packets are `mps` bytes. EHCI and OHCI
+ * need it for the next data toggle (every packet flips it). OUT: the packets the host sent. IN: a transfer that ended early on a packet count of
+ * exactly `mps * k` bytes was ended by a zero-length packet, which is one more packet. A zero-length transfer is one (zero-length) packet. */
+u32  usb_bulk_packets(u32 got, u32 len, u32 mps, int in);
 /* A class request to the interface of `d` that has no data stage and is not a descriptor read (Bulk-Only Reset): 0 on success. */
 int  usb_class_request(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx);
 

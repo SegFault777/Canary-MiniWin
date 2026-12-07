@@ -114,4 +114,4 @@ differs from `st_resolve()` in one way only: a data volume may be smaller than t
 the running system (formatting, deleting, mounting a second time) refuses a target that overlaps the installation MiniWin booted from.
 
 `usb` ids have a driver since 1.1-alpha-15 (src/drivers/bus/usb/msc.c): `usb1`, `usb2`, ... in the order the drives were plugged in (at most
-`MSC_MAX_DEVS` = 4), on xHCI and EHCI controllers. The disk index range is `BLK_USB_FIRST` .. `BLK_DEV_MAX`, after the CD drives.
+`MSC_MAX_DEVS` = 4), on xHCI, EHCI and OHCI controllers. The disk index range is `BLK_USB_FIRST` .. `BLK_DEV_MAX`, after the CD drives.

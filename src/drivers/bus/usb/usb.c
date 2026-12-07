@@ -28,3 +28,11 @@ u32 usb_now_ticks = 0;
 
 u16 usb_now_last = 0;
 
+
+u32 usb_bulk_packets(u32 got, u32 len, u32 mps, int in) {
+    if (!mps) return 0;
+    if (len == 0) return 1;                                          /* a zero-length transfer is one zero-length packet */
+    u32 p = (got + mps - 1u) / mps;
+    if (in && got < len && got % mps == 0) p++;                      /* ended early on a full packet: the zero-length packet that ended it */
+    return p;
+}

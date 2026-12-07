@@ -25,7 +25,7 @@ VirtualBox by the developer. If something here does not match what you see, the 
 | what | works | does not |
 |---|---|---|
 | disk controller | **floppy (1.44 MB, the boot floppy)**, IDE, **SATA (AHCI)** (VirtualBox's default, VMware "SATA"), **LSI Logic / LSI Logic SAS** (VMware's SCSI default, VirtualBox "LsiLogic"), **NVMe** (VMware 17+, VirtualBox 6.1+) | BusLogic, VMware Paravirtual SCSI, virtio-blk/virtio-scsi, USB storage |
-| USB controller | **xHCI** (VMware "USB 3.x", VirtualBox "USB 3.0"), **EHCI** ("USB 2.0"), **OHCI** (VirtualBox "USB 1.1"), with the keyboard, mouse (wheel too) and "USB tablet" the hypervisor presents | Intel UHCI (VMware's "USB 1.1"), USB hubs, USB storage |
+| USB controller | **xHCI** (VMware "USB 3.x", VirtualBox "USB 3.0"), **EHCI** ("USB 2.0"), **OHCI** (VirtualBox "USB 1.1"), with the keyboard, mouse (wheel too) and "USB tablet" the hypervisor presents, and USB sticks and disks (QEMU only so far) | Intel UHCI (VMware's "USB 1.1"), USB hubs |
 | network card | **Intel e1000** family: VMware "e1000", VirtualBox "Intel PRO/1000 MT Desktop / MT Server / T Server"; RTL8139 | VMware e1000e and vmxnet3, VirtualBox PCnet-FAST III / virtio-net |
 | input | PS/2 keyboard and mouse (with the wheel), USB keyboard/mouse/tablet | |
 | shut down | ACPI power-off: the VM really switches off | |

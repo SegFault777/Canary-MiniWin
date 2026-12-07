@@ -183,3 +183,71 @@ void ohci_release(usb_hc_t *hc, usb_dev_t *d) {
     o->used[d->slot] = 0;
 }
 
+
+/* ---- mass storage: bulk transfers (usb.h's usb_bulk() for a device on this controller) ---- */
+
+int ohci_setup_bulk(usb_hc_t *hc, usb_dev_t *d) {
+    u32 m = hc->mmio, ed = hc->dma + OHCI_BED, tail = hc->dma + OHCI_BTAIL;
+    if (d->bin < 1 || d->bin > 15 || d->bout < 1 || d->bout > 15 || d->bmps < 8 || d->bmps > 64) return 0;
+    d->dt_in = 0; d->dt_out = 0;
+    usb_zero((void *)tail, 16);
+    usb_wr32(ed, 1u << 14);                                          /* skipped, empty: HeadP = TailP */
+    usb_wr32(ed + 4, tail); usb_wr32(ed + 8, tail); usb_wr32(ed + 12, 0);
+    USB_BARRIER();
+    usb_wr32(m + 0x28, ed);                                          /* HcBulkHeadED (the controller finds the list through this) */
+    usb_wr32(m + 4, usb_rd32(m + 4) | (1u << 5));                    /* BulkListEnable */
+    return 1;
+}
+
+/* Skip the ED, give the controller a frame to let go of it, and empty it: no TD, not halted. Used after every failure. */
+static void ohci_bulk_idle(usb_hc_t *hc) {
+    u32 ed = hc->dma + OHCI_BED;
+    usb_wr32(ed, usb_rd32(ed) | (1u << 14));
+    delay_ms(2);
+    usb_wr32(ed + 8, hc->dma + OHCI_BTAIL);
+    ohci_events(hc);
+}
+
+void ohci_clear_halt(usb_hc_t *hc, usb_dev_t *d, int in) {
+    if (in) d->dt_in = 0; else d->dt_out = 0;
+    ohci_bulk_idle(hc);
+}
+
+int ohci_bulk(usb_hc_t *hc, usb_dev_t *d, int in, void *buf, u32 len) {
+    u32 m = hc->mmio, ed = hc->dma + OHCI_BED, td = hc->dma + OHCI_BTD, tail = hc->dma + OHCI_BTAIL;
+    u32 mps = d->bmps;
+    if (!mps || len > OHCI_BULK_MAX) return -1;
+    u8 *dtp = in ? &d->dt_in : &d->dt_out;
+
+    /* the TD: IN or OUT, the toggle written out (2 = DATA0, 3 = DATA1), buffer rounding on for IN so a short packet is not an error */
+    ohci_td(td, in ? 2u : 1u, 2u | (u32)(*dtp & 1u), in ? 1u : 0u, (u32)(unsigned long)buf, len, tail);
+    usb_zero((void *)tail, 16);
+    /* the ED is still skipped: fill it in, then let the controller see it */
+    u32 ch = (u32)d->addr | ((u32)(in ? d->bin : d->bout) << 7) | (mps << 16);
+    usb_wr32(ed, ch | (1u << 14));
+    usb_wr32(ed + 4, tail); usb_wr32(ed + 8, td); usb_wr32(ed + 12, 0);
+    USB_BARRIER();
+    usb_wr32(ed, ch);
+    usb_wr32(m + 8, 1u << 2);                                        /* BulkListFilled */
+
+    for (int i = 0; i < 4000; i++) {                                 /* the first moments are spun, then 1 ms steps: about 4 s in all */
+        u32 head = usb_rd32(ed + 8), cc = usb_rd32(td) >> 28;
+        if (head & 1u) {                                             /* halted: the TD failed. 4 is a STALL, anything else an error */
+            ohci_bulk_idle(hc);
+            return cc == 4u ? -2 : -1;
+        }
+        if ((head & ~0xFu) == tail) {                                /* the controller has retired the TD */
+            if (cc != 0) { ohci_bulk_idle(hc); return -1; }
+            u32 cbp = usb_rd32(td + 4), be = usb_rd32(td + 12);
+            u32 left = cbp ? be + 1u - cbp : 0;                      /* CBP is 0 when everything moved; a short packet leaves it pointing at the rest */
+            u32 got = len - (left < len ? left : len);
+            usb_wr32(ed, usb_rd32(ed) | (1u << 14));                 /* nothing queued: skip it again */
+            ohci_events(hc);
+            *dtp = (u8)((*dtp ^ usb_bulk_packets(got, len, mps, in)) & 1u);
+            return (int)got;
+        }
+        if (i > 50) delay_ms(1);
+    }
+    ohci_bulk_idle(hc);                                              /* a timeout */
+    return -1;
+}

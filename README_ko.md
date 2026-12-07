@@ -33,7 +33,7 @@ Canary가 실제 작업이 이루어지는 곳이고(작업 하나마다 커밋 
 - 화면: 32비트 트루컬러 **640x480**(또는 **854x480**, **320x200**; 화면 속성에서 고르고 다시 시작해도 유지됩니다).
 - 디스크: IDE/ATA와 ATAPI, **SATA(AHCI)**, **LSI SCSI**, **NVMe**, 부트 플로피. MiniWin이 올라온 디스크를 스스로 찾습니다. PCI 열거, ACPI 전원 끄기,
   이름 있는 오류 화면을 보여 주는 CPU 예외 처리기, COM1 디버그 로그.
-- 입력: PS/2와 **USB**(xHCI, EHCI, OHCI: 키보드, 휠 마우스, 태블릿). USB 메모리·디스크는 xHCI에서 됩니다(`usb1`, …).
+- 입력: PS/2와 **USB**(xHCI, EHCI, OHCI: 키보드, 휠 마우스, 태블릿). USB 메모리·디스크는 xHCI, EHCI, OHCI에서 됩니다(`usb1`, …).
 - 네트워크: 인텔 e1000 계열과 RTL8139 카드(폴링), ARP, IPv4, ICMP, UDP, DHCP, DNS, TCP.
 - **TLS 1.3/1.2**와 **QUIC 위의 HTTP/3**. 필요한 암호 기능(SHA-2, AES-GCM, X25519, P-256/P-384, RSA/ECDSA, X.509 체인 검증 — 모질라 묶음에서 뽑은 루트
   198개의 내장 신뢰 목록, 호스트 이름·날짜 검사)을 모두 직접 구현했습니다.
@@ -69,9 +69,9 @@ Canary가 실제 작업이 이루어지는 곳이고(작업 하나마다 커밋 
 
 ## 아직 없는 것
 
-MiniWin은 **알파**이며 취미·교육용 시스템이지 일상 작업용이 아닙니다. QEMU에서만 돌려 보았습니다. 솔직하게: USB 저장 장치는 xHCI와 EHCI에서만, USB 허브 없음, 레거시 BIOS만(UEFI 없음),
+MiniWin은 **알파**이며 취미·교육용 시스템이지 일상 작업용이 아닙니다. QEMU에서만 돌려 보았습니다. 솔직하게: 인텔 UHCI에서는 USB가 안 되고 USB 허브 없음, 레거시 BIOS만(UEFI 없음),
 IPv4만, CPU 하나에 프로그램 창용 첫 선점형 스케줄러만(커널 자체는 선점되지 않고 드라이버를 폴링), 소켓 API 없음, 문서는 4 KB까지(메모장 버퍼), MiniWeb은 작은 엔진이지 범용 브라우저가 아님
-(쿠키 아직 없음, WebP/SVG 없음, CSS3와 JavaScript 일부 빠짐). 전체 목록과 앞으로의 계획 — 프로세스 보호, EHCI/OHCI의 USB 저장 장치, FAT/ext 읽기, 선점 가능한 커널, IPv6 … — 은
+(쿠키 아직 없음, WebP/SVG 없음, CSS3와 JavaScript 일부 빠짐). 전체 목록과 앞으로의 계획 — 프로세스 보호, UHCI, FAT/ext 읽기, 선점 가능한 커널, IPv6 … — 은
 [ROADMAP.md](docs/en/project/ROADMAP.md)(영어)에 있습니다.
 
 ## 빌드

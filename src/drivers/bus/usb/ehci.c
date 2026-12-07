@@ -216,14 +216,6 @@ int ehci_setup_bulk(usb_hc_t *hc, usb_dev_t *d) {
     return 1;
 }
 
-u32 ehci_bulk_packets(u32 got, u32 len, u32 mps, int in) {
-    if (!mps) return 0;
-    if (len == 0) return 1;                                          /* a zero-length transfer is one zero-length packet */
-    u32 p = (got + mps - 1u) / mps;
-    if (in && got < len && got % mps == 0) p++;                      /* ended early on a full packet: the zero-length packet that ended it */
-    return p;
-}
-
 /* Stop the asynchronous schedule (the controller may be writing into a buffer that is about to be reused) and make the bulk QH idle. */
 static void ehci_bulk_idle(ehci_t *e, u32 qh) {
     u32 cmd = usb_rd32(e->op);
@@ -270,7 +262,7 @@ int ehci_bulk(usb_hc_t *hc, usb_dev_t *d, int in, void *buf, u32 len) {
         if (!(t & 0x80u)) {                                          /* no longer active: done, stalled or failed */
             if (t & 0x78u) { ehci_bulk_idle(e, qh); return (t & 0x38u) ? -1 : -2; }   /* halted alone is a STALL; with the buffer / babble / transaction bits an error */
             u32 got = len - (((t >> 16) & 0x7FFFu) < len ? ((t >> 16) & 0x7FFFu) : len);   /* a short packet leaves bytes untransferred */
-            *dtp = (u8)((*dtp ^ ehci_bulk_packets(got, len, mps, in)) & 1u);
+            *dtp = (u8)((*dtp ^ usb_bulk_packets(got, len, mps, in)) & 1u);
             return (int)got;
         }
         if (i > 50) delay_ms(1);

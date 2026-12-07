@@ -416,6 +416,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_msc_test.c` | The USB mass storage class driver (src/drivers/bus/usb/msc.c) against a FAKE Bulk-Only device on the build host. |
 | `tools/test/host_mwfs_test.c` | Src/fs/mwfs/mwfs.h on a RAM disk: mkfs/open, files from 0 bytes to past the double-indirect boundary, directories of any depth, replace/rename/unlink, a full volume, a randomized run... |
 | `tools/test/host_mwp_test.c` | Src/kernel/syscall/mwp_trailer.h (the .mwp metadata trailer) and sdk/include/mw_libc.h (the SDK's small C library) on the host, under ASan + UBSan. |
+| `tools/test/host_ohci_test.c` | The OHCI driver (src/drivers/bus/usb/ohci.c) against a FAKE OHCI controller and the fake USB device of host_usb_fakedev.h. |
 | `tools/test/host_quic_test.c` | The REAL src/net/quic/quic.h + h3.h + tls.h (QUIC mode) talking to tools/test/quic_server.py over loopback UDP. Only the layer under QUIC is faked: udp_send()/udp_listen() are backed by... |
 | `tools/test/host_rd_fuzz.c` | Fuzzer for the HTML engine: random tag soup + random CSS through dom_parse -> rd_layout -> rd_paint, under ASan/UBSan. |
 | `tools/test/host_render.c` | Renders an HTML file through the real engine (dom.h/css.h/layout.h/render.h) into a PPM image: host_render page.html out.ppm [width] [height] The screen is `width` x 480 by default; the... |
@@ -425,6 +426,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_tls13_test.c` | The REAL src/net/tls/tls.h (TLS 1.2 and 1.3) talking to a REAL `openssl s_server` over a loopback socket. |
 | `tools/test/host_ttf_test.c` | Host test for src/gfx/font/ttf.h (the TrueType rasterizer of the Fonts folder). |
 | `tools/test/host_tz_test.c` | Src/kernel/time/tz.h (1.1-alpha-14): the zone list, minute offsets and the daylight-saving rules, run on the real kernel code (only port I/O is stubbed). |
+| `tools/test/host_usb_fakedev.h` | The fake USB device the EHCI and OHCI host tests talk to (tools/test/host_ehci_test.c, host_ohci_test.c). |
 | `tools/test/host_web_all.h` |  |
 | `tools/test/host_web_test.c` | Unit tests for src/net/http/httpresp.h (HTTP response handling). |
 | `tools/test/host_x509_test.c` | Certificate-extension handling (audit M-02): critical extensions we do not understand must make a certificate unacceptable, and keyUsage must agree with the certificate's role (TLS... |
@@ -439,7 +441,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/qemu_power.py` | Without ACPI tables only the hypervisor ports are left. |
 | `tools/test/qemu_shot.sh` | Boots the OS in QEMU with the autotest URL pointing at a page served from /tmp/www, runs a monitor script (waits, key presses, mouse clicks, screenshots) and prints the serial log's... |
 | `tools/test/qemu_storage.py` | Boots the OS in QEMU on every disk topology the storage layer is meant to handle, and checks the serial log. |
-| `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci`, on its EHCI model). |
+| `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci` or `ohci`, on its EHCI or OHCI model). |
 | `tools/test/quic_server.py` | A small QUIC v1 + TLS 1.3 + HTTP/3 server for testing src/net/quic/quic.h and src/net/quic/h3.h on the build host (no QEMU, no network). |
 | `tools/test/rd_host.h` | Host-side arenas for the MiniWeb HTML engine (src/web/dom.h, css.h, layout.h, render.h). |
 | `tools/test/run_host_all.sh` | Runs every tools/test/run_host_*.sh and prints one line each, then the number that failed. |
@@ -456,6 +458,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_msc.sh` | The USB mass storage class driver (src/drivers/bus/usb/msc.c) against a fake Bulk-Only device, on the build host, with ASan/UBSan. |
 | `tools/test/run_host_mwfs.sh` | Src/fs/mwfs/mwfs.h on a RAM disk: files, directories, a full volume, a randomized run against a model, and a crash sweep. |
 | `tools/test/run_host_mwp.sh` | The .mwp metadata trailer (src/kernel/syscall/mwp_trailer.h, files made by tools/mwp_pack.py) and the SDK's small C library (sdk/include/mw_libc.h) on the host, with the address and... |
+| `tools/test/run_host_ohci.sh` | The OHCI driver (src/drivers/bus/usb/ohci.c) against a FAKE OHCI controller that walks the control and bulk lists, skips and halts EDs, runs TDs (explicit toggles, buffer rounding, the... |
 | `tools/test/run_host_quic.sh` | End-to-end QUIC / HTTP/3 test on the build host: src/net/quic/quic.h + h3.h + tls.h (QUIC mode) <-> tools/test/quic_server.py over loopback UDP, no QEMU. Covers: a plain GET (RSA and... |
 | `tools/test/run_host_rust.sh` | The Rust half on the build host: its unit tests (the scheduler policy, the bitmap) and the check that include/kernel/rust.h, the Rust sources and the C definitions agree (the check... |
 | `tools/test/run_host_sdk_libc.sh` | Sdk/include/mw_libc.h (the program-side C library: heap, rand, strtol, qsort ...), built 32-bit like a program is, with the sanitizers on. |

@@ -20,7 +20,7 @@ MiniWin은 **QEMU**에서 개발하고 시험합니다. 아래 VMware와 Virtual
 | 무엇 | 됨 | 안 됨 |
 |---|---|---|
 | 디스크 컨트롤러 | **플로피(1.44 MB, 부팅 플로피)**, IDE, **SATA(AHCI)**(VirtualBox 기본, VMware "SATA"), **LSI Logic / LSI Logic SAS**(VMware SCSI 기본, VirtualBox "LsiLogic"), **NVMe**(VMware 17+, VirtualBox 6.1+) | BusLogic, VMware Paravirtual SCSI, virtio-blk/virtio-scsi, USB 저장 장치 |
-| USB 컨트롤러 | **xHCI**(VMware "USB 3.x", VirtualBox "USB 3.0"), **EHCI**("USB 2.0"), **OHCI**(VirtualBox "USB 1.1")와 하이퍼바이저가 내놓는 키보드, 마우스(휠 포함), "USB 태블릿" | 인텔 UHCI(VMware "USB 1.1"), USB 허브, USB 저장 장치 |
+| USB 컨트롤러 | **xHCI**(VMware "USB 3.x", VirtualBox "USB 3.0"), **EHCI**("USB 2.0"), **OHCI**(VirtualBox "USB 1.1")와 하이퍼바이저가 내놓는 키보드, 마우스(휠 포함), "USB 태블릿", USB 메모리·디스크(지금은 QEMU에서만) | 인텔 UHCI(VMware "USB 1.1"), USB 허브 |
 | 네트워크 카드 | **인텔 e1000** 계열: VMware "e1000", VirtualBox "Intel PRO/1000 MT Desktop / MT Server / T Server"; RTL8139 | VMware e1000e와 vmxnet3, VirtualBox PCnet-FAST III / virtio-net |
 | 입력 | PS/2 키보드와 마우스(휠 포함), USB 키보드/마우스/태블릿 | |
 | 끄기 | ACPI 전원 끄기: 가상 머신이 정말로 꺼짐 | |

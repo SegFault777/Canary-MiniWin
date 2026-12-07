@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci`, on its EHCI model). Boot 1 formats it, mounts it and copies a file onto it; the script then checks the bytes on the
+# End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci` or `ohci`, on its EHCI or OHCI model). Boot 1 formats it, mounts it and copies a file onto it; the script then checks the bytes on the
 # host side. Boot 2 (a fresh system, the same stick) mounts it WITHOUT formatting and copies the file off it into /home of the boot disk; the
-# script checks that the bytes arrived there. The file is build/greeter.mwp (309 bytes of program), so "the same bytes" can be counted on the host. Needs: qemu-system-i386, python3. usage: tools/test/qemu_usb_storage.sh [xhci|ehci]   (about two minutes each)
+# script checks that the bytes arrived there. The file is build/greeter.mwp (309 bytes of program), so "the same bytes" can be counted on the host. Needs: qemu-system-i386, python3. usage: tools/test/qemu_usb_storage.sh [xhci|ehci|ohci]   (about two minutes each)
 set -u
 cd "$(dirname "$0")/../.."
 IMG=${IMG:-build/os-image.img}
@@ -10,7 +10,8 @@ HC=${1:-xhci}
 case "$HC" in
     xhci) HCDEV="-device qemu-xhci" ; BUS="" ;;
     ehci) HCDEV="-device usb-ehci,id=ehci" ; BUS=",bus=ehci.0" ;;
-    *) echo "usage: $0 [xhci|ehci]"; exit 2 ;;
+    ohci) HCDEV="-device pci-ohci,id=ohci" ; BUS=",bus=ohci.0" ;;
+    *) echo "usage: $0 [xhci|ehci|ohci]"; exit 2 ;;
 esac
 STICK=/tmp/mw_stick.img; BOOT=/tmp/mw_usb_boot.img
 fail=0
