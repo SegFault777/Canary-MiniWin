@@ -34,6 +34,10 @@
   (100 checks against a fake UHCI controller and the toggle-enforcing fake device, seventeen deliberate bugs are all caught).
 * **Fix: every USB keyboard typed each key twice.** Since the PIT became the 1 kHz scheduler tick, `usb_now_ms()` returns `mw_irq_ticks`, but `hid.c` still started the key-repeat timer from a variable that no
   longer moved, so the first repeat fired at once. The timer now starts from `usb_now_ms()`. New `tools/test/run_host_hid.sh` (11 checks; with the old line put back, 9 fail).
+* **Fix: an OHCI tablet next to another USB device was not found.** On QEMU's OHCI a `usb-tablet` together with a keyboard, a mouse or a stick never came up (alone it did). QEMU's SeaBIOS
+  enumerates USB at boot and powers down a port whose device it cannot use (it has no use for a tablet), and QEMU's OHCI does not report the device as connected again when the port is powered
+  up. `ohci_init()` now puts the controller into the USBRESET state for 50 ms before it goes operational -- the bus reset the specification asks for, which clears whatever firmware left on
+  the ports -- and the tablet is found. `run_host_ohci.sh` checks the reset (100 checks now; with the step removed one fails).
 * **Tests.** All 20 host suites build against the modules again (a test `#include`s the module's `.c`; `tools/test/run_host_all.sh` runs them). `ui_diff.py` fails when a
   run produced no screenshots (a broken build used to look like a pass), and the five golden sets were recorded again for SPIN.MWP and the new version line.
 * **Fixed while splitting:** a `THEME=dark` build mixed classic colours into 40 files, and alignment attributes on the e1000 rings, the double-fault stack and the USB

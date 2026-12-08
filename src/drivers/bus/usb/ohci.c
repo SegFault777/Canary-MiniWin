@@ -43,6 +43,8 @@ int ohci_init(usb_hc_t *hc, pci_device_t *pd) {
     usb_wr32(m + 0x18, hc->dma + OHCI_HCCA);
     usb_wr32(m + 0x20, 0); usb_wr32(m + 0x28, 0);
     usb_wr32(m + 0x0C, 0xFFFFFFFFu);
+    usb_wr32(m + 4, 0);                                              /* USBRESET for 50 ms: the controller resets the bus, so whatever the BIOS left on the ports (a device it could not use, a port it powered down) is gone */
+    delay_ms(50);
     usb_wr32(m + 4, (2u << 6) | (1u << 2));                          /* Operational, periodic list on */
 
     u32 da = usb_rd32(m + 0x48);

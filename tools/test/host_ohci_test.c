@@ -29,7 +29,9 @@ static inline void io_wait(void) {}
 
 static u32 delay_total;                                       /* milliseconds the driver asked to wait */
 static void hc_tick(void);
-void delay_ms(u32 ms) { delay_total += ms; hc_tick(); }       /* a millisecond is one frame: the controller gets that long to work */
+static u32 reset_ms;                                          /* milliseconds spent in the USBRESET state */
+static void note_delay(u32 ms);
+void delay_ms(u32 ms) { delay_total += ms; note_delay(ms); hc_tick(); }       /* a millisecond is one frame: the controller gets that long to work */
 void pci_enable_bus_mastering(u8 b, u8 s, u8 f) { (void)b; (void)s; (void)f; }
 
 #include "../../src/drivers/bus/usb/usb.c"                    /* usb_hcs[], usb_devs[], usb_cbuf, usb_mbuf, usb_bulk_packets() */
@@ -120,6 +122,8 @@ static int run_list(u32 head) {
     return work;
 }
 
+static void note_delay(u32 ms) { if (RD(A(mmio)) && ((RD(A(mmio) + 4) >> 6) & 3u) == 0) reset_ms += ms; }
+
 static void hc_tick(void) {
     u32 m = A(mmio);
     if (!RD(m)) return;                                          /* not set up yet (the revision register reads zero) */
@@ -170,6 +174,7 @@ static void test_init(void) {
     CHECK(ok == 1, "ohci_init returned %d", ok);
     u32 m = A(mmio);
     CHECK(((RD(m + 4) >> 6) & 3u) == 2u, "operational");
+    CHECK(reset_ms >= 50, "the bus was reset (USBRESET state) for at least 50 ms before the controller went operational (%u ms)", reset_ms);
     CHECK(hc->nports == 2, "two ports (%d)", hc->nports);
     CHECK(!(RD(m + 4) & (1u << 5)), "the bulk list is off until a drive is set up");
 }

@@ -68,7 +68,7 @@ USB path is the only way in (the kernel must then treat the empty `0x60/0x64` po
     # ALWAYS give  port=N  (usb-kbd,bus=u.0,port=1): with no port QEMU plugs a hub into the last free port as soon as one is left, and a device behind a hub is invisible
     # the serial log (-serial file:...) says "[USB] keyboard ready on xhci0 port 5 ...";  lsusb in MiniShell shows the same
 
-Drive it with the monitor (`tools/test/qemu_mon.py`): `move`/`click` for a relative mouse and `key`/`type` for the keyboard. Check the keyboard by typing into NOTEPAD, where the text shows: a password prompt hides it, and a doubled key looks like "the two do not match". A tablet takes
+Drive it with the monitor (`tools/test/qemu_mon.py`): `move`/`click` for a relative mouse and `key`/`type` for the keyboard. With a `usb-tablet` attached QEMU sends the monitor's relative mouse moves to the tablet (absolute: the cursor sticks in a corner); `raw info mice` lists the pointers and `raw mouse_set N` picks the `usb-mouse`. Check the keyboard by typing into NOTEPAD, where the text shows: a password prompt hides it, and a doubled key looks like "the two do not match". A tablet takes
 absolute positions through QMP `input-send-event` (0..32767), its buttons through the HMP `mouse_button`; the wheel is `mouse_move 0 0 <dz>`.
 Another QEMU already holding the image gives "Failed to get write lock": kill it first. Not testable on QEMU: the EHCI-to-companion hand-off,
 because QEMU's EHCI models accept full-speed devices on their own ports.
