@@ -31,6 +31,18 @@ u32  mwrs_sched_ticks(void);
 int  mwrs_sched_info(int id, mwrs_task_info_t *out);          /* 0 ok, -1 no such task */
 u32  mwrs_sched_max_tasks(void);
 
+/* The physical page-frame manager (src/mm/pmm/): a bitmap and an owner map in the first frames of the managed range. A frame is an index from
+ * the start of that range; src/mm/heap/mm.c turns indexes into addresses. Owner 0 is the kernel, 1.. the program windows. */
+typedef struct { u32 total, free, reserved, foreign_frees; } mwrs_pmm_stats_t;
+
+u32  mwrs_pmm_init(u8 *base, u32 nframes);                     /* the frames the tables took (>= 1), or 0 = range refused; the tables are at `base` */
+int  mwrs_pmm_alloc(u32 n, u32 owner);                         /* n contiguous frames for `owner`: the first one's index, or -1 */
+int  mwrs_pmm_free(u32 first, u32 n, u32 owner);               /* 1 = given back, 0 = refused (not a taken range), -1 = refused (somebody else's frames) */
+u32  mwrs_pmm_owner_pages(u32 owner);
+void mwrs_pmm_stats(mwrs_pmm_stats_t *out);
+u32  mwrs_pmm_largest_run(void);                               /* the biggest allocation that would succeed now (walks the bitmap: not for hot paths) */
+u32  mwrs_pmm_check(void);                                     /* recounts the tables against the running numbers; the disagreements, 0 = healthy */
+
 /* ---- 2. implemented in C (src/arch/i386/irq/fatal.c), called from Rust ---- */
 
 /* A Rust panic (src/kernel/debug/panic.rs) is a kernel bug: stop with a named error screen. `file` is not NUL-terminated. Never returns. */

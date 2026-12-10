@@ -2,18 +2,11 @@
 /* mm.c -- the definitions of mm/heap/mm.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "mm/heap/mm.h"
 #include "kernel/types.h"
+#include "kernel/rust.h"
 
-static u8  *mm_base = 0;                        /* first managed page (also where the bitmap starts) */
+static u8  *mm_base = 0;                        /* first managed page (also where the frame tables start) */
 
 static u32 mm_npages = 0;
-
-static u32 mm_bitmap_pages = 0;
-
-static u32 mm_hint = 0;
-
-static u32 mm_free_pg = 0;
-
-u8  *mm_bitmap = 0;
 
 static mm_chunk_t mm_chunks[MM_CHUNK_MAX];
 
@@ -25,59 +18,45 @@ static u32 mm_stat_bad_frees = 0;
 
 static u32 mm_stat_failed = 0;
 
-/* Takes [base, base+bytes) (page aligned) as the managed range. Its first pages become the bitmap. 1 = ok. */
+/* Takes [base, base+bytes) (page aligned) as the managed range. Its first pages become the frame tables (Rust, src/mm/pmm). 1 = ok. */
 static int mm_init_region(void *base, u32 bytes) {
     u32 n = bytes / MM_PAGE;
     if (!base || n < 8 || ((unsigned long)base & (MM_PAGE - 1))) return 0;
-    mm_base = (u8 *)base; mm_npages = n; mm_bitmap = mm_base;
-    mm_bitmap_pages = (n / 8 + MM_PAGE - 1) / MM_PAGE;
-    for (u32 i = 0; i < mm_bitmap_pages * MM_PAGE; i++) mm_bitmap[i] = 0;
-    for (u32 p = 0; p < mm_bitmap_pages; p++) mm_bit_set(p);               /* the bitmap pages are never handed out */
-    mm_free_pg = n - mm_bitmap_pages; mm_hint = mm_bitmap_pages;
+    if (!mwrs_pmm_init((u8 *)base, n)) return 0;
+    mm_base = (u8 *)base; mm_npages = n;
     for (int i = 0; i < MM_CHUNK_MAX; i++) { mm_chunks[i].base = 0; mm_chunks[i].bytes = 0; }
     mm_stat_allocs = mm_stat_frees = mm_stat_bad_frees = mm_stat_failed = 0;
     return 1;
 }
 
-/* n contiguous pages (n >= 1), or 0. The pages are NOT cleared unless zero is set. */
-void *mm_pages_alloc_z(u32 n, int zero) {
-    if (!mm_base || n == 0 || n > mm_free_pg) { mm_stat_failed++; return 0; }
-    for (u32 pass = 0; pass < 2; pass++) {
-        u32 start = pass == 0 ? mm_hint : mm_bitmap_pages, end = pass == 0 ? mm_npages : mm_hint + n;
-        if (end > mm_npages) end = mm_npages;
-        u32 run = 0;
-        for (u32 p = start; p < end; p++) {
-            if (mm_bit(p)) { run = 0; continue; }
-            if (++run == n) {
-                u32 first = p + 1 - n;
-                for (u32 q = first; q <= p; q++) mm_bit_set(q);
-                mm_free_pg -= n; mm_hint = p + 1 < mm_npages ? p + 1 : mm_bitmap_pages;
-                u8 *r = mm_base + (unsigned long)first * MM_PAGE;
-                if (zero) for (u32 i = 0; i < n * MM_PAGE; i++) r[i] = 0;
-                return r;
-            }
-        }
-    }
-    mm_stat_failed++;
-    return 0;
+/* n contiguous pages (n >= 1) for `owner`, or 0. The pages are NOT cleared unless zero is set. */
+void *mm_pages_alloc_zo(u32 n, int zero, u32 owner) {
+    int first = mm_base ? mwrs_pmm_alloc(n, owner) : -1;
+    if (first < 0) { mm_stat_failed++; return 0; }
+    u8 *r = mm_base + (unsigned long)first * MM_PAGE;
+    if (zero) for (u32 i = 0; i < n * MM_PAGE; i++) r[i] = 0;
+    return r;
 }
 
-void *mm_pages_alloc(u32 n)  { return mm_pages_alloc_z(n, 0); }
+void *mm_pages_alloc_z(u32 n, int zero) { return mm_pages_alloc_zo(n, zero, MM_OWNER_KERNEL); }
 
-void *mm_page_alloc(void)    { return mm_pages_alloc_z(1, 1); }
+void *mm_pages_alloc(u32 n)  { return mm_pages_alloc_zo(n, 0, MM_OWNER_KERNEL); }
 
-/* Gives n pages back. A pointer that is not a page boundary inside the range, or pages that are not allocated, is counted and refused. */
-int mm_pages_free(void *p, u32 n) {
+void *mm_page_alloc(void)    { return mm_pages_alloc_zo(1, 1, MM_OWNER_KERNEL); }
+
+/* Gives n pages back. A pointer that is not a page boundary inside the range, pages that are not allocated, or pages of another owner is counted and refused. */
+int mm_pages_free_o(void *p, u32 n, u32 owner) {
     unsigned long off = (unsigned long)((u8 *)p - mm_base);
-    if (!mm_base || (u8 *)p < mm_base || (off & (MM_PAGE - 1)) || n == 0) { mm_stat_bad_frees++; return 0; }
-    u32 first = (u32)(off / MM_PAGE);
-    if (first < mm_bitmap_pages || first + n > mm_npages) { mm_stat_bad_frees++; return 0; }
-    for (u32 q = first; q < first + n; q++) if (!mm_bit(q)) { mm_stat_bad_frees++; return 0; }      /* all or nothing */
-    for (u32 q = first; q < first + n; q++) mm_bit_clr(q);
-    mm_free_pg += n;
-    if (first < mm_hint) mm_hint = first;
+    if (!mm_base || (u8 *)p < mm_base || (off & (MM_PAGE - 1)) || n == 0 || off / MM_PAGE >= mm_npages) { mm_stat_bad_frees++; return 0; }
+    if (mwrs_pmm_free((u32)(off / MM_PAGE), n, owner) != 1) { mm_stat_bad_frees++; return 0; }
     return 1;
 }
+
+int mm_pages_free(void *p, u32 n) { return mm_pages_free_o(p, n, MM_OWNER_KERNEL); }
+
+u32 mm_owner_pages(u32 owner) { return mwrs_pmm_owner_pages(owner); }
+
+u32 mm_largest_run_pages(void) { return mwrs_pmm_largest_run(); }
 
 static mm_chunk_t *mm_chunk_of(const void *p) {
     for (int i = 0; i < MM_CHUNK_MAX; i++) if (mm_chunks[i].base && (const u8 *)p >= mm_chunks[i].base + MM_HDR && (const u8 *)p < mm_chunks[i].base + mm_chunks[i].bytes) return &mm_chunks[i];
@@ -183,7 +162,8 @@ static void *krealloc(void *p, u32 n) {
 
 /* ---------------------------------------------------------------- numbers and checks */
 void mm_stats(mm_stats_t *s) {
-    s->total_pages = mm_npages - mm_bitmap_pages; s->free_pages = mm_free_pg; s->used_pages = s->total_pages - mm_free_pg;
+    mwrs_pmm_stats_t ps; mwrs_pmm_stats(&ps);
+    s->total_pages = ps.total; s->free_pages = ps.free; s->used_pages = ps.total - ps.free; s->foreign_frees = ps.foreign_frees;
     s->heap_chunks = s->heap_bytes = s->heap_used = s->heap_free = s->heap_largest_free = 0;
     for (int i = 0; i < MM_CHUNK_MAX; i++) {
         mm_chunk_t *c = &mm_chunks[i];
@@ -201,7 +181,7 @@ void mm_stats(mm_stats_t *s) {
 
 /* Walks every heap block: headers must carry a valid magic, sizes must chain exactly to the end of the chunk, each block's
  * prev_size must equal the size of the block before it, and no two free blocks may sit side by side (they would have merged).
- * Also recounts the bitmap against the free-page counter. Returns the number of problems found (0 = healthy). */
+ * Also has the frame manager recount its tables against its counters. Returns the number of problems found (0 = healthy). */
 int mm_check(void) {
     int bad = 0;
     for (int i = 0; i < MM_CHUNK_MAX; i++) {
@@ -218,9 +198,7 @@ int mm_check(void) {
         }
         if (seen != c->bytes) bad++;
     }
-    u32 clear = 0;
-    for (u32 p = mm_bitmap_pages; p < mm_npages; p++) if (!mm_bit(p)) clear++;
-    if (clear != mm_free_pg) bad++;
+    bad += (int)mwrs_pmm_check();                     /* the frame tables against their own running numbers */
     return bad;
 }
 

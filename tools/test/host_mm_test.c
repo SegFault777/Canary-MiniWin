@@ -1,18 +1,27 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* host_mm_test.c -- src/mm/heap/mm.h on an ordinary array: the page allocator (contiguous runs, exhaustion, refused bad frees),
  * the heap (alignment, split/merge, chunk growth and release, krealloc, double free, wild pointers, a smashed header found by
- * mm_check) and a randomized run where every live block carries a pattern that must still be intact when it is freed.
+ * mm_check) and a randomized run where every live block carries a pattern that must still be intact when it is freed. Since 1.1-alpha-15-n the
+ * page-frame bookkeeping is the Rust crate (src/mm/pmm): run_host_mm.sh builds it for the host and this test links it, so the C and the Rust half are
+ * tested together, with the owners (who may free which pages) and the tables' damage checks included.
  *   tools/test/run_host_mm.sh */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #define IO_H
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef int            i32;
 #include "../../src/mm/heap/mm.c"
+
+/* The host's prebuilt Rust `core` was made for unwinding and names this symbol; the crate itself is built panic=abort, so it is never called. */
+void rust_eh_personality(void) {}
+
+/* The Rust half calls this when it panics (a kernel bug): here that is a test failure with a name. */
+__attribute__((noreturn)) void mw_rust_panic(const char *file, u32 len, u32 line) { printf("FAIL: a Rust panic at %.*s:%u\n", (int)len, file, (unsigned)line); abort(); }
 
 static int checks, failed;
 #define CHECK(c) do { checks++; if (!(c)) { failed++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -45,6 +54,66 @@ static void test_pages(void) {
     CHECK(all != 0); mm_stats(&s); CHECK(s.free_pages == 0);
     CHECK(mm_page_alloc() == 0 && kmalloc(16) == 0);
     mm_pages_free(all, total); mm_stats(&s); CHECK(s.free_pages == total);
+}
+
+/* Owners: every page is charged to somebody (the kernel, a program window) and only that owner can give it back. */
+static void test_owners(void) {
+    fresh();
+    memset(arena + MM_PAGE, 0xAA, ARENA - MM_PAGE);                    /* dirty memory: a page asked for zeroed must come back zeroed */
+    mm_stats_t s; mm_stats(&s); u32 total = s.free_pages;
+    u8 *k = mm_pages_alloc(2);
+    u8 *a = mm_pages_alloc_zo(3, 1, MM_OWNER_PROG0), *b = mm_pages_alloc_zo(4, 1, MM_OWNER_PROG0 + 1);
+    CHECK(k && a && b && b == a + 3 * MM_PAGE);
+    CHECK(mm_owner_pages(MM_OWNER_KERNEL) == 2 && mm_owner_pages(1) == 3 && mm_owner_pages(2) == 4 && mm_owner_pages(3) == 0 && mm_owner_pages(99) == 0);
+    for (u32 i = 0; i < 3 * MM_PAGE; i++) if (a[i]) { CHECK(!"a program's page was not zeroed"); break; }
+    for (u32 i = 0; i < 2 * MM_PAGE; i++) if (k[i] != 0xAA) { CHECK(!"mm_pages_alloc cleared a page it was not asked to"); break; }
+    mm_stats(&s); u32 bad0 = s.bad_frees;
+    CHECK(mm_pages_free_o(a, 3, MM_OWNER_PROG0 + 1) == 0);             /* program 2 cannot free program 1's pages */
+    CHECK(mm_pages_free(a, 3) == 0);                                   /* nor can the kernel, by that call */
+    CHECK(mm_pages_free_o(b - MM_PAGE, 2, MM_OWNER_PROG0 + 1) == 0);   /* one page of program 1's and one of its own: nothing is released */
+    mm_stats(&s); CHECK(s.foreign_frees == 3 && s.bad_frees == bad0 + 3);
+    CHECK(mm_owner_pages(1) == 3 && mm_owner_pages(2) == 4 && s.free_pages == total - 9);
+    CHECK(mm_pages_alloc_zo(1, 0, MM_OWNERS) == 0);                    /* an owner that does not exist */
+    CHECK(mm_pages_free_o(a, 3, MM_OWNERS) == 0);
+    CHECK(mm_check() == 0);
+    CHECK(mm_pages_free_o(a, 3, MM_OWNER_PROG0) == 1 && mm_owner_pages(1) == 0);
+    CHECK(mm_pages_free_o(b, 4, MM_OWNER_PROG0 + 1) == 1 && mm_pages_free(k, 2) == 1);
+    mm_stats(&s); CHECK(s.free_pages == total && mm_check() == 0 && mm_owner_pages(0) + mm_owner_pages(1) + mm_owner_pages(2) == 0);
+    CHECK(mm_pages_free(arena + ARENA, 1) == 0 && mm_check() == 0);
+    u8 *q = mm_pages_alloc(4);                                         /* frames 1 .. 4 */
+    CHECK(q == arena + MM_PAGE);
+    CHECK(mm_pages_free((void *)((uintptr_t)arena + ((uintptr_t)1 << 40) + 2 * MM_PAGE), 1) == 0);    /* far away */
+    CHECK(mm_pages_free((void *)((uintptr_t)arena + ((uintptr_t)1 << 44) + 2 * MM_PAGE), 1) == 0);    /* page index 2^32 + 3: cut to 32 bits it would be frame 3, a taken one */
+    CHECK(mm_owner_pages(MM_OWNER_KERNEL) == 4 && mm_check() == 0);
+    CHECK(mm_pages_free(q, 4) == 1);
+}
+
+static void test_largest_run(void) {
+    fresh();
+    mm_stats_t s; mm_stats(&s); u32 total = s.free_pages;
+    CHECK(mm_largest_run_pages() == total);
+    u8 *x = mm_pages_alloc(10), *y = mm_pages_alloc(10);
+    CHECK(x && y); mm_pages_free(x, 10);
+    CHECK(mm_largest_run_pages() == total - 20);                       /* the tail is bigger than the hole */
+    u8 *t = mm_pages_alloc(total - 20);
+    CHECK(t && mm_largest_run_pages() == 10 && mm_pages_alloc(11) == 0 && mm_pages_alloc(10) == x);
+    CHECK(mm_largest_run_pages() == 0);
+    mm_pages_free(x, 10); mm_pages_free(y, 10); mm_pages_free(t, total - 20);
+    CHECK(mm_largest_run_pages() == total && mm_check() == 0);
+}
+
+/* The tables sit in the first page of the range: damage them from outside and the check must say so, then say nothing once repaired. */
+static void test_tables_damage(void) {
+    fresh();
+    u8 *p = mm_pages_alloc_zo(2, 0, MM_OWNER_PROG0);                  /* frames 1 and 2 */
+    CHECK(p == arena + MM_PAGE && mm_check() == 0);
+    u8 *bits = arena, *owners = arena + 4 * ((ARENA / MM_PAGE + 31) / 32);      /* bitmap, then the owner map right behind it */
+    bits[0] &= (u8)~2u;     CHECK(mm_check() > 0); bits[0] |= 2u;      CHECK(mm_check() == 0);     /* a taken page that looks free */
+    bits[0] |= 0x10u;       CHECK(mm_check() > 0); bits[0] &= (u8)~0x10u; CHECK(mm_check() == 0);   /* a free page that looks taken */
+    bits[0] &= (u8)~1u;     CHECK(mm_check() > 0); bits[0] |= 1u;      CHECK(mm_check() == 0);     /* a page of the tables given away */
+    owners[5] = 3;          CHECK(mm_check() > 0); owners[5] = 0;      CHECK(mm_check() == 0);     /* a free page with an owner */
+    owners[1] = 2;          CHECK(mm_check() > 0); owners[1] = 1;      CHECK(mm_check() == 0);     /* a taken page of the wrong owner */
+    CHECK(mm_pages_free_o(p, 2, MM_OWNER_PROG0) == 1 && mm_check() == 0);
 }
 
 static void test_heap_basic(void) {
@@ -142,7 +211,7 @@ static void test_random(void) {
 
 int main(void) {
     if (posix_memalign((void **)&arena, MM_PAGE, ARENA)) return 2;
-    test_pages(); test_heap_basic(); test_grow_release(); test_realloc(); test_smash(); test_random();
+    test_pages(); test_owners(); test_largest_run(); test_tables_damage(); test_heap_basic(); test_grow_release(); test_realloc(); test_smash(); test_random();
     printf("%d checks, %d failed\n", checks, failed);
     return failed ? 1 : 0;
 }

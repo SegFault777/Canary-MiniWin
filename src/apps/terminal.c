@@ -502,6 +502,24 @@ static void term_cmd_mem(const char *arg) {
     term_kb_text(t1, sizeof t1, s.total_pages * 4u);
     l = 0; append_str(v, &l, sizeof(v), t1); append_str(v, &l, sizeof(v), ", free "); append_uint(v, &l, sizeof(v), (int)(s.free_pages * 4u)); append_str(v, &l, sizeof(v), " KB");
     term_fetch_kv("Pages", v);
+    term_kb_text(t1, sizeof t1, mm_largest_run_pages() * 4u);
+    l = 0; append_str(v, &l, sizeof(v), "largest free run "); append_str(v, &l, sizeof(v), t1);
+    term_fetch_kv("", v);
+    {
+        u32 any = 0;
+        for (u32 i = MM_OWNER_PROG0; i < MM_OWNERS; i++) any += mm_owner_pages(i);
+        if (any) {                                       /* who holds the pages: the kernel, and each program window that has some */
+            term_kb_text(t1, sizeof t1, mm_owner_pages(MM_OWNER_KERNEL) * 4u);
+            l = 0; append_str(v, &l, sizeof(v), "kernel "); append_str(v, &l, sizeof(v), t1);
+            term_fetch_kv("Owners", v);
+            for (u32 i = MM_OWNER_PROG0; i < MM_OWNERS; i++) {
+                if (!mm_owner_pages(i)) continue;
+                term_kb_text(t1, sizeof t1, mm_owner_pages(i) * 4u);
+                l = 0; append_str(v, &l, sizeof(v), "window "); append_uint(v, &l, sizeof(v), (int)(i - MM_OWNER_PROG0 + 1)); append_str(v, &l, sizeof(v), " "); append_str(v, &l, sizeof(v), t1);
+                term_fetch_kv("", v);
+            }
+        }
+    }
     l = 0; append_uint(v, &l, sizeof(v), (int)s.heap_chunks); append_str(v, &l, sizeof(v), " chunk(s), ");
     term_kb_text(t1, sizeof t1, (s.heap_used + 1023u) / 1024u); append_str(v, &l, sizeof(v), t1); append_str(v, &l, sizeof(v), " used");
     term_fetch_kv("Heap", v);

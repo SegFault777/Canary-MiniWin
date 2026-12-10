@@ -25,7 +25,8 @@ with `memmap.h`, the header wins.
 | `0x830000`-`0x86FFFF` | **USB DMA**: four 64 KB slices, one per host controller (xHCI: DCBAA, rings, device contexts, scratchpad pages; EHCI: frame list, QHs, qTDs; OHCI: HCCA, EDs, TDs -- each driver header has its own map) | `MW_USB_DMA_*` |
 | `0x8F0000`-`0x8F0FFF` | the **MWP syscall table** (programs find the kernel's functions here) | `MW_MWP_SYSCALL_ADDR` |
 | `0x8F1000`-`0x8FFFFF` | where a **`.MWP` program** is loaded and run (up to 60 KB: the whole slot) | `MW_MWP_LOAD_ADDR` |
-| `0x900000`- | the **managed range**: the page allocator's bitmap, then pages handed out by `mm_pages_alloc` and the heap built on them (`kmalloc`); up to the end of RAM, at most 1 GB (`src/mm/heap/mm.h`) | `MW_MM_FIRST_ADDR` |
+| `0x900000`-`0x9FFFFF` | the **kernel** (unpacked here by the boot loader) | `MW_KERNEL_END` is its end |
+| `0xA00000`- | the **managed range**: the frame tables (a bitmap and an owner map, `src/mm/pmm/`), then pages handed out by `mm_pages_alloc` and the heap built on them (`kmalloc`); up to the end of RAM, at most 1 GB (`src/mm/heap/mm.h`) | `MW_MM_FIRST_ADDR` |
 
 The kernel needs about 9.2 MB of RAM in total (`VGA_MIN_RAM_KB`); `fetch` reports the reserved part (everything below the end of the
 last fixed region) against the RAM the BIOS reports (`INT 15h` `E801h`, saved at `0x9200`).

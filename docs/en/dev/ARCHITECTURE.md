@@ -19,6 +19,10 @@ The only place where C and Rust meet is `include/kernel/rust.h`: every function 
 (`mwrs_*` implemented in Rust, `mw_rust_*` implemented in C). `tools/test/check_rust_abi.py` compares it with the Rust sources
 and the C definitions on every build, so a change on one side alone does not build.
 
+The physical page frames are Rust too (`src/mm/pmm/`): a bitmap and an owner map in the first pages of the managed range, behind seven `mwrs_pmm_*` functions. `src/mm/heap/mm.c` keeps
+the pointers, the zeroing and the heap (`kmalloc`) and asks the frame manager which pages to hand out; every page is charged to an owner (the kernel, or a program window), and only the
+owner can give it back.
+
 Rules that keep this working: a header includes what it needs (`#include "ui/theme.h"`, never a file in
 `ui/themes/`, because the look is picked with `-DMW_THEME_FILE`); state shared between files is `extern` in the
 header and defined once in the `.c` (alignment attributes such as `__attribute__((aligned(4096)))` on DMA buffers

@@ -84,6 +84,7 @@ typedef struct {
     u32 *dir;
     struct { u32 idx; u32 *pt; } priv[PG_AS_PT_MAX];
     int npriv;
+    u32 owner;                         /* the frame manager's owner number (mm.h): the directory and the private tables are charged to it */
 } as_t;
 
 static inline u32 *pg_pte_in(u32 *dir, u32 a) {
@@ -92,7 +93,7 @@ static inline u32 *pg_pte_in(u32 *dir, u32 a) {
     if (!(pde & PG_P) || (pde & PG_PS)) return 0;
     return (u32 *)(pde & ~0xFFFu) + ((a >> 12) & 1023u);
 }
-int as_create(as_t *as);
+int as_create(as_t *as, u32 owner);
 
 /* Maps the physical page `phys` at virtual `virt` in the program's space with `flags` (PG_P | PG_RW | PG_US ...). */
 int as_map_page(as_t *as, u32 virt, u32 phys, u32 flags);

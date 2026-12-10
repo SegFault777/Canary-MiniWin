@@ -58,9 +58,9 @@ void r3_init(void) {                                            /* installs vect
  * Returns 0, or a sentence. */
 const char *r3_prepare(u32 loaded_bytes) {
     if (!pg_enabled) return "This program needs memory protection, which this computer's CPU or memory setup does not provide.";
-    if (!as_create(&pw.as)) return "Not enough memory to start it.";
+    if (!as_create(&pw.as, PW_OWNER())) return "Not enough memory to start it.";
     if (pw.compat) {                                                    /* a classic program: its table at 0x8F0000 is a page of its own, made of int 0x80 stubs */
-        pw.compat_phys = (u32)(unsigned long)mm_pages_alloc_z(1, 1);
+        pw.compat_phys = (u32)(unsigned long)mm_pages_alloc_zo(1, 1, PW_OWNER());
         if (!pw.compat_phys) return "Not enough memory to start it.";
         u8 *pg = (u8 *)(unsigned long)pw.compat_phys;
         for (u32 i = 0; i < COMPAT_RT_SIZE; i++) pg[i] = compat_rt_blob[i];
@@ -68,13 +68,13 @@ const char *r3_prepare(u32 loaded_bytes) {
         if (!as_map_page(&pw.as, MWP_SYSCALL_TABLE_ADDR, pw.compat_phys, PG_P | PG_RW | PG_US)) return "Not enough memory to start it.";
         pw.r3_entry = COMPAT_RT_START;
     } else pw.r3_entry = (u32)(unsigned long)pw.entry;
-    pw.slot_phys = (u32)(unsigned long)mm_pages_alloc_z(R3_SLOT_PAGES, 1);
+    pw.slot_phys = (u32)(unsigned long)mm_pages_alloc_zo(R3_SLOT_PAGES, 1, PW_OWNER());
     if (!pw.slot_phys) return "Not enough memory to start it.";
     for (u32 i = 0; i < loaded_bytes && i < R3_SLOT_PAGES * MM_PAGE; i++) ((u8 *)(unsigned long)pw.slot_phys)[i] = ((const u8 *)(unsigned long)R3_SLOT_BASE)[i];
     for (u32 i = 0; i < R3_SLOT_PAGES; i++)
         if (!as_map_page(&pw.as, R3_SLOT_BASE + i * MM_PAGE, pw.slot_phys + i * MM_PAGE, PG_P | PG_RW | PG_US)) return "Not enough memory to start it.";
     u32 pages = R3_USTACK_BYTES / MM_PAGE + 1;
-    pw.ustack_alloc = (u8 *)mm_pages_alloc_z(pages, 1);
+    pw.ustack_alloc = (u8 *)mm_pages_alloc_zo(pages, 1, PW_OWNER());
     if (!pw.ustack_alloc) return "Not enough memory to start it.";
     pw.ustack_pages = pages;
     u32 sb = (u32)(unsigned long)pw.ustack_alloc;
@@ -87,13 +87,13 @@ const char *r3_prepare(u32 loaded_bytes) {
  * address space itself. Nothing of it is reachable from any other program: their directories never had these pages as user pages. */
 void r3_release(void) {
     for (int i = 0; i < MWP_ALLOC_MAX; i++) if (pw.ublk[i].p) {
-        mm_pages_free((void *)(unsigned long)pw.ublk[i].p, pw.ublk[i].pages);
+        mm_pages_free_o((void *)(unsigned long)pw.ublk[i].p, pw.ublk[i].pages, PW_OWNER());
         pw.ublk[i].p = 0; pw.ublk[i].pages = 0;
     }
     pw.ubytes = 0;
-    if (pw.ustack_alloc) { mm_pages_free(pw.ustack_alloc, pw.ustack_pages); pw.ustack_alloc = 0; pw.ustack_pages = 0; }
-    if (pw.slot_phys) { mm_pages_free((void *)(unsigned long)pw.slot_phys, R3_SLOT_PAGES); pw.slot_phys = 0; }
-    if (pw.compat_phys) { mm_pages_free((void *)(unsigned long)pw.compat_phys, 1); pw.compat_phys = 0; }
+    if (pw.ustack_alloc) { mm_pages_free_o(pw.ustack_alloc, pw.ustack_pages, PW_OWNER()); pw.ustack_alloc = 0; pw.ustack_pages = 0; }
+    if (pw.slot_phys) { mm_pages_free_o((void *)(unsigned long)pw.slot_phys, R3_SLOT_PAGES, PW_OWNER()); pw.slot_phys = 0; }
+    if (pw.compat_phys) { mm_pages_free_o((void *)(unsigned long)pw.compat_phys, 1, PW_OWNER()); pw.compat_phys = 0; }
     as_destroy(&pw.as);
 }
 
@@ -109,10 +109,10 @@ static void *r3_alloc(u32 n) {
     if (pw.ubytes + pages * MM_PAGE > R3_HEAP_CAP) return 0;
     for (int i = 0; i < MWP_ALLOC_MAX; i++) {
         if (pw.ublk[i].p) continue;
-        u8 *base = (u8 *)mm_pages_alloc_z(pages + 1, 1);                  /* the last page is the guard */
+        u8 *base = (u8 *)mm_pages_alloc_zo(pages + 1, 1, PW_OWNER());                  /* the last page is the guard */
         if (!base) return 0;
         u32 b = (u32)(unsigned long)base;
-        if (!as_user_range(&pw.as, b, pages * MM_PAGE, 1)) { mm_pages_free(base, pages + 1); return 0; }
+        if (!as_user_range(&pw.as, b, pages * MM_PAGE, 1)) { mm_pages_free_o(base, pages + 1, PW_OWNER()); return 0; }
         as_unmap(&pw.as, b + pages * MM_PAGE);
         pw.ublk[i].p = b; pw.ublk[i].pages = pages + 1; pw.ublk[i].user = b + pages * MM_PAGE - sz; pw.ubytes += pages * MM_PAGE;
         r3_flush();
@@ -129,7 +129,7 @@ static int r3_free(u32 p) {
         as_user_range(&pw.as, b, (pages - 1) * MM_PAGE, 0);
         as_map_page(&pw.as, b + (pages - 1) * MM_PAGE, b + (pages - 1) * MM_PAGE, PG_P | PG_RW);      /* the guard page is an ordinary kernel page again */
         r3_flush();
-        mm_pages_free((void *)(unsigned long)b, pages);
+        mm_pages_free_o((void *)(unsigned long)b, pages, PW_OWNER());
         pw.ubytes -= (pages - 1) * MM_PAGE; pw.ublk[i].p = 0; pw.ublk[i].pages = 0; pw.ublk[i].user = 0;
         return 1;
     }

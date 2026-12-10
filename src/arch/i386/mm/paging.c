@@ -134,10 +134,10 @@ int paging_init(void) {
     return 1;
 }
 
-int as_create(as_t *as) {
-    as->npriv = 0; as->dir = 0;
+int as_create(as_t *as, u32 owner) {
+    as->npriv = 0; as->dir = 0; as->owner = owner;
     if (!pg_enabled) return 0;
-    u32 *d = (u32 *)mm_page_alloc();
+    u32 *d = (u32 *)mm_pages_alloc_zo(1, 1, owner);
     if (!d) return 0;
     for (u32 i = 0; i < 1024; i++) d[i] = pg_dir[i];
     as->dir = d;
@@ -151,7 +151,7 @@ static u32 *as_pt(as_t *as, u32 addr) {
     if (!(pde & PG_P) || (pde & PG_PS)) return 0;
     for (int k = 0; k < as->npriv; k++) if (as->priv[k].idx == idx) return as->priv[k].pt;
     if (as->npriv >= PG_AS_PT_MAX) return 0;
-    u32 *pt = (u32 *)mm_page_alloc();
+    u32 *pt = (u32 *)mm_pages_alloc_zo(1, 1, as->owner);
     if (!pt) return 0;
     const u32 *src = (const u32 *)(pde & ~0xFFFu);
     for (u32 i = 0; i < 1024; i++) pt[i] = src[i];
@@ -186,9 +186,9 @@ void as_unmap(as_t *as, u32 addr) {                       /* the page at addr is
 }
 
 void as_destroy(as_t *as) {
-    for (int k = 0; k < as->npriv; k++) mm_pages_free(as->priv[k].pt, 1);
+    for (int k = 0; k < as->npriv; k++) mm_pages_free_o(as->priv[k].pt, 1, as->owner);
     as->npriv = 0;
-    if (as->dir) mm_pages_free(as->dir, 1);
+    if (as->dir) mm_pages_free_o(as->dir, 1, as->owner);
     as->dir = 0;
 }
 

@@ -194,6 +194,8 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/lib/string/util.h` | Freestanding helpers (no libc): string/number/clamp utilities every other module uses. |
 | `src/mm/heap/mm.c` | The definitions of mm/heap/mm.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/mm/heap/mm.h` | The kernel's memory manager (1.1-alpha-10): a page-frame allocator and a heap on top of it. |
+| `src/mm/pmm/ffi.rs` |  |
+| `src/mm/pmm/pmm.rs` |  |
 | `src/net/arp/arp.c` | The definitions of net/arp/arp.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/net/arp/arp.h` | The Internet's world's smallest phone book: "I know your IP, what's your MAC?" Every layer above this one (IP, and therefore everything above IP) needs an answer to that question before... |
 | `src/net/core/net.c` | The definitions of net/core/net.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |

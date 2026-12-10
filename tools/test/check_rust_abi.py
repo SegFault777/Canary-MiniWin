@@ -246,7 +246,8 @@ def self_test():
         for e in base:
             print("  " + e)
         return 1
-    ffi = next(p for p in rs if p.endswith("ffi.rs"))
+    ffi = next(p for p in rs if p.endswith("sched/ffi.rs"))
+    pffi = next(p for p in rs if p.endswith("pmm/ffi.rs"))
     pan = next(p for p in rs if p.endswith("panic.rs"))
     cases = []
 
@@ -281,6 +282,9 @@ def self_test():
         ("the C definition removed", c_edit(fatal, "void mw_rust_panic(", "void mw_rust_panik(")),
         ("the C definition does not include rust.h", c_edit(fatal, '#include "kernel/rust.h"', "")),
         ("a wrongly named export", rs_edit(ffi, "fn mwrs_sched_wake_obj(", "fn sched_wake_obj(")),
+        ("a pointer argument changed in rust.h (frames)", h_edit("u32  mwrs_pmm_init(u8 *base,", "u32  mwrs_pmm_init(u32 *base,")),
+        ("a return type changed in Rust (frames)", rs_edit(pffi, 'fn mwrs_pmm_alloc(n: u32, owner: u32) -> i32', 'fn mwrs_pmm_alloc(n: u32, owner: u32) -> u32')),
+        ("a field dropped from a struct in Rust (frames)", rs_edit(pffi, "    pub reserved: u32,\n    pub foreign_frees: u32,\n", "    pub reserved: u32,\n")),
     ]
     bad = 0
     for label, make in cases:

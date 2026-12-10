@@ -91,8 +91,8 @@ static void pw_free_run(void) {                /* give back everything this run 
     speaker_off();                             /* the program may have been killed in the middle of sys.beep */
     for (int i = 0; i < MWP_ALLOC_MAX; i++) if (pw.mem.p[i]) { kfree(pw.mem.p[i]); pw.mem.p[i] = 0; }
     pw.mem.bytes = 0;
-    if (pw.stack_alloc) { paging_unguard(pw.stack_alloc); mm_pages_free(pw.stack_alloc, PW_STACK_BYTES / MM_PAGE + 1); pw.stack_alloc = 0; pw.stack = 0; }
-    if (pw.surface) { mm_pages_free(pw.surface, (PW_SURF_BYTES + MM_PAGE - 1) / MM_PAGE); pw.surface = 0; }
+    if (pw.stack_alloc) { paging_unguard(pw.stack_alloc); mm_pages_free_o(pw.stack_alloc, PW_STACK_BYTES / MM_PAGE + 1, PW_OWNER()); pw.stack_alloc = 0; pw.stack = 0; }
+    if (pw.surface) { mm_pages_free_o(pw.surface, (PW_SURF_BYTES + MM_PAGE - 1) / MM_PAGE, PW_OWNER()); pw.surface = 0; }
 }
 
 static int pw_task_new(void) { u32 fl = irq_save(); int id = mwrs_sched_create(PW_PRIO, PW_QUANTUM, (u32)pw_sel); irq_restore(fl); return id; }
@@ -132,8 +132,8 @@ const char *pw_launch_args(int slot, const char *name, const char *args) {
     pw.entry = entry;                                                   /* (r3_prepare() writes it into the compat page) */
     pw.ustack_alloc = 0; pw.ustack_pages = 0; pw.ubytes = 0; pw.slot_phys = 0; pw.as.dir = 0; pw.as.npriv = 0;
     for (int i = 0; i < MWP_ALLOC_MAX; i++) { pw.ublk[i].p = 0; pw.ublk[i].pages = 0; pw.ublk[i].user = 0; }
-    pw.surface = (u32 *)mm_pages_alloc((PW_SURF_BYTES + MM_PAGE - 1) / MM_PAGE);
-    pw.stack_alloc = (u8 *)mm_pages_alloc(PW_STACK_BYTES / MM_PAGE + 1);
+    pw.surface = (u32 *)mm_pages_alloc_zo((PW_SURF_BYTES + MM_PAGE - 1) / MM_PAGE, 0, PW_OWNER());
+    pw.stack_alloc = (u8 *)mm_pages_alloc_zo(PW_STACK_BYTES / MM_PAGE + 1, 0, PW_OWNER());
     if (pw.stack_alloc) { paging_guard(pw.stack_alloc); pw.stack = pw.stack_alloc + MM_PAGE; }    /* the page under the stack faults when touched: a runaway recursion stops here */
     if (!pw.surface || !pw.stack_alloc) { pw_free_run(); return "Not enough memory to start it."; }
     if (want_r3) { const char *e = r3_prepare(r3_bytes); if (e) { pw_free_run(); return e; } }       /* the slot and a stack of its own, marked as the program's */
@@ -163,8 +163,8 @@ const char *pw_launch_args(int slot, const char *name, const char *args) {
 const char *pw_launch_fn(mwp_entry_fn entry, const char *title, int icon) {
     { int r = pw_pick(0); if (r < 0) return pw_pick_error(r); }
     pw.ring3 = 0; pw.compat = 0; pw.abort_code = 0; pw.fullscreen = 0;
-    pw.surface = (u32 *)mm_pages_alloc((PW_SURF_BYTES + MM_PAGE - 1) / MM_PAGE);
-    pw.stack_alloc = (u8 *)mm_pages_alloc(PW_STACK_BYTES / MM_PAGE + 1);
+    pw.surface = (u32 *)mm_pages_alloc_zo((PW_SURF_BYTES + MM_PAGE - 1) / MM_PAGE, 0, PW_OWNER());
+    pw.stack_alloc = (u8 *)mm_pages_alloc_zo(PW_STACK_BYTES / MM_PAGE + 1, 0, PW_OWNER());
     if (pw.stack_alloc) { paging_guard(pw.stack_alloc); pw.stack = pw.stack_alloc + MM_PAGE; }
     if (!pw.surface || !pw.stack_alloc) { pw_free_run(); return "Not enough memory to start it."; }
     for (u32 i = 0; i < (u32)VGA_WIDTH * VGA_HEIGHT; i++) pw.surface[i] = TH_FACE;
@@ -293,25 +293,26 @@ const char *pw_step(int mx, int my, int left, int right) {
 }
 
 /* `ps`: the scheduler's tasks (src/kernel/sched): which program window each is, what it is doing, its priority level (the base level in brackets
- * when the feedback rule moved it), the CPU time it has used and how many turns it has had. A task that burns its whole quantum every turn drops a
+ * when the feedback rule moved it), the CPU time it has used, how many turns it has had and how much memory (whole pages, src/mm/pmm) is charged to it. A task that burns its whole quantum every turn drops a
  * level; one that gives the CPU back early climbs again. */
 void term_cmd_ps(void) {
     char v[TERM_COLS + 1]; u32 l;
     static const char *const st[5] = { "free", "ready", "run", "sleep", "wait" };
-    l = 0; append_str(v, &l, sizeof(v), "ID PROGRAM       STATE PRI   CPU ms  RUNS"); term_print(v);
+    l = 0; append_str(v, &l, sizeof(v), "ID PROGRAM   STATE PRI CPU ms RUNS MEM"); term_print(v);
     int shown = 0;
     for (int i = 0; i < PW_MAX; i++) {
         mwrs_task_info_t ti;
         if (!pws[i].used || pws[i].sid < 0 || mwrs_sched_info(pws[i].sid, &ti) != 0) continue;
         l = 0;
         append_uint(v, &l, sizeof(v), (u32)pws[i].sid); while (l < 3) append_str(v, &l, sizeof(v), " ");
-        append_str(v, &l, sizeof(v), pws[i].name); while (l < 15) append_str(v, &l, sizeof(v), " ");
-        append_str(v, &l, sizeof(v), st[ti.state < 5 ? ti.state : 0]); while (l < 21) append_str(v, &l, sizeof(v), " ");
+        append_str(v, &l, sizeof(v), pws[i].name); while (l < 13) append_str(v, &l, sizeof(v), " ");
+        append_str(v, &l, sizeof(v), st[ti.state < 5 ? ti.state : 0]); while (l < 19) append_str(v, &l, sizeof(v), " ");
         append_uint(v, &l, sizeof(v), ti.prio);
         if (ti.prio != ti.base_prio) { append_str(v, &l, sizeof(v), "("); append_uint(v, &l, sizeof(v), ti.base_prio); append_str(v, &l, sizeof(v), ")"); }
-        while (l < 27) append_str(v, &l, sizeof(v), " ");
-        append_uint(v, &l, sizeof(v), ti.cpu_ticks_lo); while (l < 35) append_str(v, &l, sizeof(v), " ");
-        append_uint(v, &l, sizeof(v), ti.runs);
+        while (l < 24) append_str(v, &l, sizeof(v), " ");
+        append_uint(v, &l, sizeof(v), ti.cpu_ticks_lo); while (l < 31) append_str(v, &l, sizeof(v), " ");
+        append_uint(v, &l, sizeof(v), ti.runs); while (l < 36) append_str(v, &l, sizeof(v), " ");
+        append_uint(v, &l, sizeof(v), (int)(mm_owner_pages(MM_OWNER_PROG0 + (u32)i) * 4u));
         term_print(v); shown++;
     }
     if (!shown) term_print("(no program is running)");

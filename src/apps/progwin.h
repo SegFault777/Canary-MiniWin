@@ -35,6 +35,7 @@
  * Needs: coro.h, mm.h, mwp.h, ui/widgets.h, ui/icon16.h, the window system (windows.h's WIN_ID_PROG; window.h's pw_win). */
 
 #include "kernel/rust.h"                      /* the scheduler's C interface (the Rust half, src/kernel/sched) */
+#include "mm/heap/mm.h"                         /* MM_OWNER_PROG0: the frame manager's owner numbers */
 
 #define PW_STACK_BYTES (128u * 1024u)         /* kernel code the program calls (file system, drawing) runs on this stack too */
 #define PW_SURF_BYTES  ((u32)VGA_MAX_W * (u32)VGA_MAX_H * 4u)     /* the largest screen; a smaller one uses the first part */
@@ -70,6 +71,8 @@ typedef struct {
 } pw_t;
 
 extern pw_t  pws[PW_MAX];
+#define PW_OWNER() (MM_OWNER_PROG0 + (u32)pw_sel)   /* the frame manager's owner number of the program window `pw` means: its pages are charged to it and only it can give them back */
+_Static_assert(MM_OWNER_PROG0 + PW_MAX <= MM_OWNERS, "the frame manager has fewer owners than there are program windows");
 #define pw (pws[pw_sel])                       /* the program window pw_select() / pw_sel names -- every pw_* function below works on it */
 extern pw_t *pw_cur;
 

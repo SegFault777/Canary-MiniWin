@@ -9,9 +9,16 @@
   of the same name: 145 `.c` files, each compiled on its own and linked by `build.sh`. `tools/split_modules.py` (libclang) did the mechanical part. `src/init/main.c` is
   only `kmain()`; the boot is `init/early.c` and `init/init.c`. Nothing depends on include order any more, and `tools/test/check_headers.sh` proves that every header
   compiles on its own. Compared screen by screen with the build from before the split, the classic theme, Files, Start menu and Settings screens are pixel-identical.
-* **A Rust half** (`Cargo.toml`, crate `mwrs` = 1.1.0-15, `#![no_std]`, no `alloc`): the scheduler (`sched.rs`, `ffi.rs`), a bitmap library (not used by C yet) and the panic
+* **A Rust half** (`Cargo.toml`, crate `mwrs` = 1.1.0-15, `#![no_std]`, no `alloc`): the scheduler (`sched.rs`, `ffi.rs`), the page-frame manager (`src/mm/pmm/`), a bitmap library and the panic
   handler. `include/kernel/rust.h` is the one place where C and Rust meet (`mwrs_*` implemented in Rust, `mw_rust_*` in C); `tools/test/check_rust_abi.py` compares it with
   both sides on every build, and `tools/test/run_host_rust.sh` adds `cargo test --lib`.
+* **Page frames are managed in Rust, and every page has an owner** (1.1-alpha-15-n). Which 4 KB pages of the managed range (`0xA00000` up to the end of RAM) are taken used to be a
+  bitmap handled by `mm.c`; it is now `src/mm/pmm/` (`pmm.rs`, `ffi.rs`), built on the bitmap library, called through seven `mwrs_pmm_*` functions of `rust.h`. Next to the bitmap sits an
+  owner map (one byte per page) in the same first pages of the range, so the manager still costs no `.bss`. An owner is the kernel (0) or a program window (1 to 4, `PW_OWNER()`); the
+  pages of a program's address space, stack, window surface and heap blocks are charged to its window. Pages can only be given back by their owner: a program window's by that window,
+  the kernel's by the kernel; any other free is refused and counted (`foreign_frees`), the groundwork for a memory limit per program. `mem` shows the largest free run and who holds
+  how much, `ps` has a MEM column (KB), and `mm_check()` also has the frame manager recount its tables. `Bitmap` became `Bits<T>` (an array, or a view of memory that is not ours).
+  The page-frame code has 16 Rust unit tests (the frame manager and the bitmap) and the host memory test now links the Rust crate (owners, damage to the tables, pointers whose page number would wrap 32 bits).
 * **A preemptive scheduler.** The PIT ticks at 1 kHz (IRQ 0); four priority levels, round-robin inside a level, a 5-tick quantum, demotion for tasks that always use their
   whole slice, aging, sleeping and blocking. Every program window is a task, so a ring-3 program that never calls the system (`sdk/examples/spin.c`, installed as
   SPIN.MWP) no longer freezes the desktop. MiniShell's `ps` lists the tasks. The kernel itself is not preempted, and there are no locks yet.

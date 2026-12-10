@@ -3,7 +3,8 @@
 #define MW_MM_H
 #include "kernel/types.h"
 
-/* mm.h -- the kernel's memory manager (1.1-alpha-10): a page-frame allocator and a heap on top of it.
+/* mm.h -- the kernel's memory manager (1.1-alpha-10): a page-frame allocator and a heap on top of it. (Since 1.1-alpha-15-n the frame
+ * bookkeeping is Rust: src/mm/pmm/, called through include/kernel/rust.h; this file and mm.c keep the pointers, the zeroing, the heap and the numbers.)
  *
  * WHAT CHANGED. Until alpha-9 there was no allocator at all: every buffer sat at a fixed, named address (memmap.h) and
  * everything above the last fixed region (0x900000 and up -- on the usual 128 MB machine, 119 MB) was simply unused. That
@@ -12,15 +13,20 @@
  * run time" -- a program asking for a work buffer, a file manager listing a large folder, a decompressor -- had nowhere to
  * ask. Now it does.
  *
- *   mm_page_alloc / mm_pages_alloc(n) / mm_pages_free   whole 4 KB pages (n contiguous), zero-filled on request
+ *   mm_page_alloc / mm_pages_alloc(n) / mm_pages_free   whole 4 KB pages (n contiguous), zero-filled on request; the *_zo / *_o forms name
+ *                                                        an OWNER (the kernel, or a program window) -- see below
  *   kmalloc / kzalloc / krealloc / kfree                 any size, 16-byte aligned, from a heap built out of those pages
  *   mm_stats / mm_check                                  numbers for the `mem` command, and a full integrity walk
  *
  * HOW IT IS BUILT.
- *  - The managed range is [0x900000, top of RAM) clamped to 1 GB (E801h's total, saved by stage 2 at 0x9200). Its first pages
- *    hold the allocation bitmap (1 bit per page), so the manager costs no .bss.
+ *  - The managed range is [0xA00000, top of RAM) clamped to 1 GB (E801h's total, saved by stage 2 at 0x9200). Its first pages
+ *    hold the frame tables (a bitmap, 1 bit per page, and an owner map, 1 byte per page), so the manager costs no .bss.
  *  - mm_pages_alloc() is first-fit over that bitmap, starting from a rolling hint so freed low pages are found again on the
  *    next wrap. Freeing a page that is not allocated is counted (mm_stat_bad_frees) and ignored, never trusted.
+ *  - Every page has an OWNER: 0 is the kernel, MM_OWNER_PROG0 + i is program window i. Pages can only be given back by their owner (a
+ *    program window's pages by that window, at its end); a free by somebody else is refused and counted (foreign_frees), and
+ *    mm_owner_pages() says how many pages each owner holds -- the numbers `mem` and `ps` show, and the base for a memory limit.
+ *    kmalloc'd blocks are the kernel's (the heap's chunks are kernel pages).
  *  - The heap is a list of up to 16 chunks, each a run of pages (64 KB minimum), divided into blocks that each start with a
  *    16-byte header: {size, size of the block before it, magic, state}. Blocks are laid out back to back, so the next block is
  *    at +size and the previous at -prev_size: freeing merges with both neighbours in O(1), and a chunk that becomes ONE free
@@ -49,22 +55,27 @@ typedef struct { u8 *base; u32 bytes; } mm_chunk_t;
 
 typedef struct {
     u32 total_pages, free_pages, used_pages;      /* the managed range, in 4 KB pages */
+    u32 foreign_frees;                            /* pages somebody tried to free that belong to another owner (also counted in bad_frees) */
     u32 heap_chunks, heap_bytes, heap_used, heap_free, heap_largest_free;   /* heap_bytes = chunk bytes; used/free count payload+header */
     u32 allocs, frees, bad_frees, failed_allocs;
 } mm_stats_t;
 
-extern u8  *mm_bitmap;
+#define MM_OWNERS       8u                      /* owners the frame manager knows (src/mm/pmm/pmm.rs OWNERS) */
+#define MM_OWNER_KERNEL 0u
+#define MM_OWNER_PROG0  1u                      /* program window i (ui/window.h, PW_MAX of them) owns MM_OWNER_PROG0 + i */
 
-static inline int  mm_bit(u32 p)       { return (mm_bitmap[p >> 3] >> (p & 7)) & 1; }
-static inline void mm_bit_set(u32 p)   { mm_bitmap[p >> 3] |= (u8)(1u << (p & 7)); }
-static inline void mm_bit_clr(u32 p)   { mm_bitmap[p >> 3] &= (u8)~(1u << (p & 7)); }
-
-/* n contiguous pages (n >= 1), or 0. The pages are NOT cleared unless zero is set. */
+/* n contiguous pages (n >= 1) for `owner`, or 0. The pages are NOT cleared unless zero is set. The short forms are the KERNEL's. */
+void *mm_pages_alloc_zo(u32 n, int zero, u32 owner);
 void *mm_pages_alloc_z(u32 n, int zero);
 void *mm_pages_alloc(u32 n);
 void *mm_page_alloc(void);
-/* Gives n pages back. A pointer that is not a page boundary inside the range, or pages that are not allocated, is counted and refused. */
+/* Gives n pages back. A pointer that is not a page boundary inside the range, pages that are not allocated, or pages of another owner is counted and
+ * refused (all or nothing). mm_pages_free() is the kernel giving back its own pages. */
+int mm_pages_free_o(void *p, u32 n, u32 owner);
 int mm_pages_free(void *p, u32 n);
+/* How many pages `owner` holds now; the largest run of free pages (walks the bitmap: for `mem`, not for hot paths). */
+u32 mm_owner_pages(u32 owner);
+u32 mm_largest_run_pages(void);
 
 /* ---------------------------------------------------------------- the heap */
 static inline mm_hdr_t *mm_next(const mm_chunk_t *c, mm_hdr_t *h) { u8 *n = (u8 *)h + h->size; return n >= c->base + c->bytes ? 0 : (mm_hdr_t *)n; }
@@ -81,7 +92,7 @@ int kfree(void *p);
 void mm_stats(mm_stats_t *s);
 /* Walks every heap block: headers must carry a valid magic, sizes must chain exactly to the end of the chunk, each block's
  * prev_size must equal the size of the block before it, and no two free blocks may sit side by side (they would have merged).
- * Also recounts the bitmap against the free-page counter. Returns the number of problems found (0 = healthy). */
+ * Also has the frame manager recount its tables against its counters. Returns the number of problems found (0 = healthy). */
 int mm_check(void);
 
 /* Boot: manage everything above the last fixed region. Stage 2 left the RAM size (KB, E801h) at 0x9200. */
