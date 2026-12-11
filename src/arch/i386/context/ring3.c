@@ -70,7 +70,7 @@ const char *r3_prepare(u32 loaded_bytes) {
     } else pw.r3_entry = (u32)(unsigned long)pw.entry;
     pw.slot_phys = (u32)(unsigned long)mm_pages_alloc_zo(R3_SLOT_PAGES, 1, PW_OWNER());
     if (!pw.slot_phys) return "Not enough memory to start it.";
-    for (u32 i = 0; i < loaded_bytes && i < R3_SLOT_PAGES * MM_PAGE; i++) ((u8 *)(unsigned long)pw.slot_phys)[i] = ((const u8 *)(unsigned long)R3_SLOT_BASE)[i];
+    mm_copy((void *)(unsigned long)pw.slot_phys, (const void *)(unsigned long)R3_SLOT_BASE, loaded_bytes < R3_SLOT_PAGES * MM_PAGE ? loaded_bytes : R3_SLOT_PAGES * MM_PAGE);
     for (u32 i = 0; i < R3_SLOT_PAGES; i++)
         if (!as_map_page(&pw.as, R3_SLOT_BASE + i * MM_PAGE, pw.slot_phys + i * MM_PAGE, PG_P | PG_RW | PG_US)) return "Not enough memory to start it.";
     u32 pages = R3_USTACK_BYTES / MM_PAGE + 1;

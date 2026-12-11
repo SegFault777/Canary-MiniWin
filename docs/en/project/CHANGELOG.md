@@ -19,6 +19,14 @@
   the kernel's by the kernel; any other free is refused and counted (`foreign_frees`), the groundwork for a memory limit per program. `mem` shows the largest free run and who holds
   how much, `ps` has a MEM column (KB), and `mm_check()` also has the frame manager recount its tables. `Bitmap` became `Bits<T>` (an array, or a view of memory that is not ours).
   The page-frame code has 16 Rust unit tests (the frame manager and the bitmap) and the host memory test now links the Rust crate (owners, damage to the tables, pointers whose page number would wrap 32 bits).
+* **What a ring-3 call costs, measured** (1.1-alpha-15-o). `sdk/examples/r3bench.c` times `int 0x80` with `rdtsc` in short batches (the smallest batch counts, so a
+  timer interrupt in the middle does not count) and `tools/test/qemu_r3bench.sh` runs it in QEMU with `-icount`, where the answer is a number of guest instructions that
+  is the same every run. An empty call is 57 instructions all told (the program's stub, `pushal`, the segment registers, the dispatcher, `iret`), a call with one checked
+  output buffer 169, one with a checked string of 24 letters 560 -- and `MEM_ALLOC` plus `MEM_FREE` of 64 bytes was 42,009, nearly all of it zeroing two pages one byte at a
+  time. Pages are now filled and copied with `rep stosl` / `rep movsl` (`mm_zero()`, `mm_copy()`): the same pair is 3,104. Starting a program zeroes about 130 KB (its
+  stack and slot), so it gains the same way. The entry path itself was left alone: at 57 instructions a program that makes a few hundred calls per frame spends some 20,000
+  instructions a frame in it, against the millions a desktop frame costs (an estimate -- the frame was not measured), and `sysenter` would change the program ABI for that. On real
+  hardware the segment loads and `iret` cost more than their instruction count, which neither QEMU mode here can show.
 * **A preemptive scheduler.** The PIT ticks at 1 kHz (IRQ 0); four priority levels, round-robin inside a level, a 5-tick quantum, demotion for tasks that always use their
   whole slice, aging, sleeping and blocking. Every program window is a task, so a ring-3 program that never calls the system (`sdk/examples/spin.c`, installed as
   SPIN.MWP) no longer freezes the desktop. MiniShell's `ps` lists the tasks. The kernel itself is not preempted, and there are no locks yet.

@@ -416,6 +416,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_js_test.c` | Unit tests for src/web/js.h (the JavaScript engine core). |
 | `tools/test/host_kern_test.c` | Kerning (src/gfx/font/font.h, 1.1-alpha-12): properties that must hold for EVERY pair of printable ASCII letters, checked against the real kernel code (font.h is included as it is; only... |
 | `tools/test/host_lz_test.c` | Host test for src/lib/lz/lz.h (the LZ4 block decoder) and the compressed Korean font table in the font pack (tools/gen_font_pack.py). |
+| `tools/test/host_memfill_test.c` | Mm_zero() and mm_copy() of src/mm/heap/mm.h, the target's `rep stosl` / `rep movsl` version (built here with gcc -m32, which defines __i386__ just as the kernel build does): every length... |
 | `tools/test/host_mm_test.c` | Src/mm/heap/mm.h on an ordinary array: the page allocator (contiguous runs, exhaustion, refused bad frees), the heap (alignment, split/merge, chunk growth and release, krealloc, double... |
 | `tools/test/host_msc_stub.h` |  |
 | `tools/test/host_msc_test.c` | The USB mass storage class driver (src/drivers/bus/usb/msc.c) against a FAKE Bulk-Only device on the build host. |
@@ -445,6 +446,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/qemu_plain.sh` | Boots a PRODUCTION image (no autotest code: the kernel is already close to its size budget, and qemu_shot.sh's extra code no longer fits) in QEMU and runs a monitor script (wait / move /... |
 | `tools/test/qemu_plain_http.sh` | Same idea as tls_e2e.sh but plain HTTP to tools/test/webserver.py on :80 (regression check for the TCP layer). |
 | `tools/test/qemu_power.py` | Without ACPI tables only the hypervisor ports are left. |
+| `tools/test/qemu_r3bench.sh` | What a ring-3 system call costs: installs sdk/examples/r3bench.c into a COPY of the image, boots it in QEMU, runs it from MiniShell and prints the line the program writes to the serial... |
 | `tools/test/qemu_shot.sh` | Boots the OS in QEMU with the autotest URL pointing at a page served from /tmp/www, runs a monitor script (waits, key presses, mouse clicks, screenshots) and prints the serial log's... |
 | `tools/test/qemu_storage.py` | Boots the OS in QEMU on every disk topology the storage layer is meant to handle, and checks the serial log. |
 | `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci` or `ohci`, on its EHCI or OHCI model). |
@@ -461,6 +463,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_hid.sh` | The USB HID keyboard code (src/drivers/bus/usb/hid.c): presses, releases, rollover and key repeat against the clock the kernel really uses (since the PIT became the 1 kHz tick:... |
 | `tools/test/run_host_img.sh` | The PNG / JPEG / GIF decoders -- against Pillow's decodes of tools/test/img_corpus/ (made with Pillow, plus hand-built Adam7 PNGs), with truncated and corrupted copies of every small... |
 | `tools/test/run_host_js.sh` | Host-side tests for the JavaScript engine (src/web/js.h) and its DOM glue (src/web/js_dom.h). |
+| `tools/test/run_host_memfill.sh` | Mm_zero() / mm_copy() (src/mm/heap/mm.h): the target's rep stosl / rep movsl code, compiled as 32-bit so that it is the code the kernel runs. |
 | `tools/test/run_host_mm.sh` | Src/mm/heap/mm.h (page allocator + heap) on an ordinary array, with the address and undefined-behaviour sanitizers on. |
 | `tools/test/run_host_msc.sh` | The USB mass storage class driver (src/drivers/bus/usb/msc.c) against a fake Bulk-Only device, on the build host, with ASan/UBSan. |
 | `tools/test/run_host_mwfs.sh` | Src/fs/mwfs/mwfs.h on a RAM disk: files, directories, a full volume, a randomized run against a model, and a crash sweep. |

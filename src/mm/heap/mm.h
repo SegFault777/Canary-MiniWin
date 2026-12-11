@@ -60,6 +60,29 @@ typedef struct {
     u32 allocs, frees, bad_frees, failed_allocs;
 } mm_stats_t;
 
+/* Filling and copying memory a page at a time. On the target these are `rep stosl` / `rep movsl` (the kernel is built -Os, where a byte loop costs about
+ * four instructions per byte: 16,000 for one page, measured with sdk/examples/r3bench.c); the 64-bit host tests get a plain loop, so the sanitizers still
+ * see every store. mm_copy() copies EXACTLY `bytes` bytes (the last 1 to 3 as bytes): ring3.c copies a program file into its page and must not carry
+ * stale bytes of the previous program past the end of the file. Both are for memory that does not overlap. */
+static inline void mm_zero(void *p, u32 bytes) {
+#ifdef __i386__
+    unsigned long c = bytes / 4u; u8 *b = (u8 *)p;
+    __asm__ volatile ("rep stosl" : "+D"(b), "+c"(c) : "a"(0) : "memory", "cc");
+    for (u32 i = 0; i < (bytes & 3u); i++) b[i] = 0;
+#else
+    for (u32 i = 0; i < bytes; i++) ((u8 *)p)[i] = 0;
+#endif
+}
+static inline void mm_copy(void *dst, const void *src, u32 bytes) {
+#ifdef __i386__
+    unsigned long c = bytes / 4u; u8 *d = (u8 *)dst; const u8 *s = (const u8 *)src;
+    __asm__ volatile ("rep movsl" : "+D"(d), "+S"(s), "+c"(c) : : "memory", "cc");
+    for (u32 i = 0; i < (bytes & 3u); i++) d[i] = s[i];
+#else
+    for (u32 i = 0; i < bytes; i++) ((u8 *)dst)[i] = ((const u8 *)src)[i];
+#endif
+}
+
 #define MM_OWNERS       8u                      /* owners the frame manager knows (src/mm/pmm/pmm.rs OWNERS) */
 #define MM_OWNER_KERNEL 0u
 #define MM_OWNER_PROG0  1u                      /* program window i (ui/window.h, PW_MAX of them) owns MM_OWNER_PROG0 + i */

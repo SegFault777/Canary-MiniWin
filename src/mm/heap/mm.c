@@ -34,7 +34,7 @@ void *mm_pages_alloc_zo(u32 n, int zero, u32 owner) {
     int first = mm_base ? mwrs_pmm_alloc(n, owner) : -1;
     if (first < 0) { mm_stat_failed++; return 0; }
     u8 *r = mm_base + (unsigned long)first * MM_PAGE;
-    if (zero) for (u32 i = 0; i < n * MM_PAGE; i++) r[i] = 0;
+    if (zero) mm_zero(r, n * MM_PAGE);
     return r;
 }
 

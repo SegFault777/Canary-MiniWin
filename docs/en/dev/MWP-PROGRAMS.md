@@ -92,7 +92,7 @@ including `mw_snprintf`), no global constructors, no floating point and no 64-bi
 a table in the program's own memory whose entries are tiny stubs that execute `int 0x80` (eax = a `MW_SYS_*` number, ebx ecx edx esi edi =
 arguments, the result in eax; a call with six arguments passes a pointer to an int array). The kernel side is [src/arch/i386/context/ring3.h](../../../src/arch/i386/context/ring3.h).
 
-What the CPU then enforces, and `examples/ring3.c` lets you try (keys 1-7):
+What the CPU then enforces, and `examples/ring3.c` lets you try (keys 1-7); `examples/r3bench.c` times the calls themselves (`tools/test/qemu_r3bench.sh`):
 - a read or write of anything that is not the program's own pages -- the kernel's code or data, the syscall table page (0x8F0000), the null
   page, the video memory -- is a **page fault**; `cli`, `in`, `out`, `lgdt`, `mov cr3` are a **general protection fault**; a runaway recursion
   hits the **guard page** under the program's 64 KB stack. Each stops *only that program*; the status line names the fault and the address.
