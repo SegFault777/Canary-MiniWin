@@ -439,6 +439,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_x509_test.c` | Certificate-extension handling (audit M-02): critical extensions we do not understand must make a certificate unacceptable, and keyUsage must agree with the certificate's role (TLS... |
 | `tools/test/mk_oobe_image.sh` | Usage: tools/test/mk_oobe_image.sh OUT.img -- a copy of the image whose root volume has no SYSTEM.CFG (as an installer would leave it) but has the licence texts |
 | `tools/test/mkcerts.sh` | Throwaway test PKI for the QEMU end-to-end TLS tests (tls_e2e.sh). |
+| `tools/test/qemu_instances.sh` | How many copies of a program can run (1.1-alpha-15-p): builds a single-instance variant of sdk/examples/spin.c (`@mwp instances: single`), installs it as ONCE.MWP into a COPY of the... |
 | `tools/test/qemu_iso.sh` | End-to-end test of the LIVE ISO in QEMU (1.1-alpha-13): 1. |
 | `tools/test/qemu_mon.py` | Drives a running QEMU through its monitor socket: a tiny script language, one command per argument. |
 | `tools/test/qemu_osinst.sh` | End-to-end test of the terminal's `os-inst` in QEMU: install MiniWin onto a second disk (whole disk, and a partition of an MBR disk with a blank boot-code area), then boot the TARGET... |

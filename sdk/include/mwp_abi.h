@@ -139,6 +139,9 @@ enum {
 enum { MW_CURSOR_ARROW = 0, MW_CURSOR_HELP, MW_CURSOR_HAND, MW_CURSOR_IBEAM, MW_CURSOR_WAIT, MW_CURSOR_WAIT_ARROW, MW_CURSOR_MOVE, MW_CURSOR_NO,
        MW_CURSOR_PEN, MW_CURSOR_HRESIZE, MW_CURSOR_VRESIZE, MW_CURSOR_DIAG_NWSE, MW_CURSOR_DIAG_NESW, MW_CURSOR_COUNT };
 #define MWP_FLAG_RING3 8u           /* mwp trailer flag (tools/mwp_pack.py --ring3): run this program in ring 3 with ABI 3 */
+#define MWP_FLAG_SINGLE 16u         /* mwp trailer flag (tools/mwp_pack.py --single, or the source comment "@mwp instances: single"): only ONE copy of this program runs at a time;
+                                     * starting it again brings the running window to the front. Without it a program can be started as often as there are free program windows.
+                                     * (A kernel before 1.1-alpha-15-p does not know the bit and takes the trailer as damaged: use it only for that kernel or a newer one.) */
 
 #define MWP_SYSCALL_TABLE_ADDR 0x8F0000u      /* must equal src/arch/i386/mm/memmap.h's MW_MWP_SYSCALL_ADDR (the kernel asserts it) */
 

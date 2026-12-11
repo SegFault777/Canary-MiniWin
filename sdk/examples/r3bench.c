@@ -2,6 +2,7 @@
 /* @mwp title: R3Bench */
 /* @mwp abi: 3 */
 /* @mwp ring3 */
+/* @mwp instances: single */
 /* r3bench.c -- how much a ring-3 program pays to ask the kernel for something (SDK example, 1.1-alpha-15-o). It times, with rdtsc, a loop of
  * `int 0x80` calls of four kinds and prints the cost of ONE call (the loop's own cost taken out), in its window and on the serial port
  * ("R3BENCH ..."), so a change to the entry path can be judged by a number:

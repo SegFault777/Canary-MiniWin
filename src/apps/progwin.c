@@ -124,6 +124,14 @@ const char *pw_launch_args(int slot, const char *name, const char *args) {
     { int r = pw_pick(0); if (r < 0) return pw_pick_error(r); }
     mwp_entry_fn entry = mwp_load(slot);
     if (!entry) return mwp_load_error ? mwp_load_error : "Failed to load or run.";
+    if (mwp_loaded_flags & MWP_FLAG_SINGLE) {                           /* the program asked (SDK: `@mwp instances: single`) to run only once at a time: show the one that runs */
+        for (int i = 0; i < PW_MAX; i++)
+            if (pws[i].used && !pws[i].finished && !pws[i].fullscreen && pws[i].slot == slot) {
+                if (win_is_minimized(WIN_ID_PROG + i)) win_restore(WIN_ID_PROG + i);
+                win_z_raise(WIN_ID_PROG + i);
+                return "Only one copy of that program can run.";
+            }
+    }
     int native_r3 = (mwp_loaded_flags & MWP_FLAG_RING3) != 0;
     int want_r3 = native_r3 || pg_enabled;                              /* with memory protection EVERY program runs in ring 3; a classic one through the compat runtime */
     u32 r3_bytes = mwp_loaded_bytes;

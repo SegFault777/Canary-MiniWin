@@ -58,6 +58,13 @@ against the file's length (`src/kernel/syscall/mwp_trailer.h`, tested on damaged
 the kernel read outside the file. The icons show on the desktop, in the title bar and task bar of the program's window, and in MiniFiles'
 `/progs` list (`src/kernel/syscall/mwp_meta.h`). `build_mwp.sh` takes `NAME.png` beside `NAME.c` as the icon and the comments `/* @mwp title: Name */` and
 `/* @mwp abi: 3 */` for the rest; or pass `--icon`, `--title`, `--abi`. A program can also set its window icon at run time (`sys.set_icon`).
+
+**How many copies can run.** By default a program can be started as often as there are free program windows (`PW_MAX`, 4 in all, shared by every program): two
+Tetris windows next to each other work, each in an address space of its own. A program that must not run twice (it keeps a file open, it owns a device, it is a
+benchmark) says so with `/* @mwp instances: single */` in its source, or `build_mwp.sh --single`: the file is marked `MWP_FLAG_SINGLE` (trailer flag 16), and
+starting it again does not start a second copy but brings the running window to the front (restoring it if it is minimised) and says why. `/* @mwp instances: multiple */`
+is the default and is only there to be explicit. This needs a kernel of 1.1-alpha-15-p or newer: an older one does not know the flag and takes the whole trailer as
+damaged (the program then runs without its icon, title and ring-3 mark). The Setting window is not a program in this sense and always stays a single window.
 A program file may be up to 60 KB (`PROG_MAX_BYTES` = 61,440 = the loader's whole slot, SDK 3.0; it was 32 KB) including the trailer.
 
 ## Running in a window (alpha-11)

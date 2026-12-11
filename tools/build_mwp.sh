@@ -7,7 +7,9 @@
 # slots on disk (see install_mwp.py, run after this script) and loaded
 # at runtime by src/kernel/syscall/mwp.h's mwp_run(), never linked into kernel.elf.
 #
-# Usage: tools/build_mwp.sh programs/greeter.c [--icon icon.png] [--title "Name"] [--abi N] [--ring3]
+# Usage: tools/build_mwp.sh programs/greeter.c [--icon icon.png] [--title "Name"] [--abi N] [--ring3] [--single]
+#   --single (or a comment line  /* @mwp instances: single */  in the source) lets only ONE copy of the program run at a time (MWP_FLAG_SINGLE); starting it again
+#   brings the running window to the front. `/* @mwp instances: multiple */` is the default: as many copies as there are free program windows.
 #   --ring3 (or a comment line  /* @mwp ring3 */  in the source) builds the program for RING 3: it is compiled with -DMW_RING3 and the stack protector
 #   (-fstack-protector-strong, canary = __stack_chk_guard of mw_abi3.h), so miniwin.h gives it the
 #   `int 0x80` system call stubs of sdk/include/mw_abi3.h instead of the fixed-address table, and the file is marked MWP_FLAG_RING3 (minimum ABI 4)
@@ -27,13 +29,14 @@ if [ $# -lt 1 ]; then
 fi
 
 SRC="$1"; shift
-ICON=""; TITLE=""; ABI=""; RING3=0
+ICON=""; TITLE=""; ABI=""; RING3=0; SINGLE=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --icon)  ICON="$2"; shift 2 ;;
         --title) TITLE="$2"; shift 2 ;;
         --abi)   ABI="$2"; shift 2 ;;
         --ring3) RING3=1; shift ;;
+        --single) SINGLE=1; shift ;;
         *) echo "build_mwp: unknown option $1"; exit 1 ;;
     esac
 done
@@ -42,6 +45,7 @@ done
 [ -z "$TITLE" ] && TITLE=$(grep -oP '@mwp title:\s*\K[^*]+?(?=\s*\*/|$)' "$SRC" | head -1 || true)
 [ -z "$ABI" ] && ABI=$(grep -oP '@mwp abi:\s*\K[0-9]+' "$SRC" | head -1 || true)
 grep -q '@mwp ring3' "$SRC" && RING3=1
+grep -qP '@mwp instances:\s*single' "$SRC" && SINGLE=1
 [ "$RING3" = "1" ] && [ -z "$ABI" ] && ABI=4
 NAME=$(basename "$SRC" .c)
 BUILD="build"
@@ -65,9 +69,9 @@ ld -m elf_i386 -T linker/i386/mwp_link.ld -nostdlib --gc-sections \
     -o "$BUILD/$NAME.elf" "$BUILD/$NAME.o"
 objcopy -O binary "$BUILD/$NAME.elf" "$BUILD/$NAME.mwp"
 
-if [ -n "$ICON$TITLE$ABI" ] || [ "$RING3" = "1" ]; then
+if [ -n "$ICON$TITLE$ABI" ] || [ "$RING3" = "1" ] || [ "$SINGLE" = "1" ]; then
     echo "[+] Packing metadata (icon: ${ICON:-none}, title: ${TITLE:-none}, abi: ${ABI:-1})..."
-    python3 tools/mwp_pack.py "$BUILD/$NAME.mwp" "$BUILD/$NAME.mwp.packed" ${ICON:+--icon "$ICON"} ${TITLE:+--title "$TITLE"} --abi "${ABI:-1}" $([ "$RING3" = "1" ] && echo --ring3)
+    python3 tools/mwp_pack.py "$BUILD/$NAME.mwp" "$BUILD/$NAME.mwp.packed" ${ICON:+--icon "$ICON"} ${TITLE:+--title "$TITLE"} --abi "${ABI:-1}" $([ "$RING3" = "1" ] && echo --ring3) $([ "$SINGLE" = "1" ] && echo --single)
     mv "$BUILD/$NAME.mwp.packed" "$BUILD/$NAME.mwp"
 fi
 

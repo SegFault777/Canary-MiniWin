@@ -14,7 +14,7 @@ int mwp_trailer_parse(const u8 *img, u32 len, mwp_trailer_t *out) {
     u32 payload = MWP_LE32(8), i16 = MWP_LE32(12), i32 = MWP_LE32(16), tit = MWP_LE32(20), abi = MWP_LE32(24);
     #undef MWP_LE32
     u32 end = len - 32;
-    if (ver != 1 || (flags & ~15u) || payload == 0 || payload > end) return 0;
+    if (ver != 1 || (flags & ~31u) || payload == 0 || payload > end) return 0;
     if ((flags & 1) && (i16 < payload || i16 > end || end - i16 < 1024u)) return 0;
     if ((flags & 2) && (i32 < payload || i32 > end || end - i32 < 4096u)) return 0;
     if (flags & 4) {                                                 /* the title must end in a NUL inside the file */

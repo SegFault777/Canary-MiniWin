@@ -75,10 +75,11 @@ def scale(w, h, px, n):
             out += bytes((sr // sa, sg // sa, sb // sa, a)) if sa else bytes((0, 0, 0, 0))
     return bytes(out)
 
-def pack(data, icon=None, title=None, abi=1, ring3=False):
+def pack(data, icon=None, title=None, abi=1, ring3=False, single=False):
     if data[-32:-28] == b"MWPX":                       # already packed: start again from the program proper
         data = data[:struct.unpack("<I", data[-24:-20])[0]]
     payload = len(data); body = bytearray(data); flags = 0; i16 = i32 = tit = 0
+    if single: flags |= 16                                # MWP_FLAG_SINGLE: one copy at a time. (Kernels before 1.1-alpha-15-p do not know the bit and take the whole trailer as damaged: they run the file as a program without a trailer.)
     if ring3: flags |= 8; abi = max(abi, 4)               # MWP_FLAG_RING3 (sdk/include/mwp_abi.h): runs in ring 3 with the int 0x80 ABI, which only ABI 4 kernels have
     if title:
         tb = title.encode("utf-8")[:23] + b"\0"; tit = len(body); body += tb; flags |= 4
@@ -94,7 +95,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="append the metadata trailer to a .mwp")
     ap.add_argument("inp"); ap.add_argument("out"); ap.add_argument("--icon"); ap.add_argument("--title"); ap.add_argument("--abi", type=int, default=1)
     ap.add_argument("--ring3", action="store_true", help="mark the program as a ring-3 (ABI 3, int 0x80) program")
+    ap.add_argument("--single", action="store_true", help="only one copy of the program may run at a time (the default is: as many as there are free program windows)")
     a = ap.parse_args()
-    out = pack(open(a.inp, "rb").read(), a.icon, a.title, a.abi, a.ring3)
+    out = pack(open(a.inp, "rb").read(), a.icon, a.title, a.abi, a.ring3, a.single)
     open(a.out, "wb").write(out)
     print(f"  mwp_pack: {len(out)} bytes ({len(out) - len(open(a.inp, 'rb').read())} of metadata)")

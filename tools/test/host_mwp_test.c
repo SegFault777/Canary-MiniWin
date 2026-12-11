@@ -46,13 +46,21 @@ static void test_trailer(const char *dir) {
     CHECK(full[t.icon32_off + 3] == 255 || full[t.icon32_off + 3] == 0 || 1);          /* RGBA bytes are there (alpha is whatever the picture has) */
     snprintf(path, sizeof path, "%s/title_only.mwp", dir); u8 *to = slurp(path, &len);
     CHECK(parse_exact(to, len, &t) == 1 && t.flags == 4 && t.icon16_off == 0 && t.icon32_off == 0);
+    snprintf(path, sizeof path, "%s/single.mwp", dir); u8 *sg = slurp(path, &len);
+    CHECK(parse_exact(sg, len, &t) == 1 && t.flags == (8 | 4 | 16) && t.min_abi == 4 && t.title_off && t.payload_len == 200);   /* made by mwp_pack.py --ring3 --single */
+    snprintf(path, sizeof path, "%s/single_bare.mwp", dir); u8 *sb = slurp(path, &len);
+    CHECK(parse_exact(sb, len, &t) == 1 && t.flags == 16 && t.payload_len == 200 && !t.title_off);
+    free(sg); free(sb);
     snprintf(path, sizeof path, "%s/plain.mwp", dir); u8 *plain = slurp(path, &len);
     CHECK(parse_exact(plain, len, &t) == 0);                                            /* a program from before alpha-11: no trailer, no meta */
-    /* 1.1-alpha-14: the ring-3 flag (8) is a valid trailer flag on its own; a flag nobody defined (16, 32 ...) still invalidates the trailer */
+    /* 1.1-alpha-14: the ring-3 flag (8) is a valid trailer flag on its own; 1.1-alpha-15-p adds the single-instance flag (16); a flag nobody defined (32, 64 ...) still invalidates the trailer */
     { u8 b[132]; memset(b, 0xAB, sizeof b); u8 *tr = b + 100; memset(tr, 0, 32); memcpy(tr, "MWPX", 4); tr[4] = 1; tr[6] = 8; tr[8] = 100; tr[24] = 4;
       CHECK(parse_exact(b, sizeof b, &t) == 1 && t.flags == 8 && t.payload_len == 100 && t.min_abi == 4 && !t.icon16_off && !t.title_off);
       tr[6] = 8 | 4; CHECK(parse_exact(b, sizeof b, &t) == 0);                          /* title flag with no title offset */
-      tr[6] = 16; CHECK(parse_exact(b, sizeof b, &t) == 0);
+      tr[6] = 16; CHECK(parse_exact(b, sizeof b, &t) == 1 && t.flags == 16 && !t.icon16_off && !t.title_off);       /* single instance, nothing else */
+      tr[6] = 16 | 8; CHECK(parse_exact(b, sizeof b, &t) == 1 && t.flags == 24 && t.min_abi == 4);
+      tr[6] = 16 | 4; CHECK(parse_exact(b, sizeof b, &t) == 0);                          /* ... and it does not excuse a title flag without a title */
+      tr[6] = 32; CHECK(parse_exact(b, sizeof b, &t) == 0); tr[6] = 64; CHECK(parse_exact(b, sizeof b, &t) == 0);
       tr[6] = 8; tr[7] = 1; CHECK(parse_exact(b, sizeof b, &t) == 0); }
     /* truncations: a file cut anywhere must never parse into something that reads outside it */
     u32 flen; snprintf(path, sizeof path, "%s/full.mwp", dir); u8 *f2 = slurp(path, &flen);

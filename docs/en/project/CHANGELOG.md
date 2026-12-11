@@ -19,6 +19,13 @@
   the kernel's by the kernel; any other free is refused and counted (`foreign_frees`), the groundwork for a memory limit per program. `mem` shows the largest free run and who holds
   how much, `ps` has a MEM column (KB), and `mm_check()` also has the frame manager recount its tables. `Bitmap` became `Bits<T>` (an array, or a view of memory that is not ours).
   The page-frame code has 16 Rust unit tests (the frame manager and the bitmap) and the host memory test now links the Rust crate (owners, damage to the tables, pointers whose page number would wrap 32 bits).
+* **Codenames** (1.1-alpha-15-p). A release series has a star for a name now: 1.1-alpha is *Proxima Centauri*, 1.1-beta to 1.1 will be *Orkaria*, 1.2-alpha *Noquisi*
+  (the plan, and why, is in the roadmap). `MW_CODENAME` in `version.h` is shown by MiniShell's `ver` and `fetch`; `check_version.sh` wants the README to say the same.
+* **A program can say how many copies of it may run** (1.1-alpha-15-p). Programs could always be started more than once (as many as there are free program windows,
+  4 in all); now the SDK can forbid it: `/* @mwp instances: single */` in the source, or `build_mwp.sh --single` / `mwp_pack.py --single`, sets trailer flag 16
+  (`MWP_FLAG_SINGLE`, which the trailer parser accepts now), and starting such a program a second time brings the running window to the front instead and says why.
+  `sdk/examples/r3bench.c` is the first user (two benchmarks at once would spoil each other's numbers). Kernels before this one take a trailer with the flag as
+  damaged. The Setting window stays a single window.
 * **What a ring-3 call costs, measured** (1.1-alpha-15-o). `sdk/examples/r3bench.c` times `int 0x80` with `rdtsc` in short batches (the smallest batch counts, so a
   timer interrupt in the middle does not count) and `tools/test/qemu_r3bench.sh` runs it in QEMU with `-icount`, where the answer is a number of guest instructions that
   is the same every run. An empty call is 57 instructions all told (the program's stub, `pushal`, the segment registers, the dispatcher, `iret`), a call with one checked

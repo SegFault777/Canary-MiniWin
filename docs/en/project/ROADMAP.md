@@ -1,5 +1,20 @@
 # Roadmap and known limits
 
+## Codenames
+
+Every release series has a star for a name (`MW_CODENAME` in `include/kernel/version.h`, shown by `ver` and `fetch`, and in the README). 1.1 to 1.4 are named after main-sequence
+stars of the spectral types L and M (red dwarfs), 1.5 to 1.8 after K-type main-sequence stars; what comes after that is not decided.
+
+| Series | Codename | The star |
+|---|---|---|
+| 1.1-alpha | **Proxima Centauri** | the nearest star to the Sun, a red dwarf (M5.5) |
+| 1.1-beta, 1.1-rc, 1.1 | **Orkaria** | GJ 1214, a red dwarf (M4.5V); the IAU's NameExoWorlds 2022 name, from the Maa language: the red ochre young warriors wear |
+| 1.2-alpha | **Noquisi** | GJ 436, a red dwarf (M3V); the IAU's NameExoWorlds 2022 name, submitted from the United States and written in the Cherokee syllabary (ᏃᏈᏏ) |
+| later 1.2 to 1.4 | *Añañuca* is still free | GJ 367, a red dwarf (M1V); a red wildflower of Chile |
+
+The three names for 1.1-beta onwards were given by the project owner; Orkaria and Noquisi were picked because the stars get hotter and bigger from one series to the next
+(M5.5, M4.5, M3, M1), on the way to the K dwarfs of 1.5. 1.2-alpha takes one of the two names 1.1-beta did not use.
+
 ## Where 1.1-alpha-14 stands
 
 Since alpha-13 (the live ISO, the INSTALL window, the Control Panel): **ring 3** (programs built with `--ring3` run in protected user mode) and **paging**

@@ -8,5 +8,8 @@
 #define MW_VERSION      "1.1-alpha-15"
 #define MW_VERSION_UP   "1.1-ALPHA-15"
 #define MW_SLOGAN       "Mini OS, Many Things."
+/* The codename of this release series (docs/en/project/ROADMAP.md, "Codenames"): a star. 1.1-alpha is Proxima Centauri; check_version.sh wants README.md and
+ * README_ko.md to say the same name. */
+#define MW_CODENAME     "Proxima Centauri"
 
 #endif

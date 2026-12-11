@@ -547,6 +547,7 @@ static void term_cmd_fetch(void) {
     term_print("  miniwin@terminal");
     term_print("  ----------------");
     term_fetch_kv("OS", "MiniWin " MW_VERSION " i386");
+    term_fetch_kv("Codename", MW_CODENAME);
 
     u32 s = net_wall_elapsed(sysinfo_boot_s);
     l = 0;
@@ -1086,6 +1087,7 @@ void term_menu_action(int menu, int item) {
         if (item == 0) {
             term_print("MiniShell - the MiniWin shell");
             term_print("  " MW_VERSION ", " MW_SLOGAN);
+            term_print("  codename " MW_CODENAME);
             term_print("  ? lists every command");
         } else term_cmd_help();
     }

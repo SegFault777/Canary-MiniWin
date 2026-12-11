@@ -10,4 +10,8 @@ grep -q "\*\*Current version: $V\*\*" README.md || { echo "README.md does not sa
 grep -q "\*\*현재 버전: $V\*\*" README_ko.md || { echo "README_ko.md does not say '현재 버전: $V'"; exit 1; }
 FIRST=$(grep -m1 '^## MiniWin ' docs/en/project/CHANGELOG.md | sed 's/^## MiniWin \([^ ]*\).*/\1/')
 [ "$FIRST" = "$V" ] || { echo "docs/en/project/CHANGELOG.md's newest entry is $FIRST, not $V"; exit 1; }
-echo "version $V: include/kernel/version.h, README.md, README_ko.md and docs/en/project/CHANGELOG.md agree"
+CODE=$(sed -n 's/^#define MW_CODENAME  *"\(.*\)"/\1/p' include/kernel/version.h)
+[ -n "$CODE" ] || { echo "version.h: no MW_CODENAME"; exit 1; }
+grep -q "codename \*$CODE\*" README.md || { echo "README.md does not say 'codename *$CODE*'"; exit 1; }
+grep -q "코드네임 \*$CODE\*" README_ko.md || { echo "README_ko.md does not say '코드네임 *$CODE*'"; exit 1; }
+echo "version $V: include/kernel/version.h, README.md, README_ko.md and docs/en/project/CHANGELOG.md agree, and so do the codename ($CODE) in README.md and README_ko.md"

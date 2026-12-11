@@ -21,6 +21,8 @@ prog = bytes(random.Random(5).randrange(256) for _ in range(200))
 open(d + "/plain.mwp", "wb").write(prog)
 open(d + "/full.mwp", "wb").write(mwp_pack.pack(prog, d + "/icon.png", "MiniCalc", 3))
 open(d + "/title_only.mwp", "wb").write(mwp_pack.pack(prog, None, "OnlyTitle", 1))
+open(d + "/single.mwp", "wb").write(mwp_pack.pack(prog, None, "Once", 4, True, True))        # ring-3 + single: flags 8 | 4 | 16
+open(d + "/single_bare.mwp", "wb").write(mwp_pack.pack(prog, None, None, 1, False, True))   # nothing but the single-instance flag
 # packing an already packed file starts again from the program proper (same bytes, not a trailer on a trailer)
 assert mwp_pack.pack(open(d + "/full.mwp", "rb").read(), d + "/icon.png", "MiniCalc", 3) == open(d + "/full.mwp", "rb").read()
 PY
