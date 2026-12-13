@@ -26,7 +26,7 @@
 #define PART_NEW_TYPE   0xDA            /* "non-file-system data": what `part create` marks new partitions with */
 #define PART_MAX_VOL    (16u * 1024u * 1024u)   /* sectors of a volume `part format` writes (8 GB): the rest of a bigger target stays unused */
 
-typedef struct { int active; int op; char id1[16], id2[16]; st_target_t t1, t2; } part_pending_t;
+typedef struct { int active; int owner; int op; char id1[16], id2[16]; st_target_t t1, t2; } part_pending_t;
 enum { PART_OP_NONE = 0, PART_OP_FORMAT, PART_OP_DELETE, PART_OP_MERGE };
 extern part_pending_t part_pending;
 

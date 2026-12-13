@@ -63,8 +63,10 @@ void render_frame(int mouse_x, int mouse_y, const char *status_msg) {
             draw_setting_window();
         } else if (id == WIN_ID_WEB) {
             draw_web_window();
-        } else if (id == WIN_ID_TERMINAL) {
+        } else if (TERM_IS(id)) {
+            int keep = term_push(id);                      /* each MiniShell is drawn as itself; the active one is the active one again afterwards */
             draw_terminal_window();
+            term_pop(keep);
         } else if (id == WIN_ID_FILES) {
             draw_files_window();
         } else if (PW_IS(id)) {

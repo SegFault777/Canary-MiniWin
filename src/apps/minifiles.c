@@ -539,12 +539,11 @@ void files_open_window(void) {
 
 /* ---------------------------------------------------------------- actions */
 static void fx_type_into_shell(const char *cmd, const char *arg) {
-    if (term_pw_mode != TP_NONE) { term_win.open = 1; term_win.minimized = 0; win_z_raise(WIN_ID_TERMINAL); return; }   /* the input line is a password prompt: do not type into it */
+    term_pick_for_shell();                                            /* the shell to type into: the active one, else the one in front, else a new one */
+    if (term_pw_mode != TP_NONE) return;                              /* the input line is a password prompt: do not type into it */
     term_input_len = 0; term_input_buf[0] = 0;
     for (u32 i = 0; cmd[i]; i++) kstrcpy_append(term_input_buf, &term_input_len, sizeof(term_input_buf), cmd[i]);
     for (u32 i = 0; arg[i]; i++) kstrcpy_append(term_input_buf, &term_input_len, sizeof(term_input_buf), arg[i]);
-    term_win.open = 1; term_win.minimized = 0;
-    win_z_raise(WIN_ID_TERMINAL);
     term_input_focused = 1;
 }
 

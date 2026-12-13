@@ -19,6 +19,14 @@
   the kernel's by the kernel; any other free is refused and counted (`foreign_frees`), the groundwork for a memory limit per program. `mem` shows the largest free run and who holds
   how much, `ps` has a MEM column (KB), and `mm_check()` also has the frame manager recount its tables. `Bitmap` became `Bits<T>` (an array, or a view of memory that is not ours).
   The page-frame code has 16 Rust unit tests (the frame manager and the bitmap) and the host memory test now links the Rust crate (owners, damage to the tables, pointers whose page number would wrap 32 bits).
+* **MiniShell can be open four times** (1.1-alpha-15-q). It was one window with its state in globals; now everything a shell keeps (scrollback, input line, login, the YES of
+  an install, its current directory) is a `term_t`, there are `TERM_MAX` = 4 of them with a window each (`term_wins[]`, window ids `WIN_ID_TERMINAL` + 0 to 3), and the old names
+  (`term_win`, `term_scroll_off`, `term_is_root` ...) mean the *active* one, `term_sel`, the way `pw` means a program window. A window that is only looked at for a moment (drawing it,
+  its scroll bar, an install's progress line) is selected with `term_push()` and given back with `term_pop()`, so the active one is always the one the user is working in. Every
+  open of MiniShell is a new window (the oldest closed slot); a closed window's session and scrollback are gone. A command runs with its shell's directory (`vfs_cwd` is loaded
+  from it and stored back); an `os-inst` and a `part` confirmation answer only in the shell that asked; the install's progress goes to the shell that started it. Window ids moved
+  (the Files window and the program windows come after the four shells), which meant a check of the scroll-bar owner ids: a program window's id can now equal a widget's, so
+  input.c does not ask the scroll bars about program windows. MiniFiles, MiniWeb and Notepad: Notepad could always be opened several times; MiniFiles and MiniWeb are still one window each.
 * **Codenames** (1.1-alpha-15-p). A release series has a star for a name now: 1.1-alpha is *Proxima Centauri*, 1.1-beta to 1.1 will be *Orkaria*, 1.2-alpha *Noquisi*
   (the plan, and why, is in the roadmap). `MW_CODENAME` in `version.h` is shown by MiniShell's `ver` and `fetch`; `check_version.sh` wants the README to say the same.
 * **A program can say how many copies of it may run** (1.1-alpha-15-p). Programs could always be started more than once (as many as there are free program windows,

@@ -234,7 +234,7 @@ static void pm_open_icon(int a) {
     if (a == 0) pm_status_msg = pm_new_notepad();
     else if (a == 1) { setting.open = 1; win_z_raise(WIN_ID_SETTING); pm_status_msg = t(STR_SETTING_OPENED); }
     else if (a == 2) { web_win.open = 1; web_opened(); win_z_raise(WIN_ID_WEB); pm_status_msg = t(STR_WEB_OPENED); }
-    else if (a == 3) { term_win.open = 1; win_z_raise(WIN_ID_TERMINAL); pm_status_msg = t(STR_TERMINAL_OPENED); }
+    else if (a == 3) pm_status_msg = term_open_new();
     else if (a == 4) { files_open_window(); pm_status_msg = t(STR_FILES_OPENED); }
     else if (a == 5) { const char *why = installer_open(); if (why) pm_status_msg = why; }
     else if (a >= 100) {
@@ -370,7 +370,7 @@ static void pm_web_context(int px, int py) {
 
 /* MiniShell: the command line has the text-field menu; the black output area its own (Copy All, Paste, Clear). */
 static void pm_term_context(int px, int py) {
-    win_z_raise(WIN_ID_TERMINAL); mb_close();
+    win_z_raise(term_id()); mb_close();                                  /* (the shell that was clicked is the active one: pm_context() made it so) */
     if (!term_output_hit(px, py)) return;
     pm_begin(pm_term, 3, px, py, PM_TERM, 0);
     pm_set_off(0, term_scroll_count <= 0); pm_set_off(1, !clip_len); pm_set_off(2, term_scroll_count <= 0);
@@ -402,8 +402,9 @@ void pm_context_at(int px, int py) {
     if (hit_id == WIN_ID_WEB && web_about_open) return;                 /* the About box is open: the browser is disabled */
     if (hit_id == WIN_ID_WEB && web_urlbar_hit(px, py)) { win_z_raise(WIN_ID_WEB); mb_close(); web_urlbar_focused = 1; rd_focus = 0; pm_tf_open(TFT_WEB, px, py); return; }
     if (hit_id == WIN_ID_WEB) { pm_web_context(px, py); return; }
-    if (hit_id == WIN_ID_TERMINAL && term_input_hit(px, py)) { win_z_raise(WIN_ID_TERMINAL); mb_close(); term_input_focused = 1; pm_tf_open(TFT_TERM, px, py); return; }
-    if (hit_id == WIN_ID_TERMINAL) { pm_term_context(px, py); return; }
+    if (TERM_IS(hit_id)) term_select(hit_id);                           /* a right click makes that MiniShell the active one: the menu's actions are for it */
+    if (TERM_IS(hit_id) && term_input_hit(px, py)) { win_z_raise(hit_id); mb_close(); term_input_focused = 1; pm_tf_open(TFT_TERM, px, py); return; }
+    if (TERM_IS(hit_id)) { pm_term_context(px, py); return; }
     if (hit_id == WIN_ID_SETTING) { pm_setting_context(px, py); return; }
     if (hit_id >= 0) return;                                            /* the other windows have no menu yet */
 

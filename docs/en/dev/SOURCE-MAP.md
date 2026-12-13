@@ -450,6 +450,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/qemu_r3bench.sh` | What a ring-3 system call costs: installs sdk/examples/r3bench.c into a COPY of the image, boots it in QEMU, runs it from MiniShell and prints the line the program writes to the serial... |
 | `tools/test/qemu_shot.sh` | Boots the OS in QEMU with the autotest URL pointing at a page served from /tmp/www, runs a monitor script (waits, key presses, mouse clicks, screenshots) and prints the serial log's... |
 | `tools/test/qemu_storage.py` | Boots the OS in QEMU on every disk topology the storage layer is meant to handle, and checks the serial log. |
+| `tools/test/qemu_terminals.sh` | MiniShell open more than once (1.1-alpha-15-q): in a COPY of the image, boots, opens MiniShell from the desktop icon four times (a fifth must be refused with a sentence), `go /progs` in... |
 | `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci` or `ohci`, on its EHCI or OHCI model). |
 | `tools/test/quic_server.py` | A small QUIC v1 + TLS 1.3 + HTTP/3 server for testing src/net/quic/quic.h and src/net/quic/h3.h on the build host (no QEMU, no network). |
 | `tools/test/rd_host.h` | Host-side arenas for the MiniWeb HTML engine (src/web/dom.h, css.h, layout.h, render.h). |

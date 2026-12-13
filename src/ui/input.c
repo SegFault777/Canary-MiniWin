@@ -82,7 +82,7 @@ static int win_min_w(int id) {
     int w = 0;
     if (id == WIN_ID_SETTING)       w = mb_bar_min_w(setting_menu_list(), SETTING_MENU_N);
     else if (id == WIN_ID_WEB)      w = mb_bar_min_w(web_menus, WEB_MENU_N);
-    else if (id == WIN_ID_TERMINAL) w = mb_bar_min_w(term_menus, TERM_MENU_N);
+    else if (TERM_IS(id))           w = mb_bar_min_w(term_menus, TERM_MENU_N);
     else if (id == WIN_ID_FILES)    w = mb_bar_min_w(files_menus, FILES_MENU_N);
     else if (!PW_IS(id))            w = mb_bar_min_w(np_menus, NP_MENU_N);        /* a Notepad window */
     return w > MIN_WIN_W ? w : MIN_WIN_W;
@@ -138,7 +138,7 @@ void handle_mouse(void) {
             (void)compute_hover_resize_zone(mx, my, &wh_id);
             if (wh_id == WIN_ID_FILES && files_in_tree(mx, my)) wh_id = SB_OWNER_FILES_TREE;     /* the wheel over the folder tree scrolls the tree */
             if (wh_id == WIN_ID_SETTING && (dt_wheel(notches) || ms_wheel(notches, mx, my) || dp_wheel(notches, mx, my))) { /* the zone list or the pointer list used it */ }
-            else if (wh_id >= 0) sb_wheel(wh_id, notches);
+            else if (wh_id >= 0 && !PW_IS(wh_id)) sb_wheel(wh_id, notches);      /* (a program window has no scroll bar; its id may be a widget's owner id, windows.h) */
         }
 
         /* ---- drag in progress: move whichever window is being
@@ -288,9 +288,7 @@ void handle_mouse(void) {
                     status = t(STR_WEB_OPENED);
                     start_menu_open = 0;
                 } else if (start_menu_item_hit(mx, my, 3)) {
-                    term_win.open = 1;
-                    win_z_raise(WIN_ID_TERMINAL);
-                    status = t(STR_TERMINAL_OPENED);
+                    status = term_open_new();                       /* a MiniShell window of its own, each time */
                     start_menu_open = 0;
                 } else if (start_menu_item_hit(mx, my, 4)) {
                     files_open_window();
@@ -314,7 +312,7 @@ void handle_mouse(void) {
                     win_restore(id);
                     if (id == WIN_ID_SETTING) status = t(STR_SETTING_RESTORED);
                     else if (id == WIN_ID_WEB) status = t(STR_WEB_RESTORED);
-                    else if (id == WIN_ID_TERMINAL) status = t(STR_TERMINAL_RESTORED);
+                    else if (TERM_IS(id)) { term_select(id); status = t(STR_TERMINAL_RESTORED); }
                     else if (id == WIN_ID_FILES) status = t(STR_FILES_RESTORED);
                     else if (PW_IS(id)) status = "PROGRAM RESTORED";
                     else if (!DLG_IS(id)) status = t(STR_NOTEPAD_RESTORED);
@@ -348,7 +346,7 @@ void handle_mouse(void) {
                     resize_start_y = rw->y;
                     resize_start_w = rw->w;
                     resize_start_h = rw->h;
-                } else if (hit_id >= 0 && (sb_press(hit_id, mx, my) || sb_press(SB_H_BASE + hit_id, mx, my) || (hit_id == WIN_ID_FILES && sb_press(SB_OWNER_FILES_TREE, mx, my)) )) {
+                } else if (hit_id >= 0 && !PW_IS(hit_id) && (sb_press(hit_id, mx, my) || sb_press(SB_H_BASE + hit_id, mx, my) || (hit_id == WIN_ID_FILES && sb_press(SB_OWNER_FILES_TREE, mx, my)) )) {
                     win_z_raise(hit_id);                       /* a press on a scroll bar: arrow, page jump or the start of a thumb drag */
                 } else if (DLG_IS(hit_id)) {
                     dlg_click(hit_id, mx, my, tick);                  /* a question's own window (ui/dialog.h): its buttons, its title bar, its contents */
@@ -441,26 +439,27 @@ void handle_mouse(void) {
                         drag_offset_x = mx - pw_win.x;
                         drag_offset_y = my - pw_win.y;
                     }                             /* a click in the client area: the program sees it through pw_step() */
-                } else if (hit_id == WIN_ID_TERMINAL) {
+                } else if (TERM_IS(hit_id)) {
                     int mb_m, mb_i;
-                    win_z_raise(WIN_ID_TERMINAL);
+                    term_select(hit_id);                            /* the one that was clicked is the active MiniShell from now on */
+                    win_z_raise(hit_id);
                     if (term_min_hit(mx, my)) {
                         pressed_btn_kind = BTN_MIN;
-                        pressed_btn_win = WIN_ID_TERMINAL;
+                        pressed_btn_win = hit_id;
                     } else if (term_max_hit(mx, my)) {
                         pressed_btn_kind = BTN_MAX;
-                        pressed_btn_win = WIN_ID_TERMINAL;
+                        pressed_btn_win = hit_id;
                     } else if (term_close_hit(mx, my)) {
                         pressed_btn_kind = BTN_CLOSE;
-                        pressed_btn_win = WIN_ID_TERMINAL;
-                    } else if (mb_click(WIN_ID_TERMINAL, term_win.x, term_win.y, term_win.w, term_menus, TERM_MENU_N, mx, my, &mb_m, &mb_i)) {
+                        pressed_btn_win = hit_id;
+                    } else if (mb_click(hit_id, term_win.x, term_win.y, term_win.w, term_menus, TERM_MENU_N, mx, my, &mb_m, &mb_i)) {
                         if (mb_i >= 0) term_menu_action(mb_m, mb_i);
                     } else if (term_input_hit(mx, my)) {
                         term_input_focused = 1;
                         tf_mouse_down(&term_input_tf, term_input_buf, term_input_flags(), mx, keyboard_shift_held());
                     } else if (term_titlebar_drag_hit(mx, my) && !term_win.maximized) {
                         term_input_focused = 0;
-                        dragging_id = WIN_ID_TERMINAL;
+                        dragging_id = hit_id;
                         drag_offset_x = mx - term_win.x;
                         drag_offset_y = my - term_win.y;
                     } else {
@@ -561,9 +560,7 @@ void handle_mouse(void) {
                     }
                 } else if (in_rect(mx, my, ICON4_X, ICON4_Y, ICON4_W, ICON4_H)) {
                     if (awaiting_second_click_term && (tick - last_term_click_tick) < double_click_window) {
-                        term_win.open = 1;
-                        win_z_raise(WIN_ID_TERMINAL);
-                        status = t(STR_TERMINAL_OPENED);
+                        status = term_open_new();
                         awaiting_second_click_term = 0;
                     } else {
                         awaiting_second_click_term = 1;
@@ -645,7 +642,8 @@ void handle_mouse(void) {
                 if (kind == BTN_MIN) still_over = pw_min_hit(mx, my);
                 else if (kind == BTN_MAX) still_over = pw_max_hit(mx, my);
                 else if (kind == BTN_CLOSE) still_over = pw_close_hit(mx, my);
-            } else if (win == WIN_ID_TERMINAL) {
+            } else if (TERM_IS(win)) {
+                term_select(win);
                 if (kind == BTN_MIN) still_over = term_min_hit(mx, my);
                 else if (kind == BTN_MAX) still_over = term_max_hit(mx, my);
                 else if (kind == BTN_CLOSE) still_over = term_close_hit(mx, my);
@@ -726,9 +724,10 @@ void handle_mouse(void) {
                     } else if (kind == BTN_CLOSE) {
                         pw_close();               /* stops the program wherever it was waiting */
                     }
-                } else if (win == WIN_ID_TERMINAL) {
+                } else if (TERM_IS(win)) {
+                    term_select(win);
                     if (kind == BTN_MIN) {
-                        win_minimize(WIN_ID_TERMINAL);
+                        win_minimize(win);
                         status = t(STR_TERMINAL_MINIMIZED);
                     } else if (kind == BTN_MAX) {
                         if (term_win.maximized) {
@@ -744,7 +743,7 @@ void handle_mouse(void) {
                          * closes immediately. */
                         term_win.open = 0;
                         term_session_end();
-                        win_z_remove(WIN_ID_TERMINAL);
+                        win_z_remove(win);
                     }
                 } else {
                     if (kind == BTN_MIN) {
@@ -844,12 +843,13 @@ void handle_keyboard(void) {
     }
 
     /* Terminal scrollback: Up/Down move the view three rows back/forward (consumed here, like the web page above) */
-    if (focused_id == WIN_ID_TERMINAL && (k == KEY_UP || k == KEY_DOWN)) {
+    if (TERM_IS(focused_id)) term_select(focused_id);                       /* the keys go to the MiniShell with the focus, which is the active one */
+    if (TERM_IS(focused_id) && (k == KEY_UP || k == KEY_DOWN)) {
         term_scroll_by(k == KEY_UP ? 3 : -3);
         k = KEY_NONE;
     }
 
-    if (focused_id >= 0 && focused_id != WIN_ID_SETTING && focused_id != WIN_ID_WEB && focused_id != WIN_ID_TERMINAL && focused_id != WIN_ID_FILES && !PW_IS(focused_id) && !DLG_IS(focused_id)) {
+    if (focused_id >= 0 && focused_id != WIN_ID_SETTING && focused_id != WIN_ID_WEB && !TERM_IS(focused_id) && focused_id != WIN_ID_FILES && !PW_IS(focused_id) && !DLG_IS(focused_id)) {
         active_np = &notepads[focused_id];
 
     if (active_np->confirm_mode != CONFIRM_NONE) {
@@ -912,7 +912,7 @@ void handle_keyboard(void) {
         } else if (k != KEY_NONE) {
             tf_key(&web_urlbar_tf, web_urlbar_buf, sizeof web_urlbar_buf, TF_ASCII, k, web_urlbar_sync);
         }
-    } else if (focused_id == WIN_ID_TERMINAL && term_input_focused && k != KEY_NONE) {
+    } else if (TERM_IS(focused_id) && term_input_focused && k != KEY_NONE) {
         /* Command-line text entry (ui/textfield.h): caret, selection, clipboard and the Hangul IME. Enter runs whatever is in
          * term_input_buf (term_run_input() itself clears the buffer once it's done). */
         if (k == '\n') {

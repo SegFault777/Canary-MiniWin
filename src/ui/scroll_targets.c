@@ -48,6 +48,15 @@ static int sbt_term_hgeom(int *x, int *y, int *h, int *total, int *page, int *po
 
 static void sbt_term_hset(int p) { term_hscroll = p; }
 
+/* One set of callbacks per MiniShell window (the scroll-bar callbacks are not told which window they are for): each one looks at its own shell for the moment. */
+#define SBT_TERM(n) \
+static int  sbt_term##n##_geom(int *x, int *y, int *h, int *total, int *page, int *pos) { int k = term_push(WIN_ID_TERMINAL + n); int r = sbt_term_geom(x, y, h, total, page, pos); term_pop(k); return r; } \
+static void sbt_term##n##_set(int p)                                                    { int k = term_push(WIN_ID_TERMINAL + n); sbt_term_set(p); term_pop(k); } \
+static int  sbt_term##n##_hgeom(int *x, int *y, int *h, int *total, int *page, int *pos) { int k = term_push(WIN_ID_TERMINAL + n); int r = sbt_term_hgeom(x, y, h, total, page, pos); term_pop(k); return r; } \
+static void sbt_term##n##_hset(int p)                                                   { int k = term_push(WIN_ID_TERMINAL + n); sbt_term_hset(p); term_pop(k); }
+SBT_TERM(0) SBT_TERM(1) SBT_TERM(2) SBT_TERM(3)
+_Static_assert(TERM_MAX == 4, "scroll_targets.c has callbacks for four MiniShell windows");
+
 /* ---- Settings (the Control Panel, alpha-13): the icon grid scrolls by rows; an open page scrolls by lines and by columns ---- */
 static int sbt_set_geom(int *x, int *y, int *h, int *total, int *page, int *pos) {
     if (!setting.open || setting.minimized) return 0;
@@ -114,8 +123,10 @@ typedef char sbt_assert_four_notepads[NOTEPAD_MAX == 4 ? 1 : -1];
 
 void sb_register_all(void) {
     sb_register(WIN_ID_WEB,      sbt_web_geom,   sbt_web_set,   14);        /* a line of body text, in pixels */
-    sb_register(WIN_ID_TERMINAL, sbt_term_geom,  sbt_term_set,  1);
-    sb_register_h(WIN_ID_TERMINAL, sbt_term_hgeom, sbt_term_hset, 2);
+    sb_register(WIN_ID_TERMINAL + 0, sbt_term0_geom, sbt_term0_set, 1);  sb_register_h(WIN_ID_TERMINAL + 0, sbt_term0_hgeom, sbt_term0_hset, 2);
+    sb_register(WIN_ID_TERMINAL + 1, sbt_term1_geom, sbt_term1_set, 1);  sb_register_h(WIN_ID_TERMINAL + 1, sbt_term1_hgeom, sbt_term1_hset, 2);
+    sb_register(WIN_ID_TERMINAL + 2, sbt_term2_geom, sbt_term2_set, 1);  sb_register_h(WIN_ID_TERMINAL + 2, sbt_term2_hgeom, sbt_term2_hset, 2);
+    sb_register(WIN_ID_TERMINAL + 3, sbt_term3_geom, sbt_term3_set, 1);  sb_register_h(WIN_ID_TERMINAL + 3, sbt_term3_hgeom, sbt_term3_hset, 2);
     sb_register(WIN_ID_SETTING, sbt_set_geom, sbt_set_set, 1);
     sb_register_h(WIN_ID_SETTING, sbt_set_hgeom, sbt_set_hset, 1);
     sb_register(WIN_ID_FILES,    sbt_files_geom, sbt_files_set, 1);

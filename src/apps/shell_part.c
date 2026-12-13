@@ -229,7 +229,7 @@ static void part_cmd_check(const char *arg, const char *mode) {
 }
 
 static void part_confirm(int op, const char *what, const st_target_t *t1, const st_target_t *t2) {
-    part_pending.active = 1; part_pending.op = op; part_pending.t1 = *t1;
+    part_pending.active = 1; part_pending.owner = term_sel; part_pending.op = op; part_pending.t1 = *t1;
     if (t2) part_pending.t2 = *t2;
     (void)what;
     term_print("Type YES to do it; else cancels.");

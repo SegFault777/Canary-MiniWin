@@ -18,13 +18,9 @@ window_t web_win = {
     .restore_w = WEB_DEFAULT_W, .restore_h = WEB_DEFAULT_H,
 };
 
-window_t term_win = {
-    .open = 0, .minimized = 0, .maximized = 0,
-    .x = TERM_DEFAULT_X, .y = TERM_DEFAULT_Y,
-    .w = TERM_DEFAULT_W, .h = TERM_DEFAULT_H,
-    .restore_x = TERM_DEFAULT_X, .restore_y = TERM_DEFAULT_Y,
-    .restore_w = TERM_DEFAULT_W, .restore_h = TERM_DEFAULT_H,
-};
+window_t term_wins[TERM_MAX] = { TERM_WIN0(0), TERM_WIN0(1), TERM_WIN0(2), TERM_WIN0(3) };      /* each one opens a little lower and further right than the last */
+
+int term_sel = 0;                                            /* the ACTIVE MiniShell window: what `term_win` and the term_* names of apps/terminal.h mean right now */
 
 window_t files_win = {
     .open = 0, .minimized = 0, .maximized = 0,

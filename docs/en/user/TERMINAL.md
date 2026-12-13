@@ -3,6 +3,11 @@
 Open it with **MINISHELL** on the desktop. It is 40 characters wide and 14 lines tall; the **Up/Down** keys, the mouse wheel and
 the scroll bar scroll back through what it printed. Type a command and press Enter.
 
+**You can open MiniShell more than once** -- up to four windows at the same time: every time you open it (the desktop icon, the Start menu, Tools in MiniFiles when
+none is open) a new window comes up, a little lower and further right than the last. Each one is a shell of its own: its own screen, its own login (user or root), its own
+current directory. When you close a window its screen and its login are gone. With all four open, the status line says so. MiniFiles' *Tools > MiniShell here* types
+into the window you are working in (the one that was clicked last), or opens one if there is none.
+
 The **prompt shows where you are**: `/home/docs~# ` means you are in the directory `/home/docs`, `/mnt/ide202/photos~# ` in a folder of a
 mounted disk. A long path keeps its end (`.../x/y/z~# `).
 

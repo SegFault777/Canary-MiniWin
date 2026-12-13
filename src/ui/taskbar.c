@@ -69,7 +69,7 @@ static void taskbar_title(int id, char *out, u32 outsz) {
     const char *s = "NOTEPAD.MWP";
     if (id == WIN_ID_SETTING) s = "SETTING.MWP";
     else if (id == WIN_ID_WEB) s = "MINIWEB.MWP";
-    else if (id == WIN_ID_TERMINAL) s = "MINISHELL.MWP";
+    else if (TERM_IS(id)) s = "MINISHELL.MWP";
     else if (id == WIN_ID_FILES) s = "MINIFILES.MWP";
     else if (PW_IS(id)) { pw_select(id); s = pw_title(); }
     else if (DLG_IS(id)) s = dlg_title(id - WIN_ID_DLG);
@@ -82,7 +82,7 @@ static void taskbar_title(int id, char *out, u32 outsz) {
 static int taskbar_pill_icon(int id) {
     if (id == WIN_ID_SETTING) return IC_SETTING;
     if (id == WIN_ID_WEB) return IC_WEB;
-    if (id == WIN_ID_TERMINAL) return IC_TERM;
+    if (TERM_IS(id)) return IC_TERM;
     if (id == WIN_ID_FILES) return IC_FILES;
     if (PW_IS(id)) { pw_select(id); return pw_icon_id(); }
     if (DLG_IS(id)) return dlg_icon(id - WIN_ID_DLG);

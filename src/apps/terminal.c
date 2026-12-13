@@ -59,15 +59,20 @@ void term_print_wrapped(const char *text, int indent);   /* defined further down
  * user-typed command-line text doesn't route through the Hangul IME).
  * A ring buffer (term_scroll_head wraps around TERM_SCROLLBACK_ROWS)
  * rather than a growable log -- the ring itself is one kmalloc'd block, allocated by the first line that is printed. */
-static char (*term_sb)[TERM_COLS + 1] = 0;
+term_t terms[TERM_MAX];                     /* all zero: no scrollback yet, no session (term_state_reset() sets the few things that are not zero) */
 
-int  term_scroll_count = 0;
+static void term_str_copy(char *d, const char *s, u32 cap) { u32 i = 0; while (s[i] && i + 1 < cap) { d[i] = s[i]; i++; } d[i] = 0; }
 
-static int  term_scroll_head = 0;   /* ring-buffer write cursor */
-
-int  term_scroll_off = 0;
-
-int  term_hscroll = 0;       /* how many columns the view is scrolled to the right (0 = the left edge) */
+/* The scrollback and everything else of the active shell, as it is when nobody has used it: the heap the old session had is given back. */
+static void term_state_reset(void) {
+    if (term_sb) { kfree(term_sb); term_sb = 0; }
+    term_scroll_count = 0; term_scroll_head = 0; term_scroll_off = 0; term_hscroll = 0;
+    term_input_buf[0] = 0; term_input_len = 0; term_input_focused = 0;
+    for (u32 i = 0; i < sizeof term_input_tf; i++) ((u8 *)&term_input_tf)[i] = 0;
+    term_pw_mode = TP_NONE; term_pw_first[0] = 0; term_is_root = 0; term_session_on = 0;
+    term_inst_pending = 0; term_inst_progress_head = -1; term_inst_last_pct = 0xFFFFFFFFu;
+    term_str_copy(term_cwd, "/", sizeof term_cwd);
+}
 
 static int term_sb_ensure(void) {
     if (!term_sb) {
@@ -76,15 +81,7 @@ static int term_sb_ensure(void) {
     return term_sb != 0;
 }
 
-char term_input_buf[TERM_INPUT_MAXLEN + 1];
-
-u32  term_input_len = 0;
-
 void term_input_sync(void) { term_input_len = tf_len(term_input_buf); }   /* tf_key() calls this after every change */
-
-int  term_input_focused = 0;
-
-tf_t term_input_tf;                      /* the command line's caret and selection (ui/textfield.h) */
 
 /* Appends one line to the scrollback ring buffer, truncating at
  * TERM_COLS if it's too long to fit a row rather than wrapping it --
@@ -170,14 +167,6 @@ static int term_cmd_is(const char *typed, const char *names) {
     return 0;
 }
 
-int  term_pw_mode = TP_NONE;                       /* TP_NONE: an ordinary command line */
-
-static char term_pw_first[TERM_INPUT_MAXLEN + 1];         /* the first entry, while the confirmation is being typed */
-
-int  term_is_root = 0;                             /* the session's account */
-
-static int  term_session_on = 0;                          /* 1 from the first frame after the window opens until it is closed */
-
 void term_pw_hex(char *o, const u8 *b, int n) {
     static const char h[] = "0123456789abcdef";
     for (int i = 0; i < n; i++) { o[2 * i] = h[b[i] >> 4]; o[2 * i + 1] = h[b[i] & 15]; }
@@ -228,9 +217,34 @@ static int term_pw_store(const char *passwd) {
     return ok;
 }
 
-void term_session_end(void) {                      /* the window was closed */
-    term_session_on = 0; term_is_root = 0; term_pw_mode = TP_NONE; term_pw_first[0] = 0;
-    term_input_buf[0] = 0; term_input_len = 0;
+void term_session_end(void) {                      /* the window was closed (of the active shell): the session is over, and so is its scrollback */
+    term_state_reset();
+}
+
+const char *term_open_new(void) {
+    for (int i = 0; i < TERM_MAX; i++)
+        if (!term_wins[i].open) {
+            term_sel = i;                              /* the new one is the active one */
+            term_state_reset();                        /* a session of its own: it starts as a user, its own directory, nothing on the screen */
+            term_win.open = 1; term_win.minimized = 0;
+            win_z_raise(term_id());
+            return t(STR_TERMINAL_OPENED);
+        }
+    if (win_is_minimized(term_id())) win_restore(term_id());
+    win_z_raise(term_id());                            /* every one is open: show the one we were in */
+    return "All MiniShell windows are open (the limit is 4).";
+}
+
+void term_pick_for_shell(void) {
+    if (term_win.open) { if (term_win.minimized) win_restore(term_id()); win_z_raise(term_id()); return; }         /* the active one */
+    for (int i = z_count - 1; i >= 0; i--)                                                                       /* else the one in front */
+        if (TERM_IS(z_order[i]) && win_is_open(z_order[i])) { term_select(z_order[i]); if (term_win.minimized) win_restore(term_id()); win_z_raise(term_id()); return; }
+    term_open_new();
+}
+
+int term_any_inst_pending(void) {
+    for (int i = 0; i < TERM_MAX; i++) if (terms[i].inst_pending) return 1;
+    return 0;
 }
 
 static void term_session_begin(void) {                    /* the first frame of a new session */
@@ -655,13 +669,7 @@ static void term_cmd_wipe(void) {
  * The install runs as a background job (term_install_poll(), called every frame), so the screen keeps
  * updating and the progress line moves; the scrollback is 40 columns wide, so every message is short.
  * ============================================================ */
-int term_inst_pending = 0;          /* waiting for the user to type YES */
-
-static st_target_t term_inst_target;
-
-static int term_inst_progress_head = -1;   /* scrollback row holding the live "NN%" line, if it is still the last row */
-
-static u32 term_inst_last_pct = 0xFFFFFFFFu;
+static int term_inst_owner = 0;           /* the MiniShell that started the running install: its progress lines go there */
 
 /* word-wraps `text` into rows of at most term_wrap_cols() (the window's current width, never under 40), each indented by `indent` spaces */
 void term_print_wrapped(const char *text, int indent) {
@@ -774,6 +782,7 @@ static void term_inst_list(void) {
 
 static void term_inst_start(void) {
     inst_begin(&term_inst_target, st_boot_id);
+    term_inst_owner = term_sel;
     term_inst_last_pct = 0xFFFFFFFFu;
     term_inst_progress_head = -1;
     term_print("  installing... do not power off");
@@ -828,8 +837,15 @@ static void term_cmd_osinst(const char *arg, const char *arch) {
 }
 
 /* Called every frame from the main loop: advances a running install and keeps the progress line current. */
+static void term_install_poll_in_owner(void);
 void term_install_poll(void) {
     if (!inst_active() || inst_gui_owns) return;          /* (the INSTALL window of the live disc steps its own job) */
+    int keep = term_sel; term_sel = term_inst_owner;      /* the progress line is the owner's */
+    term_install_poll_in_owner();
+    term_sel = keep;
+}
+
+static void term_install_poll_in_owner(void) {
     int phase = inst_step(24);
     if (phase == INST_PHASE_WRITE || phase == INST_PHASE_VERIFY) {
         u32 pct = inst_percent() / 5 * 5;                         /* update in 5% steps */
@@ -876,7 +892,13 @@ static void term_run_input_inner(void);
 
 /* The commands of a root session may change the system directories (vfs_priv), those of a user session may not; programs started from here run
  * later, as users. */
-void term_run_input(void) { vfs_priv = term_is_root; term_run_input_inner(); vfs_priv = 0; }
+void term_run_input(void) {
+    int me = term_sel;
+    term_str_copy(vfs_cwd, term_cwd, sizeof vfs_cwd);                  /* vfs_cwd is the file system's one current directory: this shell's is loaded for the command ... */
+    vfs_priv = term_is_root; term_run_input_inner(); vfs_priv = 0;
+    term_sel = me;
+    term_str_copy(term_cwd, vfs_cwd, sizeof term_cwd);                 /* ... and the (maybe new) one is kept for the next */
+}
 
 static void term_run_input_inner(void) {
     char echoed[TERM_COLS + 1]; u32 el = 0;
@@ -903,7 +925,7 @@ static void term_run_input_inner(void) {
         return;
     }
 
-    if (part_pending.active) {                                  /* a format/delete/merge is waiting for its YES */
+    if (part_pending.active && part_pending.owner == term_sel) {   /* a format/delete/merge is waiting for its YES (typed in the shell that asked) */
         if (term_streq(term_input_buf, "YES")) part_exec_pending();
         else { part_pending.active = 0; term_print("  cancelled, nothing was changed"); }
         term_input_buf[0] = 0;
@@ -1075,7 +1097,7 @@ void term_menu_action(int menu, int item) {
     if (menu == 0) {
         if (item == 0) term_cmd_wipe();
         else if (item == 1) term_cmd_help();
-        else { term_win.open = 0; term_session_end(); win_z_remove(WIN_ID_TERMINAL); }
+        else { term_win.open = 0; term_session_end(); win_z_remove(term_id()); }
     } else if (menu == 1) {
         if (item == 0) term_scroll_by(term_visible_rows() - 2);
         else if (item == 1) term_scroll_by(-(term_visible_rows() - 2));
@@ -1098,11 +1120,11 @@ void draw_terminal_window(void) {
 
     ui_window_frame_ic(wx, wy, ww, wh, term_win.maximized, "MINISHELL.MWP", IC_TERM);
     ui_titlebar_buttons(term_btn_min_x(), term_btn_max_x(), term_btn_close_x(), term_btn_y(),
-                        pressed_btn_kind == BTN_MIN && pressed_btn_win == WIN_ID_TERMINAL,
-                        pressed_btn_kind == BTN_MAX && pressed_btn_win == WIN_ID_TERMINAL,
-                        pressed_btn_kind == BTN_CLOSE && pressed_btn_win == WIN_ID_TERMINAL);
+                        pressed_btn_kind == BTN_MIN && pressed_btn_win == term_id(),
+                        pressed_btn_kind == BTN_MAX && pressed_btn_win == term_id(),
+                        pressed_btn_kind == BTN_CLOSE && pressed_btn_win == term_id());
 
-    mb_draw_bar(WIN_ID_TERMINAL, wx, wy, ww, term_menus, TERM_MENU_N);
+    mb_draw_bar(term_id(), wx, wy, ww, term_menus, TERM_MENU_N);
 
     /* Scrollback: black background (classic terminal look, and a clean
      * visual break from every other window's light-gray body), showing
@@ -1117,10 +1139,10 @@ void draw_terminal_window(void) {
     { int mo = term_scroll_count - rows; if (mo < 0) mo = 0; if (term_scroll_off > mo) term_scroll_off = mo; }
     bb_fillrect(wx + 2, oy, ww - 4, oh, TH_CONSOLE);
 
-    sb_draw(WIN_ID_TERMINAL);
+    sb_draw(term_id());
     if (term_hbar_shown()) {
         bb_fillrect(wx + ww - 3 - SB_W, term_hbar_y(), SB_W, SB_W, TH_FACE);      /* the corner where the two bars meet */
-        sb_draw_h(WIN_ID_TERMINAL);
+        sb_draw_h(term_id());
     }
     int visible = term_scroll_count < rows ? term_scroll_count : rows;
     int start = (term_scroll_head - term_scroll_off - visible + 2 * TERM_SCROLLBACK_ROWS) % TERM_SCROLLBACK_ROWS;
@@ -1149,6 +1171,6 @@ void draw_terminal_window(void) {
     /* the prompt, then the line: kerned, with a caret you can move and a selection (a password is shown as stars); when it is wider than the
      * field it scrolls so the caret stays in view -- ui/textfield.h */
     tf_draw(&term_input_tf, term_input_buf, term_input_flags(), ix + 3, iy + 3, iw - 6, prompt, term_input_focused, TH_CONSOLE_TEXT);
-    mb_draw_drop(WIN_ID_TERMINAL, wx, wy, term_menus, TERM_MENU_N);
+    mb_draw_drop(term_id(), wx, wy, term_menus, TERM_MENU_N);
 }
 

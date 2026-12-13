@@ -40,7 +40,7 @@ void term_prompt_str(char *out, u32 cap) {
         out[l] = 0;
         return;
     }
-    const char *p = vfs_is_root_ok() ? vfs_cwd : "?";
+    const char *p = vfs_is_root_ok() ? term_cwd : "?";
     u32 n = 0; while (p[n]) n++;
     if (n > 24) { append_str(out, &l, cap, "..."); p += n - 21; }
     append_str(out, &l, cap, p);
@@ -59,7 +59,7 @@ void term_cmd_where(void) {
     if (!term_fs_ready()) return;
     char line[TERM_COLS + 1]; u32 l = 0;
     append_str(line, &l, sizeof(line), "  ");
-    append_str(line, &l, sizeof(line), vfs_cwd);
+    append_str(line, &l, sizeof(line), term_cwd);
     term_print(line);
 }
 

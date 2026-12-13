@@ -81,7 +81,14 @@ extern window_t web_win;
 #define TERM_DEFAULT_W   468
 #define TERM_DEFAULT_H   230
 
-extern window_t term_win;
+/* 1.1-alpha-15-q: MiniShell can be open several times. The windows are term_wins[0 .. TERM_MAX-1], the same way as the program windows (pw_wins): `term_win` and all the
+ * term_* state names (apps/terminal.h) mean the ACTIVE terminal, term_sel. Each one opens a little lower and further right than the one before. */
+#define TERM_MAX 4
+#define TERM_WIN0(i) { .open = 0, .minimized = 0, .maximized = 0, .x = TERM_DEFAULT_X + 24 * (i), .y = TERM_DEFAULT_Y + 22 * (i), .w = TERM_DEFAULT_W, .h = TERM_DEFAULT_H, \
+                       .restore_x = TERM_DEFAULT_X + 24 * (i), .restore_y = TERM_DEFAULT_Y + 22 * (i), .restore_w = TERM_DEFAULT_W, .restore_h = TERM_DEFAULT_H }
+extern window_t term_wins[TERM_MAX];
+extern int term_sel;
+#define term_win (term_wins[term_sel])
 
 /* MINIFILES.MWP, the file manager (apps/minifiles.h) */
 #define FILES_DEFAULT_X   40

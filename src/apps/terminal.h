@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MW_APPS_TERMINAL_H
 #define MW_APPS_TERMINAL_H
+#include "drivers/storage/storage.h"
+#include "fs/vfs/vfs.h"
 #include "gfx/font/font.h"
 #include "kernel/types.h"
 #include "lib/string/util.h"
@@ -73,21 +75,59 @@ void system_shutdown(void);
                                    * "scrollback full" error to handle */
 #define TERM_INPUT_MAXLEN 120
 
-#define term_scrollback term_sb
-extern int  term_scroll_count;  /* how many rows have EVER been written
-                                     * (caps at TERM_SCROLLBACK_ROWS; used
-                                     * to know how far back there's real
-                                     * content vs. never-written rows) */
+/* 1.1-alpha-15-q: MiniShell can be open TERM_MAX times. Everything one shell keeps is in a term_t; terms[term_sel] is the ACTIVE one (the window with the focus) and
+ * the names below -- term_scroll_count, term_input_buf, term_is_root ... and term_win (ui/window.h) -- mean ITS fields, the way `pw` means a program window. A window that is
+ * only looked at for a moment (drawing it, its scroll bar, the install's progress line) is selected with term_push() and given back with term_pop() (apps/notepad/windows.h),
+ * so term_sel is always the one the user is working in. */
+typedef struct {
+    char (*sb)[TERM_COLS + 1];                          /* the scrollback ring (heap, allocated by the first line printed, given back when the window is closed) */
+    int  scroll_count;                                  /* how many rows have EVER been written (caps at TERM_SCROLLBACK_ROWS; used to know how far back there's real
+                                                         * content vs. never-written rows) */
+    int  scroll_head;                                   /* ring-buffer write cursor */
+    int  scroll_off;                                    /* how many rows the view is scrolled back from the newest line (Up/Down keys); any new output snaps it back to 0 so
+                                                         * fresh output is never hidden */
+    int  hscroll;                                       /* how many columns the view is scrolled to the right (0 = the left edge) */
+    char input_buf[TERM_INPUT_MAXLEN + 1];
+    u32  input_len;
+    int  input_focused;
+    tf_t input_tf;                                      /* the command line's caret and selection (ui/textfield.h) */
+    int  pw_mode;                                       /* TP_*: what the input line is asking for (below) */
+    char pw_first[TERM_INPUT_MAXLEN + 1];               /* the first entry, while the confirmation is being typed */
+    int  is_root;                                       /* the session's account */
+    int  session_on;                                    /* 1 from the first frame after the window opens until it is closed */
+    int  inst_pending;                                  /* an `os-inst` waits for the user to type YES */
+    st_target_t inst_target;
+    int  inst_progress_head;                            /* scrollback row holding the live "NN%" line, if it is still the last row */
+    u32  inst_last_pct;
+    char cwd[VFS_PATH_MAX];                             /* this shell's current directory (vfs_cwd is loaded from it for a command and stored back after it) */
+} term_t;
+extern term_t terms[TERM_MAX];
+#define term_sb              (terms[term_sel].sb)
+#define term_scrollback      term_sb
+#define term_scroll_count    (terms[term_sel].scroll_count)
+#define term_scroll_head     (terms[term_sel].scroll_head)
+#define term_scroll_off      (terms[term_sel].scroll_off)
+#define term_hscroll         (terms[term_sel].hscroll)
+#define term_input_buf       (terms[term_sel].input_buf)
+#define term_input_len       (terms[term_sel].input_len)
+#define term_input_focused   (terms[term_sel].input_focused)
+#define term_input_tf        (terms[term_sel].input_tf)
+#define term_pw_mode         (terms[term_sel].pw_mode)
+#define term_pw_first        (terms[term_sel].pw_first)
+#define term_is_root         (terms[term_sel].is_root)
+#define term_session_on      (terms[term_sel].session_on)
+#define term_inst_pending    (terms[term_sel].inst_pending)
+#define term_inst_target     (terms[term_sel].inst_target)
+#define term_inst_progress_head (terms[term_sel].inst_progress_head)
+#define term_inst_last_pct   (terms[term_sel].inst_last_pct)
+#define term_cwd             (terms[term_sel].cwd)
 
-extern int  term_scroll_off;    /* how many rows the view is scrolled back from the newest line (Up/Down keys); any
-                                     * new output snaps it back to 0 so fresh output is never hidden */
-extern int  term_hscroll;
-
-extern char term_input_buf[TERM_INPUT_MAXLEN + 1];
-extern u32  term_input_len;
+/* Opens a MiniShell window of its own (the first closed one) and makes it the active one; returns the status line to show. All TERM_MAX open: says so, and the active one comes forward. */
+const char *term_open_new(void);
+/* The MiniShell that gets text typed into it from outside (MiniFiles' "open in shell"): the active one if it is open, else the front-most open one, else a new one. */
+void term_pick_for_shell(void);
+int  term_any_inst_pending(void);                       /* does ANY shell wait for the YES of an `os-inst`? */
 void term_input_sync(void);
-extern int  term_input_focused;
-extern tf_t term_input_tf;
 
 /* Appends one line to the scrollback ring buffer, truncating at
  * TERM_COLS if it's too long to fit a row rather than wrapping it --
@@ -116,10 +156,6 @@ int term_streq(const char *a, const char *b);
  * deleting that file -- no password scheme can, without encrypting the volume. ============================================================ */
 #define TERM_PW_FILE "/etc/ROOT.PWD"
 enum { TP_NONE, TP_NEW, TP_CONFIRM, TP_LOGIN };           /* what the input line is asking for */
-extern int  term_pw_mode;
-
-extern int  term_is_root;
-
 void term_pw_hex(char *o, const u8 *b, int n);
 int term_pw_unhex(const char *s, u8 *b, int n);
 void term_pw_hash(const u8 salt[16], const char *passwd, u8 out[32]);
@@ -151,8 +187,6 @@ void term_cmd_ps(void);                 /* apps/progwin.h (it needs the program 
  * The install runs as a background job (term_install_poll(), called every frame), so the screen keeps
  * updating and the progress line moves; the scrollback is 40 columns wide, so every message is short.
  * ============================================================ */
-extern int term_inst_pending;
-
 /* word-wraps `text` into rows of at most term_wrap_cols() (the window's current width, never under 40), each indented by `indent` spaces */
 void term_print_wrapped(const char *text, int indent);
 

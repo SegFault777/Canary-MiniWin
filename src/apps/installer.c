@@ -183,7 +183,7 @@ static void ins_go_confirm(void) {
 }
 
 static void ins_start(void) {
-    if (inst_active() || term_inst_pending) { u32 l = 0; ins_msg[0] = 0; append_str(ins_msg, &l, sizeof ins_msg, "Another install is running (MiniShell)."); return; }
+    if (inst_active() || term_any_inst_pending()) { u32 l = 0; ins_msg[0] = 0; append_str(ins_msg, &l, sizeof ins_msg, "Another install is running (MiniShell)."); return; }
     inst_begin(&ins_t, st_boot_id);
     inst_gui_owns = 1;
     ins_page = INS_RUN;

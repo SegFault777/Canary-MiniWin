@@ -50,7 +50,7 @@ int cursor_pick(int x, int y) {
         active_np = keep;
         return in ? MW_CURSOR_IBEAM : MW_CURSOR_ARROW;
     }
-    if (hit_id == WIN_ID_TERMINAL) return term_input_hit(x, y) ? MW_CURSOR_IBEAM : MW_CURSOR_ARROW;
+    if (TERM_IS(hit_id)) { int keep = term_push(hit_id); int in = term_input_hit(x, y); term_pop(keep); return in ? MW_CURSOR_IBEAM : MW_CURSOR_ARROW; }
     if (hit_id == WIN_ID_WEB) {
         if (web_urlbar_hit(x, y)) return MW_CURSOR_IBEAM;
         int fetching = web_resolving || http_client.state == HTTP_CONNECTING || http_client.state == HTTP_SENDING_REQUEST || http_client.state == HTTP_AWAITING_RESPONSE;

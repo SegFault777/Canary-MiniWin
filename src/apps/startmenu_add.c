@@ -47,7 +47,7 @@ const char *sm_launch(const char *lnk) {
         }
         if (sma_prefix(q, "SETTING")) { setting.open = 1; win_z_raise(WIN_ID_SETTING); return 0; }
         if (sma_prefix(q, "WEB"))     { web_win.open = 1; web_opened(); win_z_raise(WIN_ID_WEB); return 0; }
-        if (sma_prefix(q, "TERM"))    { term_win.open = 1; win_z_raise(WIN_ID_TERMINAL); return 0; }
+        if (sma_prefix(q, "TERM"))    { term_open_new(); return 0; }
         if (sma_prefix(q, "FILES"))   { files_open_window(); return 0; }
         return "That shortcut points to an unknown program.";
     }
