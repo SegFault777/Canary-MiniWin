@@ -24,6 +24,8 @@ and as many documents and programs as the disk has room for (the four-document l
   privilege back. The top-level folders themselves cannot be renamed or deleted by a user either.
 * **MiniShell** is where you move around: `ls`, `cd`, `pwd`, `mkdir`, `cat`, `cp`, `mv`, `rm`, `touch`. The prompt always shows
   who and where you are (`guest@Home-PC:/home/docs$`). See [TERMINAL.md](TERMINAL.md).
+* **MiniFiles can be open up to four times** (every open -- the desktop icon, the Start menu -- is a new window, in `/`): each window has its own folder, selection and
+  rename, they share the Copy / Cut clipboard, and a change made in one shows in the others. With all four open, the status bar says so.
 * Notepad saves into `/home/docs`; the documents (up to 64 of them are shown) appear as desktop icons and in MiniFiles. A document can
   be up to 4 KB, a program up to 60 KB.
 * Programs are put into a disk image *before* it is started, with the tools in `tools/` (see [MWP-PROGRAMS.md](../dev/MWP-PROGRAMS.md)),

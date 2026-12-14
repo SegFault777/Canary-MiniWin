@@ -83,7 +83,7 @@ static int win_min_w(int id) {
     if (id == WIN_ID_SETTING)       w = mb_bar_min_w(setting_menu_list(), SETTING_MENU_N);
     else if (id == WIN_ID_WEB)      w = mb_bar_min_w(web_menus, WEB_MENU_N);
     else if (TERM_IS(id))           w = mb_bar_min_w(term_menus, TERM_MENU_N);
-    else if (id == WIN_ID_FILES)    w = mb_bar_min_w(files_menus, FILES_MENU_N);
+    else if (FILES_IS(id))         w = mb_bar_min_w(files_menus, FILES_MENU_N);
     else if (!PW_IS(id))            w = mb_bar_min_w(np_menus, NP_MENU_N);        /* a Notepad window */
     return w > MIN_WIN_W ? w : MIN_WIN_W;
 }
@@ -136,7 +136,7 @@ void handle_mouse(void) {
             int notches = mouse_wheel;
             mouse_wheel = 0;
             (void)compute_hover_resize_zone(mx, my, &wh_id);
-            if (wh_id == WIN_ID_FILES && files_in_tree(mx, my)) wh_id = SB_OWNER_FILES_TREE;     /* the wheel over the folder tree scrolls the tree */
+            if (FILES_IS(wh_id)) { int keep = files_push(wh_id); int tr = files_in_tree(mx, my); files_pop(keep); if (tr) wh_id = SB_OWNER_FILES_TREE + (wh_id - WIN_ID_FILES); }     /* the wheel over the folder tree scrolls the tree */
             if (wh_id == WIN_ID_SETTING && (dt_wheel(notches) || ms_wheel(notches, mx, my) || dp_wheel(notches, mx, my))) { /* the zone list or the pointer list used it */ }
             else if (wh_id >= 0 && !PW_IS(wh_id)) sb_wheel(wh_id, notches);      /* (a program window has no scroll bar; its id may be a widget's owner id, windows.h) */
         }
@@ -313,7 +313,7 @@ void handle_mouse(void) {
                     if (id == WIN_ID_SETTING) status = t(STR_SETTING_RESTORED);
                     else if (id == WIN_ID_WEB) status = t(STR_WEB_RESTORED);
                     else if (TERM_IS(id)) { term_select(id); status = t(STR_TERMINAL_RESTORED); }
-                    else if (id == WIN_ID_FILES) status = t(STR_FILES_RESTORED);
+                    else if (FILES_IS(id)) { files_select(id); status = t(STR_FILES_RESTORED); }
                     else if (PW_IS(id)) status = "PROGRAM RESTORED";
                     else if (!DLG_IS(id)) status = t(STR_NOTEPAD_RESTORED);
                 } else if (id == taskbar_active_id()) {
@@ -346,7 +346,7 @@ void handle_mouse(void) {
                     resize_start_y = rw->y;
                     resize_start_w = rw->w;
                     resize_start_h = rw->h;
-                } else if (hit_id >= 0 && !PW_IS(hit_id) && (sb_press(hit_id, mx, my) || sb_press(SB_H_BASE + hit_id, mx, my) || (hit_id == WIN_ID_FILES && sb_press(SB_OWNER_FILES_TREE, mx, my)) )) {
+                } else if (hit_id >= 0 && !PW_IS(hit_id) && (sb_press(hit_id, mx, my) || sb_press(SB_H_BASE + hit_id, mx, my) || (FILES_IS(hit_id) && sb_press(SB_OWNER_FILES_TREE + (hit_id - WIN_ID_FILES), mx, my)) )) {
                     win_z_raise(hit_id);                       /* a press on a scroll bar: arrow, page jump or the start of a thumb drag */
                 } else if (DLG_IS(hit_id)) {
                     dlg_click(hit_id, mx, my, tick);                  /* a question's own window (ui/dialog.h): its buttons, its title bar, its contents */
@@ -465,22 +465,23 @@ void handle_mouse(void) {
                     } else {
                         term_input_focused = 0;
                     }
-                } else if (hit_id == WIN_ID_FILES) {
+                } else if (FILES_IS(hit_id)) {
                     int mb_m, mb_i;
-                    win_z_raise(WIN_ID_FILES);
+                    files_select(hit_id);                           /* the one that was clicked is the active MiniFiles from now on */
+                    win_z_raise(hit_id);
                     if (files_min_hit(mx, my)) {
                         pressed_btn_kind = BTN_MIN;
-                        pressed_btn_win = WIN_ID_FILES;
+                        pressed_btn_win = hit_id;
                     } else if (files_max_hit(mx, my)) {
                         pressed_btn_kind = BTN_MAX;
-                        pressed_btn_win = WIN_ID_FILES;
+                        pressed_btn_win = hit_id;
                     } else if (files_close_hit(mx, my)) {
                         pressed_btn_kind = BTN_CLOSE;
-                        pressed_btn_win = WIN_ID_FILES;
-                    } else if (mb_click(WIN_ID_FILES, files_win.x, files_win.y, files_win.w, files_menus, FILES_MENU_N, mx, my, &mb_m, &mb_i)) {
+                        pressed_btn_win = hit_id;
+                    } else if (mb_click(hit_id, files_win.x, files_win.y, files_win.w, files_menus, FILES_MENU_N, mx, my, &mb_m, &mb_i)) {
                         if (mb_i >= 0) files_menu_action(mb_m, mb_i);
                     } else if (files_titlebar_drag_hit(mx, my) && !files_win.maximized) {
-                        dragging_id = WIN_ID_FILES;
+                        dragging_id = hit_id;
                         drag_offset_x = mx - files_win.x;
                         drag_offset_y = my - files_win.y;
                     } else {
@@ -633,7 +634,8 @@ void handle_mouse(void) {
                 else if (kind == BTN_MAX) still_over = web_max_hit(mx, my);
                 else if (kind == BTN_CLOSE) still_over = web_close_hit(mx, my);
                 else if (kind == BTN_WEB_GO) still_over = web_about_open ? web_about_ok_hit(mx, my) : web_tb_hit(mx, my) == web_tb_pressed;
-            } else if (win == WIN_ID_FILES) {
+            } else if (FILES_IS(win)) {
+                files_select(win);
                 if (kind == BTN_MIN) still_over = files_min_hit(mx, my);
                 else if (kind == BTN_MAX) still_over = files_max_hit(mx, my);
                 else if (kind == BTN_CLOSE) still_over = files_close_hit(mx, my);
@@ -697,9 +699,10 @@ void handle_mouse(void) {
                         else web_tb_fire(web_tb_pressed);
                         web_tb_pressed = -1;
                     }
-                } else if (win == WIN_ID_FILES) {
+                } else if (FILES_IS(win)) {
+                    files_select(win);
                     if (kind == BTN_MIN) {
-                        win_minimize(WIN_ID_FILES);
+                        win_minimize(win);
                         status = t(STR_FILES_MINIMIZED);
                     } else if (kind == BTN_MAX) {
                         if (files_win.maximized) {
@@ -710,8 +713,7 @@ void handle_mouse(void) {
                             status = t(STR_FILES_MAXIMIZED);
                         }
                     } else if (kind == BTN_CLOSE) {
-                        files_win.open = 0;
-                        win_z_remove(WIN_ID_FILES);
+                        files_close_window(win);
                     }
                 } else if (PW_IS(win)) {
                     pw_select(win);
@@ -824,7 +826,8 @@ void handle_keyboard(void) {
     }
 
     /* MiniFiles: arrows select, Left/Right switch tabs, Enter opens/runs/installs */
-    if (focused_id == WIN_ID_FILES) {
+    if (FILES_IS(focused_id)) {
+        files_select(focused_id);                                        /* the keys go to the MiniFiles with the focus, which is the active one */
         files_key(k);
         k = KEY_NONE;
     }
@@ -849,7 +852,7 @@ void handle_keyboard(void) {
         k = KEY_NONE;
     }
 
-    if (focused_id >= 0 && focused_id != WIN_ID_SETTING && focused_id != WIN_ID_WEB && !TERM_IS(focused_id) && focused_id != WIN_ID_FILES && !PW_IS(focused_id) && !DLG_IS(focused_id)) {
+    if (focused_id >= 0 && focused_id != WIN_ID_SETTING && focused_id != WIN_ID_WEB && !TERM_IS(focused_id) && !FILES_IS(focused_id) && !PW_IS(focused_id) && !DLG_IS(focused_id)) {
         active_np = &notepads[focused_id];
 
     if (active_np->confirm_mode != CONFIRM_NONE) {

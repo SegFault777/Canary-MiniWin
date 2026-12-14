@@ -32,8 +32,8 @@ typedef int  (*sb_geom_fn)(int *x, int *y, int *h, int *total, int *page, int *p
 typedef void (*sb_set_fn)(int pos);
 
 typedef struct { sb_geom_fn geom; sb_set_fn set; int line; int horiz; } sb_target_t;
-#define SB_MAX_TARGETS 32
-#define SB_H_BASE      16                      /* horizontal bars: owner = SB_H_BASE + window id (vertical owners stay below it) */
+#define SB_MAX_TARGETS 64
+#define SB_H_BASE      32                      /* horizontal bars: owner = SB_H_BASE + window id (vertical owners stay below it) */
 extern sb_target_t sb_targets[SB_MAX_TARGETS];
 extern int sb_drag_owner;
 

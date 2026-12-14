@@ -20,12 +20,12 @@ drawn inside their owner and took every click and key until answered. The code i
 | piece | where |
 |---|---|
 | the slots: `DLG_MAX` = 9 `window_t`s (`dlg_wins[]`), `dlg_nat_w/h[]` (the size of the contents) | `ui/window.h` |
-| window ids `WIN_ID_DLG` (32) and up, `DLG_IS(id)`, `win_slot()`/`win_id_at()` (per-window tables are indexed by slot: z-order, taskbar order, minimize order), `dlg_owner_id()`, `dlg_ox()/dlg_oy()` | `apps/notepad/windows.h` |
+| window ids `WIN_ID_DLG` (64) and up, `DLG_IS(id)`, `win_slot()`/`win_id_at()` (per-window tables are indexed by slot: z-order, taskbar order, minimize order), `dlg_owner_id()`, `dlg_ox()/dlg_oy()` | `apps/notepad/windows.h` |
 | which question is open, the size/title/icon of each, `dlg_poll()`, drawing, clicks, keys, X | `ui/dialog.h` |
 
 The questions themselves did not move: they are still `notepad_t.confirm_mode`, `web_about_open`, `disp_confirm_open`, `dp_ask`, `fnt_warn` and
 `afd_on`. `dlg_poll()` runs once per pass of the main loop and at the start of every frame and opens or closes the window to match, so none of the
-many places that ask or answer a question had to change. Window ids 32 and up are past every scroll-bar owner id (`SB_MAX_TARGETS` = 32 in
+many places that ask or answer a question had to change. Window ids 64 and up are past every scroll-bar owner id (`SB_MAX_TARGETS` = 64 in
 `ui/scrollbar.h` ignores them), so a dialog can never be mistaken for a window with a scroll bar.
 
 **Slots.** `0..NOTEPAD_MAX-1`: the question of Notepad window *i*. `DLG_WEB`: MiniWeb's About box. `DLG_DISP`: "Keep this screen size?" and the

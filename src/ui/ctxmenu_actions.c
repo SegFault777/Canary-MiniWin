@@ -321,8 +321,9 @@ int mwp_sys_menu_popup(int x, int y, const char *items) {
 }
 
 /* ---- opening a menu: the right mouse button went down at (px,py) ---- */
-static void pm_files_context(int px, int py) {
-    win_z_raise(WIN_ID_FILES);
+static void pm_files_context(int px, int py, int id) {
+    files_select(id);                                                   /* a right click makes that MiniFiles the active one: the menu's actions are for it */
+    win_z_raise(id);
     if (fx_edit && fx_rename_hit(px, py)) { mb_close(); pm_tf_open(TFT_FILES, px, py); return; }   /* on the rename box: its own menu */
     if (fx_edit) fx_commit_rename();
     mb_close();
@@ -397,7 +398,7 @@ void pm_context_at(int px, int py) {
     pm_close();
     if (start_menu_open || clock_popup_open || py >= TASKBAR_Y) return;
     int hit_id; (void)compute_hover_resize_zone(px, py, &hit_id);
-    if (hit_id == WIN_ID_FILES) { pm_files_context(px, py); return; }
+    if (FILES_IS(hit_id)) { pm_files_context(px, py, hit_id); return; }
     if (hit_id >= 0 && hit_id < NOTEPAD_MAX) { if (notepads[hit_id].confirm_mode == CONFIRM_NONE) pm_notepad_context(px, py, hit_id); return; }       /* (disabled while its question is open) */
     if (hit_id == WIN_ID_WEB && web_about_open) return;                 /* the About box is open: the browser is disabled */
     if (hit_id == WIN_ID_WEB && web_urlbar_hit(px, py)) { win_z_raise(WIN_ID_WEB); mb_close(); web_urlbar_focused = 1; rd_focus = 0; pm_tf_open(TFT_WEB, px, py); return; }

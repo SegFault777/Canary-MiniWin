@@ -42,13 +42,12 @@
  * stack). They live on the heap now, allocated before anything can use them. */
 static void boot_heap_init(void) {
     notepads = (notepad_t *)kzalloc(sizeof(notepad_t) * NOTEPAD_MAX);
-    files_rows = (fx_row_t *)kzalloc(sizeof(fx_row_t) * FX_ROWS_MAX);
     tls_conn_p = (tls_conn_t *)kzalloc(sizeof(tls_conn_t));
     sm_ent   = (sm_ent_t (*)[SM_MAXE])kzalloc(sizeof(sm_ent_t) * SM_LEVELS * SM_MAXE);      /* the Programs flyouts (ui/startmenu.h) */
     ins_rows = (ins_row_t *)kzalloc(sizeof(ins_row_t) * INS_MAX_ROWS);                        /* the INSTALL window (apps/installer.h) */
     sma_prog = (sma_prog_t *)kzalloc(sizeof(sma_prog_t) * SMA_ROWS);                          /* the Add... wizard (apps/startmenu_add.h) */
     sma_dir  = (sma_dir_t *)kzalloc(sizeof(sma_dir_t) * SMA_ROWS);
-    if (!notepads || !files_rows || !tls_conn_p) {
+    if (!notepads || !tls_conn_p) {
         const char *const msg[] = { "MiniWin has stopped.", "", "ERROR MW-K02 NO_HEAP", "", "The kernel heap could not hold its start-up tables." };
         fatal_screen(msg, 5);
     }

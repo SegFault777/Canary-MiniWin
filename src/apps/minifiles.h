@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MW_APPS_MINIFILES_H
 #define MW_APPS_MINIFILES_H
+#include "fs/vfs/vfs.h"
 #include "gfx/font/font.h"
 #include "kernel/types.h"
 #include "ui/menubar.h"
@@ -41,7 +42,7 @@
 #define FX_HDR_H       16          /* pane headers and the column header row */
 #define FX_TOOL_H      20
 #define FX_SAVED_MAX   24          /* opened folders remembered across a tree rebuild */
-#define SB_OWNER_FILES_TREE 15     /* the tree's scroll bar (the list's is registered under WIN_ID_FILES); window ids use 0..WIN_ID_COUNT-1 */
+#define SB_OWNER_FILES_TREE 26     /* the first of FILES_MAX owner ids (26 .. 29) of the folder trees' scroll bars, one per MiniFiles window (the list's bar is registered under the window id); see ui/scrollbar.h */
 
 #define FK_DIR   0                 /* order matters: folders sort before files */
 #define FK_FILE  1
@@ -51,25 +52,61 @@
 typedef struct { char name[FX_NAME]; int parent; u8 depth, expanded, has_kids, mount; } fx_node_t;
 typedef struct { char name[FX_NAME]; char note[12]; u32 size, stamp; u8 kind, icon, bad, dev; } fx_row_t;
 
-#define fx_tree ((fx_node_t *)MW_BSSX_FXTREE)   /* FX_TREE_MAX nodes, evicted from .bss (memmap.h) */
-extern int fx_tree_n;
-
-extern int fx_tscroll;
-extern fx_row_t *files_rows;
-extern int files_row_count;
-
-extern int files_scroll;
+/* 1.1-alpha-15-s: MiniFiles can be open FILES_MAX = 4 times. Everything one window keeps is a files_t (files_st[], one per window, window ids WIN_ID_FILES + 0 .. 3), and the old
+ * names (fx_tree_n, files_scroll, fx_cwd, fx_edit ...) are macros for the fields of the ACTIVE one, files_idx -- the same way as MiniShell's term_*. The rule that keeps it honest:
+ * files_idx is always the window the user is working in (the one clicked or with the keyboard focus); a window that is only looked at for a moment -- drawing it, its scroll bar,
+ * a refresh -- is selected with files_push() and given back with files_pop(). The tree, the saved open folders and the list live on the heap from the moment the window is opened
+ * until it is closed (about 18 KB each); the Copy / Cut clipboard (fx_clip) is shared by all of them, as a clipboard should be. */
+typedef struct {
+    int tree_n, tree_sel, tscroll;                  /* the folder tree: rows used, the selected one, how far it is scrolled */
+    fx_node_t *tree;                                /* FX_TREE_MAX nodes */
+    char (*saved)[VFS_PATH_MAX];                    /* FX_SAVED_MAX paths: the folders that were open across a tree rebuild */
+    fx_row_t *rows;                                 /* FX_ROWS_MAX rows of the list */
+    int row_count, sel, scroll;
+    char cwd[VFS_PATH_MAX];
+    int sort_key, sort_desc, armed, truncated;
+    u32 ndirs, nfiles, bytes;
+    char msg[56];
+    int btn_pressed, last_row, last_node; u32 last_tick;
+    int edit, edit_len; char edit_buf[FX_NAME]; tf_t tf;        /* an inline rename on the selected row */
+    int started;
+} files_t;
+extern files_t files_st[FILES_MAX];
+#define fxs (files_st[files_idx])
+#define fx_tree      (fxs.tree)
+#define fx_saved     (fxs.saved)
+#define fx_tree_n    (fxs.tree_n)
+#define fx_tree_sel  (fxs.tree_sel)
+#define fx_tscroll   (fxs.tscroll)
+#define files_rows   (fxs.rows)
+#define files_row_count (fxs.row_count)
+#define files_sel    (fxs.sel)
+#define files_scroll (fxs.scroll)
+#define fx_cwd       (fxs.cwd)
+#define fx_sort_key  (fxs.sort_key)
+#define fx_sort_desc (fxs.sort_desc)
+#define fx_armed     (fxs.armed)
+#define fx_truncated (fxs.truncated)
+#define fx_ndirs     (fxs.ndirs)
+#define fx_nfiles    (fxs.nfiles)
+#define fx_bytes     (fxs.bytes)
+#define files_msg    (fxs.msg)
+#define fx_btn_pressed (fxs.btn_pressed)
+#define fx_last_row  (fxs.last_row)
+#define fx_last_node (fxs.last_node)
+#define fx_last_tick (fxs.last_tick)
+#define fx_edit      (fxs.edit)
+#define fx_edit_len  (fxs.edit_len)
+#define fx_edit_buf  (fxs.edit_buf)
+#define fx_tf        (fxs.tf)
+#define fx_started   (fxs.started)
+#define files_tree_owner() (SB_OWNER_FILES_TREE + files_idx)   /* the active window's tree scroll bar */
 
 const char *pm_help(void);          /* ui/ctxmenu.h: the help line of the right-click menu item under the pointer, or 0 */
 /* The old DISKS view is gone (1.1-alpha-12): the disks and their partitions are what /mnt shows now, so "Disks view" simply means
  * "the current folder is /mnt". Mounted partitions inside it open as folders; the others are mounted from the tool bar. */
 #define fx_view_disks (fx_cwd_is("/mnt"))
 
-extern int fx_edit;
-extern int fx_edit_len;
-extern char fx_edit_buf[FX_NAME];
-extern tf_t fx_tf;
-#define fx_saved ((char (*)[VFS_PATH_MAX])MW_BSSX_FXSAVED)   /* FX_SAVED_MAX paths, evicted from .bss (memmap.h) */
 
 void files_set_msg(const char *s);
 
@@ -127,6 +164,7 @@ void fx_refresh_all(void);
 void fx_select(int ri);
 
 void files_open_window(void);
+void files_close_window(int id);       /* closes the MiniFiles window `id` and gives its memory back */
 
 /* Open a folder / run a program / open a document / (in /mnt) open a disk's volume */
 void fx_open_row(int ri);

@@ -16,7 +16,7 @@
  * Use: keep a dd_t; every frame dd_place() it (x, y, w) and dd_draw() it -- and dd_draw_list() LAST, so the open list covers what is under it;
  * dd_click() on a left press, dd_wheel() on the wheel. dd_click() returns 1 when it used the click and sets d->changed when the choice changed. */
 
-#define SB_OWNER_DROPDOWN 14          /* ui/scrollbar.h owner ids: windows use 0..WIN_ID_COUNT-1, 15 is MiniFiles' tree, 16+ are the horizontal bars */
+#define SB_OWNER_DROPDOWN 25          /* ui/scrollbar.h owner ids: windows use 0..WIN_ID_COUNT-1, 24 is the list box, 26..29 are MiniFiles' trees, 32+ are the horizontal bars */
 #define DD_ROW   14                   /* the height of one row of the list */
 #define DD_BOX_H 18                   /* the height of the closed box */
 

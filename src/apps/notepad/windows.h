@@ -73,20 +73,21 @@ extern notepad_t *active_np;
 #define WIN_ID_SETTING  NOTEPAD_MAX
 #define WIN_ID_WEB      (NOTEPAD_MAX + 1)
 #define WIN_ID_TERMINAL (NOTEPAD_MAX + 2)     /* the FIRST of TERM_MAX MiniShell windows: WIN_ID_TERMINAL + 0 .. TERM_MAX - 1 (1.1-alpha-15-q) */
-#define WIN_ID_FILES    (NOTEPAD_MAX + 2 + TERM_MAX)
-#define WIN_ID_PROG     (NOTEPAD_MAX + 3 + TERM_MAX)     /* the FIRST of PW_MAX program windows (apps/progwin.h): WIN_ID_PROG + 0 .. PW_MAX - 1, one per running program */
-#define WIN_ID_COUNT    (NOTEPAD_MAX + 3 + TERM_MAX + PW_MAX)
+#define WIN_ID_FILES    (NOTEPAD_MAX + 2 + TERM_MAX)     /* the FIRST of FILES_MAX MiniFiles windows: WIN_ID_FILES + 0 .. FILES_MAX - 1 (1.1-alpha-15-s) */
+#define WIN_ID_PROG     (NOTEPAD_MAX + 2 + TERM_MAX + FILES_MAX)     /* the FIRST of PW_MAX program windows (apps/progwin.h): WIN_ID_PROG + 0 .. PW_MAX - 1, one per running program */
+#define WIN_ID_COUNT    (NOTEPAD_MAX + 2 + TERM_MAX + FILES_MAX + PW_MAX)
 #define PW_IS(id)       ((id) >= WIN_ID_PROG && (id) < WIN_ID_PROG + PW_MAX)
 #define TERM_IS(id)     ((id) >= WIN_ID_TERMINAL && (id) < WIN_ID_TERMINAL + TERM_MAX)
-/* ui/scrollbar.h: a window's scroll bar is registered under its window id (vertical) and SB_H_BASE + its id (horizontal, SB_H_BASE = 16, below SB_MAX_TARGETS = 32); the
- * widgets have owner ids of their own, 13 (list box), 14 (drop-down) and 15 (MiniFiles' tree). So every window that HAS a scroll bar -- Notepad, Setting, MiniWeb, MiniShell,
- * MiniFiles -- has an id below 13; the program windows come after them (their ids may reach 13 and 14, they have none, and input.c does not ask the scroll bars about them). */
-_Static_assert(WIN_ID_FILES < 13, "a window with a scroll bar needs an id below the widgets' scroll-bar owner ids (13 and up)");
-_Static_assert(WIN_ID_COUNT <= 16, "window ids are scroll-bar owner ids (ui/scrollbar.h): there is room for 16");
-/* Dialog windows (ui/dialog.h): ids from 32 up, past every scroll-bar owner id (ui/scrollbar.h ignores owners >= SB_MAX_TARGETS = 32), so a dialog
+#define FILES_IS(id)    ((id) >= WIN_ID_FILES && (id) < WIN_ID_FILES + FILES_MAX)
+/* ui/scrollbar.h: a window's scroll bar is registered under its window id (vertical) and SB_H_BASE + its id (horizontal, SB_H_BASE = 32, below SB_MAX_TARGETS = 64); the
+ * widgets have owner ids of their own, 24 (list box), 25 (drop-down) and 26..29 (the folder trees of the MiniFiles windows). So every window id is below 24 and the
+ * horizontal owners (32 + id) stay below the dialogs. (1.1-alpha-15-s: the owners used to be 13, 14 and 15 and the window ids had to stay under 13 -- that is what stopped
+ * MiniFiles from being opened more than once.) */
+_Static_assert(WIN_ID_COUNT <= 24, "window ids are scroll-bar owner ids (ui/scrollbar.h): there is room for 24 below the widgets' owners");
+/* Dialog windows (ui/dialog.h): ids from 64 up, past every scroll-bar owner id (ui/scrollbar.h ignores owners >= SB_MAX_TARGETS = 64), so a dialog
  * can never be mistaken for a window with a scroll bar. Slot i < NOTEPAD_MAX is the dialog of Notepad window i, slot DLG_WEB is MiniWeb's About box.
  * Per-window tables (z-order, taskbar order, minimize order) are indexed by win_slot(id): the plain ids first, the dialogs after them. */
-#define WIN_ID_DLG      32
+#define WIN_ID_DLG      64
 #define DLG_WEB         NOTEPAD_MAX                 /* MiniWeb's About box */
 #define DLG_DISP        (NOTEPAD_MAX + 1)           /* "Keep this screen size?" (and the "cannot show that size" notice): the system's, no owner window */
 #define DLG_DPASK       (NOTEPAD_MAX + 2)           /* Display Properties: "restart to use the new screen area?" -- owner: Setting */
@@ -110,6 +111,10 @@ static inline void term_select(int win_id) { term_sel = win_id - WIN_ID_TERMINAL
 static inline int  term_id(void)         { return WIN_ID_TERMINAL + term_sel; }                                     /* the window id of the active MiniShell */
 static inline int  term_push(int win_id) { int old = term_sel; term_sel = win_id - WIN_ID_TERMINAL; return old; }   /* a short look at another MiniShell (drawing it, its scroll bar, a poll) ... */
 static inline void term_pop(int old)     { term_sel = old; }                                                          /* ... and back to the active one */
+static inline void files_select(int win_id) { files_idx = win_id - WIN_ID_FILES; }      /* makes the files_* / fx_* names mean the MiniFiles window `win_id`: the ACTIVE one, until the next call */
+static inline int  files_id(void)          { return WIN_ID_FILES + files_idx; }                                       /* the window id of the active MiniFiles */
+static inline int  files_push(int win_id)  { int old = files_idx; files_idx = win_id - WIN_ID_FILES; return old; }   /* a short look at another MiniFiles (drawing it, its scroll bar, a poll) ... */
+static inline void files_pop(int old)      { files_idx = old; }                                                         /* ... and back to the active one */
 static inline void pw_select(int win_id) { pw_sel = win_id - WIN_ID_PROG; }      /* makes `pw` / `pw_win` mean the program window `win_id` */
 
 int win_is_open(int id);

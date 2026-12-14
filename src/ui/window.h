@@ -96,7 +96,14 @@ extern int term_sel;
 #define FILES_DEFAULT_W   560
 #define FILES_DEFAULT_H   340
 
-extern window_t files_win;
+/* 1.1-alpha-15-s: MiniFiles can be open several times, like MiniShell: files_wins[0 .. FILES_MAX-1], and `files_win` and all the files_* / fx_* state names of
+ * apps/minifiles.h mean the ACTIVE one, files_idx. Each opens a little lower and further right than the one before. */
+#define FILES_MAX 4
+#define FILES_WIN0(i) { .open = 0, .minimized = 0, .maximized = 0, .x = FILES_DEFAULT_X + 24 * (i), .y = FILES_DEFAULT_Y + 22 * (i), .w = FILES_DEFAULT_W, .h = FILES_DEFAULT_H, \
+                        .restore_x = FILES_DEFAULT_X + 24 * (i), .restore_y = FILES_DEFAULT_Y + 22 * (i), .restore_w = FILES_DEFAULT_W, .restore_h = FILES_DEFAULT_H }
+extern window_t files_wins[FILES_MAX];
+extern int files_idx;
+#define files_win (files_wins[files_idx])
 
 /* The window of the program `run` started (apps/progwin.h owns everything else about it). Position is where the first one opens;
  * the size here is the WINDOW's -- its client area (what the program sees as sys.screen_w/h) is 4 pixels less across and

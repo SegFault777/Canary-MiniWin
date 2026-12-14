@@ -35,65 +35,17 @@
 #include "ui/widgets.h"
 #include "ui/window.h"
 
-int fx_tree_n = 0;
-
-static int fx_tree_sel = 0;
-
-int fx_tscroll = 0;
-
-fx_row_t *files_rows;           /* FX_ROWS_MAX rows, from the heap (sys/boot.h boot_heap_init): 11 KB that no longer sit in .bss */
-
-int files_row_count = 0;
-
-static int files_sel = -1;
-
-int files_scroll = 0;
-
-static char fx_cwd[VFS_PATH_MAX] = "/";
+files_t files_st[FILES_MAX];        /* one per MiniFiles window (minifiles.h); the old names are macros for the ACTIVE one */
 
 int fx_cwd_is(const char *p);
-
-static int fx_sort_key = 0;
-
-static int fx_sort_desc = 0;       /* 0 name, 1 size, 2 type, 3 modified */
-
-static int  fx_armed = -1;                           /* row whose Delete was clicked once */
-
-static int  fx_truncated = 0;                        /* the folder has more entries than FX_ROWS_MAX */
-
-static u32 fx_ndirs = 0;
-
-static u32 fx_nfiles = 0;
-
-static u32 fx_bytes = 0;
-
-static char files_msg[56];
-
-static int  fx_btn_pressed = -1;
-
-static int fx_last_row = -1;
-
-static int fx_last_node = -1;
-
-static u32  fx_last_tick = 0;
 
 static char fx_clip[VFS_PATH_MAX];                   /* Copy / Cut: the path of the file; "" = nothing */
 
 static int  fx_clip_cut = 0;
 
-int fx_edit = 0;
-
-int fx_edit_len = 0;            /* an inline rename is open on the selected row */
-
-char fx_edit_buf[FX_NAME];
-
-tf_t fx_tf;                                   /* the rename box's caret and selection (ui/textfield.h) */
-
 static u32  fx_free_kb_cache[VFS_MAX_VOLS];
 
 static u8   fx_free_ok[VFS_MAX_VOLS];
-
-static int  fx_started = 0;
 
 void files_set_msg(const char *s) { kstrcpy(files_msg, s, sizeof(files_msg)); }
 
@@ -470,8 +422,8 @@ done:
     return fx_free_kb_cache[vol];
 }
 
-/* Re-reads the tree (remembering which folders were open) and the list. Call after anything changed on disk. */
-void fx_refresh_all(void) {
+/* Re-reads the tree (remembering which folders were open) and the list of the ACTIVE window. */
+static void fx_refresh_one(void) {
     fx_free_invalidate();
     int saved = 0;
     for (int i = 0; i < fx_tree_n && saved < FX_SAVED_MAX; i++) if (fx_tree[i].expanded) fx_node_path(i, fx_saved[saved++]);
@@ -482,6 +434,18 @@ void fx_refresh_all(void) {
     fx_tree_sel = fx_tree_walk(fx_cwd, 0);
     fx_tree_scroll_to(fx_tree_sel);
     fx_load_dir();
+}
+
+/* Call after anything changed on disk: the active window is re-read, and so is every other open MiniFiles window (they may show the same folder), except one whose
+ * name is being edited -- that one keeps what it has until the edit is over. */
+void fx_refresh_all(void) {
+    fx_refresh_one();
+    for (int i = 0; i < FILES_MAX; i++) {
+        if (i == files_idx || !files_wins[i].open || files_st[i].edit) continue;
+        int old = files_push(WIN_ID_FILES + i);
+        fx_refresh_one();
+        files_pop(old);
+    }
 }
 
 static void fx_goto(const char *path) {
@@ -529,12 +493,58 @@ static int fx_select_name(const char *name) {
     return -1;
 }
 
+/* The memory of one window: the tree, the remembered open folders and the list, from the heap while the window is open (1.1-alpha-15-s). */
+static int files_alloc(files_t *f) {
+    f->tree  = (fx_node_t *)kzalloc(sizeof(fx_node_t) * FX_TREE_MAX);
+    f->saved = (char (*)[VFS_PATH_MAX])kzalloc((u32)FX_SAVED_MAX * VFS_PATH_MAX);
+    f->rows  = (fx_row_t *)kzalloc(sizeof(fx_row_t) * FX_ROWS_MAX);
+    if (f->tree && f->saved && f->rows) return 1;
+    if (f->tree) kfree(f->tree);
+    if (f->saved) kfree(f->saved);
+    if (f->rows) kfree(f->rows);
+    f->tree = 0; f->saved = 0; f->rows = 0;
+    return 0;
+}
+
+/* Opens a MiniFiles window in the first closed slot, as a new one: it starts in /, nothing selected, the root of the tree open, and is the active one. When all
+ * FILES_MAX are open, the one that was active comes to the front and says so. */
 void files_open_window(void) {
-    files_win.open = 1; files_win.minimized = 0;
-    if (!fx_started) { fx_started = 1; fx_tree_reset(); fx_expand(0); fx_cwd[0] = '/'; fx_cwd[1] = 0; fx_clip[0] = 0; fx_edit = 0; }   /* the root starts open, as in Explorer */
-    fx_refresh_all();
-    files_set_msg("");
-    win_z_raise(WIN_ID_FILES);
+    for (int i = 0; i < FILES_MAX; i++) {
+        if (files_wins[i].open) continue;
+        files_t *f = &files_st[i];
+        files_idx = i;
+        if (!f->tree && !files_alloc(f)) { files_set_msg("Not enough memory for another MiniFiles window."); return; }
+        f->tree_sel = 0; f->tscroll = 0; f->row_count = 0; f->sel = -1; f->scroll = 0;
+        f->cwd[0] = '/'; f->cwd[1] = 0;
+        f->sort_key = 0; f->sort_desc = 0; f->armed = -1; f->truncated = 0;
+        f->ndirs = f->nfiles = f->bytes = 0; f->msg[0] = 0;
+        f->btn_pressed = -1; f->last_row = -1; f->last_node = -1; f->last_tick = 0;
+        f->edit = 0; f->edit_len = 0; f->edit_buf[0] = 0;
+        files_win = (window_t)FILES_WIN0(i);                                   /* the first position and size again (a closed window may have been moved or maximized) */
+        files_win.open = 1; files_win.minimized = 0;
+        fx_tree_reset(); fx_expand(0);                                         /* the root starts open, as in Explorer */
+        fx_refresh_one();
+        files_set_msg("");
+        win_z_raise(files_id());
+        return;
+    }
+    if (win_is_minimized(files_id())) win_restore(files_id());
+    win_z_raise(files_id());
+    files_set_msg("All 4 MiniFiles windows are open.");
+}
+
+/* The window `id` was closed (or is closing): it is over, and its memory goes back to the heap. The one that was active stays active unless it was this one. */
+void files_close_window(int id) {
+    int old = files_push(id);
+    files_win.open = 0; files_win.minimized = 0;
+    files_t *f = &files_st[files_idx];
+    if (f->tree) kfree(f->tree);
+    if (f->saved) kfree(f->saved);
+    if (f->rows) kfree(f->rows);
+    f->tree = 0; f->saved = 0; f->rows = 0; f->row_count = 0; f->tree_n = 0;
+    win_z_remove(id);
+    if (old != files_idx) files_pop(old);
+    else for (int i = FILES_MAX - 1; i >= 0; i--) if (files_wins[i].open) { files_idx = i; break; }      /* keep the active index on an open window if there is one */
 }
 
 /* ---------------------------------------------------------------- actions */
@@ -848,7 +858,7 @@ void files_menu_action(int menu, int item) {
         else if (item == 6) fx_new_folder();
         else if (item == 8) fx_delete_action();
         else if (item == 9) fx_begin_rename();
-        else if (item == 11) { files_win.open = 0; win_z_remove(WIN_ID_FILES); }
+        else if (item == 11) files_close_window(files_id());
     } else if (menu == 1) {
         if (item == 0) fx_copy_action(0); else if (item == 1) fx_copy_action(1); else fx_paste_action();
     } else if (menu == 2) {
@@ -967,10 +977,10 @@ void draw_files_window(void) {
     int wx = files_win.x, wy = files_win.y, ww = files_win.w, wh = files_win.h;
     ui_window_frame_ic(wx, wy, ww, wh, files_win.maximized, "MINIFILES.MWP", IC_FILES);
     ui_titlebar_buttons(files_btn_min_x(), files_btn_max_x(), files_btn_close_x(), files_btn_y(),
-                        pressed_btn_kind == BTN_MIN && pressed_btn_win == WIN_ID_FILES,
-                        pressed_btn_kind == BTN_MAX && pressed_btn_win == WIN_ID_FILES,
-                        pressed_btn_kind == BTN_CLOSE && pressed_btn_win == WIN_ID_FILES);
-    mb_draw_bar(WIN_ID_FILES, wx, wy, ww, files_menus, FILES_MENU_N);
+                        pressed_btn_kind == BTN_MIN && pressed_btn_win == files_id(),
+                        pressed_btn_kind == BTN_MAX && pressed_btn_win == files_id(),
+                        pressed_btn_kind == BTN_CLOSE && pressed_btn_win == files_id());
+    mb_draw_bar(files_id(), wx, wy, ww, files_menus, FILES_MENU_N);
     if (files_scroll > 0 && files_scroll > files_row_count - files_visible_rows()) { files_scroll = files_row_count - files_visible_rows(); if (files_scroll < 0) files_scroll = 0; }
     if (fx_tscroll > 0 && fx_tscroll > fx_tree_n - fx_tree_vis()) { fx_tscroll = fx_tree_n - fx_tree_vis(); if (fx_tscroll < 0) fx_tscroll = 0; }
 
@@ -1012,7 +1022,7 @@ void draw_files_window(void) {
                 fx_text_clip(lx, ry + (FX_ROW_H - FONT_CELL) / 2, label, room, ni == fx_tree_sel ? TH_TEXT_INVERSE : TH_FIELD_TEXT);
             }
         }
-        if (fx_tree_n > vis) sb_draw(SB_OWNER_FILES_TREE);
+        if (fx_tree_n > vis) sb_draw(files_tree_owner());
     }
 
     /* ---- the contents ---- */
@@ -1065,7 +1075,7 @@ void draw_files_window(void) {
             fx_text_clip(c.mod_x + 4, ty, tmp, FX_MOD_W - 6, (r->bad && !fx_view_disks) ? TH_ACCENT : TH_FIELD_TEXT);
         }
     }
-    if (files_row_count > vis) sb_draw(WIN_ID_FILES);             /* the scroll bar (ui/scrollbar.h) */
+    if (files_row_count > vis) sb_draw(files_id());             /* the scroll bar (ui/scrollbar.h) */
     bb_clip_off();
 
     /* ---- status bar: [message or "N object(s)"] [size of the selection or of the folder] [free space] ---- */
@@ -1073,7 +1083,7 @@ void draw_files_window(void) {
         int sy = files_status_y(), sx = wx + 4, sw = ww - 8;
         char a[96], bq[32], fq[32]; u32 al = 0, bl = 0, fl = 0; a[0] = bq[0] = fq[0] = 0;
         int sel_ok = files_sel >= 0 && files_sel < files_row_count;
-        const char *help = mb_hover_help(WIN_ID_FILES, wx, wy, files_menus, FILES_MENU_N);   /* a menu item under the pointer explains itself here */
+        const char *help = mb_hover_help(files_id(), wx, wy, files_menus, FILES_MENU_N);   /* a menu item under the pointer explains itself here */
         if (!help) help = pm_help();
         if (help) append_str(a, &al, sizeof a, help);
         else if (files_msg[0]) append_str(a, &al, sizeof a, files_msg);
@@ -1102,6 +1112,6 @@ void draw_files_window(void) {
         if (mw) { ui_readout(sx + aw + 2, sy, mw, 14, 0); font_draw_k(sx + aw + 2 + 5, sy + 1, bq, TH_TEXT); }
         if (fw) { ui_readout(sx + aw + 2 + mw + 2, sy, fw, 14, 0); font_draw_k(sx + aw + 2 + mw + 2 + 5, sy + 1, fq, TH_TEXT); }
     }
-    mb_draw_drop(WIN_ID_FILES, wx, wy, files_menus, FILES_MENU_N);
+    mb_draw_drop(files_id(), wx, wy, files_menus, FILES_MENU_N);
 }
 

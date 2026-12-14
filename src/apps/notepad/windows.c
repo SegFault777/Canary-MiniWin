@@ -17,7 +17,7 @@ int win_is_open(int id) {
     if (id == WIN_ID_SETTING) return setting.open;
     if (id == WIN_ID_WEB) return web_win.open;
     if (TERM_IS(id)) return term_wins[id - WIN_ID_TERMINAL].open;
-    if (id == WIN_ID_FILES) return files_win.open;
+    if (FILES_IS(id)) return files_wins[id - WIN_ID_FILES].open;
     if (PW_IS(id)) return pw_wins[id - WIN_ID_PROG].open;
     return notepads[id].win.open;
 }
@@ -27,7 +27,7 @@ int win_is_minimized(int id) {
     if (id == WIN_ID_SETTING) return setting.minimized;
     if (id == WIN_ID_WEB) return web_win.minimized;
     if (TERM_IS(id)) return term_wins[id - WIN_ID_TERMINAL].minimized;
-    if (id == WIN_ID_FILES) return files_win.minimized;
+    if (FILES_IS(id)) return files_wins[id - WIN_ID_FILES].minimized;
     if (PW_IS(id)) return pw_wins[id - WIN_ID_PROG].minimized;
     return notepads[id].win.minimized;
 }
@@ -37,7 +37,7 @@ window_t *win_ptr(int id) {
     if (id == WIN_ID_SETTING) return &setting;
     if (id == WIN_ID_WEB) return &web_win;
     if (TERM_IS(id)) return &term_wins[id - WIN_ID_TERMINAL];
-    if (id == WIN_ID_FILES) return &files_win;
+    if (FILES_IS(id)) return &files_wins[id - WIN_ID_FILES];
     if (PW_IS(id)) return &pw_wins[id - WIN_ID_PROG];
     return &notepads[id].win;
 }

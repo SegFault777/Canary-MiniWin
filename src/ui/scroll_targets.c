@@ -107,6 +107,15 @@ static int sbt_ftree_geom(int *x, int *y, int *h, int *total, int *page, int *po
 
 static void sbt_ftree_set(int p) { fx_tscroll = p; }
 
+/* One set of callbacks per MiniFiles window: the callbacks do not know their window, so each one selects it for the moment (files_push) and gives the active one back. */
+#define SBT_FILES(n)                                                                                                         \
+static int  sbt_files##n##_geom(int *x, int *y, int *h, int *total, int *page, int *pos) { int k = files_push(WIN_ID_FILES + n); int r = sbt_files_geom(x, y, h, total, page, pos); files_pop(k); return r; } \
+static void sbt_files##n##_set(int p)                                                    { int k = files_push(WIN_ID_FILES + n); sbt_files_set(p); files_pop(k); }                                \
+static int  sbt_ftree##n##_geom(int *x, int *y, int *h, int *total, int *page, int *pos) { int k = files_push(WIN_ID_FILES + n); int r = sbt_ftree_geom(x, y, h, total, page, pos); files_pop(k); return r; } \
+static void sbt_ftree##n##_set(int p)                                                    { int k = files_push(WIN_ID_FILES + n); sbt_ftree_set(p); files_pop(k); }
+SBT_FILES(0) SBT_FILES(1) SBT_FILES(2) SBT_FILES(3)
+typedef char sbt_assert_four_files[FILES_MAX == 4 ? 1 : -1];
+
 #define SBT_NP(n)                                                                                                        \
 static int sbt_np##n##_geom(int *x, int *y, int *h, int *total, int *page, int *pos) {                                  \
     notepad_t *np = &notepads[n];                                                                                        \
@@ -129,8 +138,10 @@ void sb_register_all(void) {
     sb_register(WIN_ID_TERMINAL + 3, sbt_term3_geom, sbt_term3_set, 1);  sb_register_h(WIN_ID_TERMINAL + 3, sbt_term3_hgeom, sbt_term3_hset, 2);
     sb_register(WIN_ID_SETTING, sbt_set_geom, sbt_set_set, 1);
     sb_register_h(WIN_ID_SETTING, sbt_set_hgeom, sbt_set_hset, 1);
-    sb_register(WIN_ID_FILES,    sbt_files_geom, sbt_files_set, 1);
-    sb_register(SB_OWNER_FILES_TREE, sbt_ftree_geom, sbt_ftree_set, 1);
+    sb_register(WIN_ID_FILES + 0, sbt_files0_geom, sbt_files0_set, 1);  sb_register(SB_OWNER_FILES_TREE + 0, sbt_ftree0_geom, sbt_ftree0_set, 1);
+    sb_register(WIN_ID_FILES + 1, sbt_files1_geom, sbt_files1_set, 1);  sb_register(SB_OWNER_FILES_TREE + 1, sbt_ftree1_geom, sbt_ftree1_set, 1);
+    sb_register(WIN_ID_FILES + 2, sbt_files2_geom, sbt_files2_set, 1);  sb_register(SB_OWNER_FILES_TREE + 2, sbt_ftree2_geom, sbt_ftree2_set, 1);
+    sb_register(WIN_ID_FILES + 3, sbt_files3_geom, sbt_files3_set, 1);  sb_register(SB_OWNER_FILES_TREE + 3, sbt_ftree3_geom, sbt_ftree3_set, 1);
     sb_register(0, sbt_np0_geom, sbt_np0_set, 1);
     sb_register(1, sbt_np1_geom, sbt_np1_set, 1);
     sb_register(2, sbt_np2_geom, sbt_np2_set, 1);

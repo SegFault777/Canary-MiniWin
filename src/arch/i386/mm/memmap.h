@@ -144,11 +144,11 @@ typedef char mw_assert_netmem_fits[(MW_NETMEM_USED_END <= MW_NETMEM_END) ? 1 : -
 #define MW_BSSX_BASE        (MW_ICON16_ADDR)
 #define MW_BSSX_CLIP        (MW_BSSX_BASE + 0x0000u)   /* clipboard.h:   clip_buf,      4096 bytes */
 #define MW_BSSX_CAT         (MW_BSSX_BASE + 0x1000u)   /* shell_fs.h:    term_cat_buf,  4097 bytes (+ padding) */
-#define MW_BSSX_FXTREE      (MW_BSSX_BASE + 0x2100u)   /* minifiles.h:   fx_tree,       FX_TREE_MAX x fx_node_t = 5120 bytes */
+#define MW_BSSX_FXTREE      (MW_BSSX_BASE + 0x2100u)   /* (unused since 1.1-alpha-15-s: every MiniFiles window keeps its tree on the heap, minifiles.h) fx_tree, 5120 bytes */
 #define MW_BSSX_UNDO        (MW_BSSX_BASE + 0x3500u)   /* notepad/menus.h: the undo swap buffer, 4096 bytes */
 #define MW_BSSX_TERMBUF     (MW_BSSX_BASE + 0x4500u)   /* terminal.h:    the `cat`-style file read buffer, 4096 bytes */
 #define MW_BSSX_ICONRAW     (MW_BSSX_BASE + 0x5500u)   /* ui/icons.h:    one raw 32x32 icon while the cache is built, 4096 bytes */
-#define MW_BSSX_FXSAVED     (MW_BSSX_BASE + 0x6500u)   /* minifiles.h:   fx_saved, FX_SAVED_MAX x VFS_PATH_MAX = 2304 bytes (1.1.alpha-14) */
+#define MW_BSSX_FXSAVED     (MW_BSSX_BASE + 0x6500u)   /* (unused since 1.1-alpha-15-s, as above) fx_saved, 2304 bytes */
 #define MW_BSSX_ATAPI       (MW_BSSX_BASE + 0x6E00u)   /* atapi.h:       atapi_cache, ATAPI_BLOCK = 2048 bytes */
 #define MW_BSSX_LIVEBLK     (MW_BSSX_BASE + 0x7600u)   /* live.h:        live_find_image's one 2048-byte block */
 #define MW_BSSX_END         (MW_BSSX_BASE + 0x7E00u)

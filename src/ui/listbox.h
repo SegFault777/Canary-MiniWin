@@ -18,7 +18,7 @@
  * Scrolling does not move the selection, and drawing does not pull the selection back into view -- only the keyboard does.
  * Needs ui/scrollbar.h, ui/widgets.h and the clip functions of vga.h. */
 
-#define SB_OWNER_LISTBOX 13           /* ui/scrollbar.h owner ids: windows use 0..WIN_ID_COUNT-1 (12 now), 13 is this, 14 the drop-downs, 15 MiniFiles' tree */
+#define SB_OWNER_LISTBOX 24           /* ui/scrollbar.h owner ids: windows use 0..WIN_ID_COUNT-1 (below 24), 24 is this, 25 the drop-downs, 26..29 the folder trees of MiniFiles, 32+ the horizontal bars */
 
 typedef struct { int x, y, w, h, row_h, count; int top, sel; } lbx_t;
 typedef void (*lbx_row_fn)(int index, int x, int y, int w, int h, int selected);

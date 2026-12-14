@@ -22,13 +22,9 @@ window_t term_wins[TERM_MAX] = { TERM_WIN0(0), TERM_WIN0(1), TERM_WIN0(2), TERM_
 
 int term_sel = 0;                                            /* the ACTIVE MiniShell window: what `term_win` and the term_* names of apps/terminal.h mean right now */
 
-window_t files_win = {
-    .open = 0, .minimized = 0, .maximized = 0,
-    .x = FILES_DEFAULT_X, .y = FILES_DEFAULT_Y,
-    .w = FILES_DEFAULT_W, .h = FILES_DEFAULT_H,
-    .restore_x = FILES_DEFAULT_X, .restore_y = FILES_DEFAULT_Y,
-    .restore_w = FILES_DEFAULT_W, .restore_h = FILES_DEFAULT_H,
-};
+window_t files_wins[FILES_MAX] = { FILES_WIN0(0), FILES_WIN0(1), FILES_WIN0(2), FILES_WIN0(3) };      /* each one opens a little lower and further right than the last */
+
+int files_idx = 0;                                           /* the ACTIVE MiniFiles window: what `files_win` and the files_* / fx_* names of apps/minifiles.h mean right now */
 
 window_t pw_wins[PW_MAX] = { PW_WIN0(0), PW_WIN0(1), PW_WIN0(2), PW_WIN0(3) };      /* each one opens a little lower and further right than the last */
 
