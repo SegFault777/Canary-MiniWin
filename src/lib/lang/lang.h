@@ -26,6 +26,8 @@ extern int sys_language;
 void syscfg_touch(void);        /* syscfg.h: keeps a changed setting for the next boot (called by Settings) */
 #define SYS_USER_MAX  20
 extern char sys_user[SYS_USER_MAX + 1];
+#define SYS_HOST_MAX  16        /* the PC's name (apps/shell_prompt.h says what it may hold); the first-run setup asks for it, SYSTEM.CFG keeps it as host= */
+extern char sys_host[SYS_HOST_MAX + 1];
 
 #define IME_ENGLISH 0
 #define IME_KOREAN  1

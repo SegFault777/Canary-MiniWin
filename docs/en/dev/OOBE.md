@@ -16,7 +16,7 @@ While `oobe_open` is 1 the setup/logon owns the mouse (`oobe_mouse()`, hooked in
 ## Pages
 
 `OB_LANG, OB_IME, OB_LICENSE, OB_USER, OB_PASS, OB_DESK, OB_SCREEN, OB_ZONE, OB_DATE`, in four phases (`ob_phase()`). Language, input methods and desktop
-colour are applied at once; the time zone when leaving its page; everything else at Finish (`ob_finish()`): user name, `upw_store()`, `syscfg_save()`, the
+colour are applied at once; the time zone when leaving its page; everything else at Finish (`ob_finish()`): PC name (`sys_host`, key `host=`; `prompt_host_ok()` rules: 1 to 16 of letters, digits, `-`, `_`, no leading `-`), user name, `upw_store()`, `syscfg_save()`, the
 clock (`rtc_write()`: the date typed is local time, converted with `tz_minutes_for()`), then, if another screen size was chosen, the boot byte and
 `disp_black_and_restart()`.
 

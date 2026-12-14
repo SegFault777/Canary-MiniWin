@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MW_APPS_TERMINAL_H
 #define MW_APPS_TERMINAL_H
+#include "apps/shell_prompt.h"
 #include "drivers/storage/storage.h"
 #include "fs/vfs/vfs.h"
 #include "gfx/font/font.h"
@@ -81,6 +82,8 @@ void system_shutdown(void);
  * so term_sel is always the one the user is working in. */
 typedef struct {
     char (*sb)[TERM_COLS + 1];                          /* the scrollback ring (heap, allocated by the first line printed, given back when the window is closed) */
+    u8   *sb_pa;                                        /* 2 bytes per row of it: when the row is an echoed prompt + command, how many bytes of "user@pc" and of the directory it starts with
+                                                         * (so they are drawn in their colours); 0 for every other row */
     int  scroll_count;                                  /* how many rows have EVER been written (caps at TERM_SCROLLBACK_ROWS; used to know how far back there's real
                                                          * content vs. never-written rows) */
     int  scroll_head;                                   /* ring-buffer write cursor */
@@ -103,6 +106,7 @@ typedef struct {
 } term_t;
 extern term_t terms[TERM_MAX];
 #define term_sb              (terms[term_sel].sb)
+#define term_sb_pa           (terms[term_sel].sb_pa)
 #define term_scrollback      term_sb
 #define term_scroll_count    (terms[term_sel].scroll_count)
 #define term_scroll_head     (terms[term_sel].scroll_head)
@@ -121,6 +125,13 @@ extern term_t terms[TERM_MAX];
 #define term_inst_progress_head (terms[term_sel].inst_progress_head)
 #define term_inst_last_pct   (terms[term_sel].inst_last_pct)
 #define term_cwd             (terms[term_sel].cwd)
+
+/* The prompt's colours (1.1-alpha-15-r): user@pc green, ':' white, the directory blue, '$' or '#' white -- the same on every theme (the bright ones of the old VGA palette). */
+#define TERM_C_USER   0x55FF55u
+#define TERM_C_PUNCT  0xFFFFFFu
+#define TERM_C_DIR    0x5555FFu
+/* Like term_print(), for the echo of a command: the first n1 bytes are "user@pc", the next one ':', then n2 bytes of directory, then '$' or '#' -- they are drawn in colours. */
+void term_print_prompt(const char *line, int n1, int n2);
 
 /* Opens a MiniShell window of its own (the first closed one) and makes it the active one; returns the status line to show. All TERM_MAX open: says so, and the active one comes forward. */
 const char *term_open_new(void);

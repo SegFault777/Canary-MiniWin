@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* oobe.c -- the definitions of apps/oobe.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "apps/oobe.h"
+#include "apps/shell_prompt.h"
 #include "ui/desktop_color.h"
 #include "apps/notepad/windows.h"
 #include "apps/setting.h"
@@ -42,6 +43,10 @@ static int ob_btn = 0;                                 /* the pressed button: 1 
 static const char *ob_msg = 0;
 
 static int ob_ime = 2;                                 /* 0 English only, 1 Korean only, 2 both (English first), 3 both (Korean first) */
+
+static char ob_pc[SYS_HOST_MAX + 1];                    /* the PC's name: the first box of the user-name page (above the user's own name) */
+
+static tf_t ob_pc_tf;
 
 static char ob_user[SYS_USER_MAX + 1];
 
@@ -193,7 +198,7 @@ static const char *ob_title(int pg) {
         case OB_LANG: return SKO("Language", "언어");
         case OB_IME: return SKO("Input methods", "입력기");
         case OB_LICENSE: return SKO("MiniWin License Agreement", "MiniWin 사용권 계약서");
-        case OB_USER: return SKO("User name", "사용자 이름");
+        case OB_USER: return SKO("PC name and user name", "PC 이름과 사용자 이름");
         case OB_PASS: return SKO("Password", "비밀번호");
         case OB_DESK: return SKO("Desktop colour", "바탕 화면 색");
         case OB_SCREEN: return SKO("Screen size", "화면 크기");
@@ -207,7 +212,7 @@ static const char *ob_hint(int pg) {
         case OB_LANG: return SKO("Choose the language of the menus and messages. You can change it later in Control Panel > Regional Settings.", "메뉴와 메시지의 언어를 고르세요. 나중에 제어판 > 국가 및 언어 옵션에서 바꿀 수 있습니다.");
         case OB_IME: return SKO("Choose the input methods. The Right Alt key switches between them while you type.", "입력기를 고르세요. 글을 쓰는 중 오른쪽 Alt 키로 서로 바꿉니다.");
         case OB_LICENSE: return SKO("Please read the license agreement. To use MiniWin you must accept it. To see the rest, press the Down arrow or the Space bar, or use the scroll bar.", "사용권 계약서를 읽어 주세요. MiniWin을 사용하려면 계약에 동의해야 합니다. 나머지를 보려면 아래쪽 화살표나 스페이스 키, 또는 스크롤 막대를 사용하세요.");
-        case OB_USER: return SKO("What should MiniWin call you?", "MiniWin이 어떻게 불러야 할까요?");
+        case OB_USER: return SKO("Name this computer, then tell MiniWin what to call you. The PC name is shown in the shell's prompt: user@PC.", "이 컴퓨터의 이름을 정하고, MiniWin이 어떻게 불러야 할지 알려 주세요. PC 이름은 셸 프롬프트에 user@PC로 나타납니다.");
         case OB_PASS: return SKO("You can protect this computer with a password. Leave both boxes empty to use none.", "비밀번호로 이 컴퓨터를 보호할 수 있습니다. 쓰지 않으려면 두 칸을 모두 비워 두세요.");
         case OB_DESK: return SKO("Pick the colour of the desktop. The small screen below shows it.", "바탕 화면 색을 고르세요. 아래의 작은 화면에 바로 보입니다.");
         case OB_SCREEN: return SKO("Choose the screen size. MiniWin cannot read your monitor, so it keeps the size it started with unless you pick another. A different size restarts the screen when you finish.", "화면 크기를 고르세요. 모니터 정보를 읽을 수 없어서 고르지 않으면 지금 크기를 유지합니다. 다른 크기를 고르면 마칠 때 화면을 다시 시작합니다.");
@@ -254,11 +259,14 @@ static int ob_dt_get(rtc_time_t *t) {
 static int ob_dt_changed(void) { for (int i = 0; i < 5; i++) if (ob_dt_val(i) != ob_dt_orig[i]) return 1; return 0; }
 
 /* ---- the fields of a page ---- */
-static int ob_nfields(void) { return oobe_mode == OBM_LOGON ? 1 : oobe_page == OB_USER ? 1 : oobe_page == OB_PASS ? 2 : oobe_page == OB_DATE ? 5 : 0; }
+static int ob_nfields(void) { return oobe_mode == OBM_LOGON ? 1 : oobe_page == OB_USER ? 2 : oobe_page == OB_PASS ? 2 : oobe_page == OB_DATE ? 5 : 0; }
 
 static char *ob_fbuf(int i, u32 *cap, tf_t **tf, int *fl) {
     if (oobe_mode == OBM_LOGON) { *cap = sizeof ob_logon_pw; *tf = &ob_logon_tf; *fl = TF_PASS; return ob_logon_pw; }
-    if (oobe_page == OB_USER) { *cap = sizeof ob_user; *tf = &ob_user_tf; *fl = TF_NAME; return ob_user; }
+    if (oobe_page == OB_USER) {
+        if (i == 0) { *cap = sizeof ob_pc; *tf = &ob_pc_tf; *fl = TF_NAME | TF_NOKO; return ob_pc; }           /* the PC's name first (no Hangul: it is in the prompt of every shell) */
+        *cap = sizeof ob_user; *tf = &ob_user_tf; *fl = TF_NAME; return ob_user;
+    }
     if (oobe_page == OB_PASS) { *cap = sizeof ob_pw1; *tf = i ? &ob_pw2_tf : &ob_pw1_tf; *fl = TF_PASS; return i ? ob_pw2 : ob_pw1; }
     *cap = sizeof ob_dt[0]; *tf = &ob_dt_tf[i]; *fl = TF_ASCII | TF_NOKO; return ob_dt[i];
 }
@@ -269,8 +277,7 @@ static void ob_frect(const ob_geo_t *g, int i, int *x, int *y, int *w, int *h) {
     *h = fh;
     if (oobe_mode == OBM_LOGON) { *x = g->cx; *y = g->cy + g->hd + 8 + 2 * g->lh + 8; *w = g->cw > 260 ? 260 : g->cw; return; }
     int hy = ob_wrap(g->cx, g->cy + g->hd + 4, g->cw, ob_hint(oobe_page), 0, 0) + 6;          /* below the description */
-    if (oobe_page == OB_USER) { *x = g->cx; *y = hy + g->lh + 2; *w = g->cw; return; }
-    if (oobe_page == OB_PASS) { *x = g->cx; *w = g->cw; *y = hy + g->lh + 2 + i * (g->lh + fh + 8); return; }
+    if (oobe_page == OB_USER || oobe_page == OB_PASS) { *x = g->cx; *w = g->cw; *y = hy + g->lh + 2 + i * (g->lh + fh + 8); return; }
     static const int wd[5] = { 48, 32, 32, 32, 32 };
     int xx = g->cx; for (int k = 0; k < i; k++) xx += wd[k] + 10;
     *x = xx; *w = wd[i]; *y = hy + g->lh + 2;
@@ -339,7 +346,7 @@ static void ob_page_open(int pg) {
     }
     if (pg == OB_ZONE) { ob_zlb.count = TZ_N; ob_zlb.sel = ob_zone; ob_zlb.top = ob_zone > 1 ? ob_zone - 1 : 0; }
     if (pg == OB_DATE) { rtc_time_t u; rtc_read(&u); rtc_time_t l = tz_local_for(u, ob_zone, ob_dst); ob_dt_fill(&l); }
-    if (pg == OB_USER || pg == OB_PASS || pg == OB_DATE) { u32 cap; tf_t *tf; int fl; char *b = ob_fbuf(0, &cap, &tf, &fl); tf_to_end(tf, b); }
+    if (pg == OB_USER || pg == OB_PASS || pg == OB_DATE) { for (int f = 0; f < ob_nfields(); f++) { u32 cap; tf_t *tf; int fl; char *b = ob_fbuf(f, &cap, &tf, &fl); tf_to_end(tf, b); } }
 }
 
 /* ---- the look ---- */
@@ -479,8 +486,9 @@ void oobe_draw(void) {
         ob_radio(g.cx + 4, ry + 2 + g.rowh, ob_accept == 2, SKO("I do not accept the agreement", "계약에 동의하지 않습니다"));
         break; }
     case OB_USER:
-        ko_draw_mixed_string(g.cx, y, SKO("User name:", "사용자 이름:"), OB_INK);
-        ob_draw_field(&g, 0);
+        ko_draw_mixed_string(g.cx, y, SKO("PC name:", "PC 이름:"), OB_INK);
+        ko_draw_mixed_string(g.cx, y + g.lh + 2 + (FONT_CELL + 8) + 8, SKO("User name:", "사용자 이름:"), OB_INK);
+        ob_draw_field(&g, 0); ob_draw_field(&g, 1);
         break;
     case OB_PASS:
         ko_draw_mixed_string(g.cx, y, SKO("Password:", "비밀번호:"), OB_INK);
@@ -534,6 +542,7 @@ static void ob_finish(void) {
     rtc_time_t t; int set_clock = ob_dt_changed();
     if (!ob_dt_get(&t)) { ob_msg = SKO("That is not a real date and time.", "올바른 날짜와 시간이 아닙니다."); return; }
     mwfs_strcpy(sys_user, ob_user, sizeof sys_user);
+    mwfs_strcpy(sys_host, ob_pc, sizeof sys_host);
     upw_store(ob_pw1);
     tz_zone = ob_zone; tz_dst_auto = ob_dst;
     if (set_clock) {                                                      /* typed as local time: the chip keeps UTC */
@@ -557,7 +566,8 @@ static void ob_next(void) {
     case OB_LICENSE:
         if (ob_accept != 1) { ob_msg = ob_accept == 2 ? SKO("MiniWin cannot be set up unless you accept the license agreement.", "사용권 계약에 동의하지 않으면 MiniWin을 설정할 수 없습니다.") : SKO("Choose \"I accept the agreement\" to continue.", "계속하려면 \"계약에 동의합니다\"를 고르세요."); return; }
         break;
-    case OB_USER: if (!ob_fields_nonempty_name()) { ob_msg = SKO("Type a name (letters, digits, Hangul).", "이름을 입력하세요 (글자, 숫자, 한글)."); return; } break;
+    case OB_USER: if (!prompt_host_ok(ob_pc, SYS_HOST_MAX)) { ob_msg = SKO("A PC name has letters, digits, - and _ (up to 16).", "PC 이름에는 영문자, 숫자, -, _만 쓸 수 있습니다 (16자까지)."); return; }
+                  if (!ob_fields_nonempty_name()) { ob_msg = SKO("Type a name (letters, digits, Hangul).", "이름을 입력하세요 (글자, 숫자, 한글)."); return; } break;
     case OB_PASS: { u32 a = tf_len(ob_pw1), b = tf_len(ob_pw2), same = a == b; for (u32 i = 0; same && i < a; i++) same = ob_pw1[i] == ob_pw2[i];
                     if (!same) { ob_msg = SKO("The two passwords do not match.", "두 비밀번호가 서로 다릅니다."); return; } break; }
     case OB_DESK: ob_apply_desk(); break;
@@ -581,6 +591,7 @@ static void oobe_start_setup(void) {
     oobe_open = 1; oobe_mode = OBM_SETUP; ob_btn = 0; ob_msg = 0; ob_accept = 0;
     ob_desk = setting_desk_idx; ob_screen = disp_size_pos(); ob_zone = tz_zone; ob_dst = tz_dst_auto;
     ob_ime = ime_enabled[IME_ENGLISH] && ime_enabled[IME_KOREAN] ? 2 : ime_enabled[IME_KOREAN] ? 1 : 0;
+    mwfs_strcpy(ob_pc, "MiniWin-PC", sizeof ob_pc);
     mwfs_strcpy(ob_user, "User", sizeof ob_user);
     ob_pw1[0] = ob_pw2[0] = 0;
     ob_page_open(OB_LANG);

@@ -2,6 +2,7 @@
 /* syscfg.c -- the definitions of kernel/core/syscfg.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "kernel/core/syscfg.h"
 #include "apps/setting.h"
+#include "apps/shell_prompt.h"
 #include "apps/terminal.h"
 #include "arch/i386/mm/memmap.h"
 #include "drivers/storage/ahci.h"
@@ -39,6 +40,7 @@ int syscfg_save(void) {
     if (sys_is_live()) return 0;
     char b[256]; u32 n = 0; b[0] = 0;
     syscfg_put(b, &n, sizeof b, "oobe=1\nuser="); syscfg_put(b, &n, sizeof b, sys_user);
+    syscfg_put(b, &n, sizeof b, "\nhost="); syscfg_put(b, &n, sizeof b, sys_host);
     syscfg_put(b, &n, sizeof b, sys_language == LANG_KOREAN ? "\nlang=ko\nime_en=" : "\nlang=en\nime_en=");
     syscfg_putnum(b, &n, sizeof b, ime_enabled[IME_ENGLISH]); syscfg_put(b, &n, sizeof b, "\nime_ko=");
     syscfg_putnum(b, &n, sizeof b, ime_enabled[IME_KOREAN]);  syscfg_put(b, &n, sizeof b, "\nime_cur=");
@@ -92,6 +94,7 @@ int syscfg_load(void) {
             else if (mwfs_name_eq(k, "tz")) { int z = syscfg_int(v); if (z >= 0 && z < TZ_N) tz_zone = z; }
             else if (mwfs_name_eq(k, "dst")) tz_dst_auto = syscfg_int(v) != 0;
             else if (mwfs_name_eq(k, "user")) { if (syscfg_name_ok(v)) mwfs_strcpy(sys_user, v, sizeof sys_user); }
+            else if (mwfs_name_eq(k, "host")) { if (prompt_host_ok(v, SYS_HOST_MAX)) mwfs_strcpy(sys_host, v, sizeof sys_host); }
         }
         p = e + 1;
     }

@@ -86,7 +86,7 @@ points at "document 3" keeps working while the bytes live in ordinary files. A d
 
 | file | what | written by |
 |---|---|---|
-| `SYSTEM.CFG` | `oobe=1`, `user=`, `lang=`, `ime_en= ime_ko= ime_cur=`, `desk=`, `tz=`, `dst=`: text, one `key=value` per line, every key optional (`src/kernel/core/syscfg.h`) | the first-run setup; Settings (`syscfg_touch()`) |
+| `SYSTEM.CFG` | `oobe=1`, `host=` (the PC name; `MiniWin` if absent), `user=`, `lang=`, `ime_en= ime_ko= ime_cur=`, `desk=`, `tz=`, `dst=`: text, one `key=value` per line, every key optional (`src/kernel/core/syscfg.h`) | the first-run setup; Settings (`syscfg_touch()`) |
 | `USER.PWD` | the user's logon password: 16 bytes of salt and a stretched SHA-256, both in hex (96 bytes); no file = no password | the first-run setup |
 | `ROOT.PWD` | the same format, for MiniShell's `root` | MiniShell |
 | `FONT.CFG` | the TrueType font kept as the system font (path, size) | Settings > Font |

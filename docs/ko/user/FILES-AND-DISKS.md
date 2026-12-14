@@ -21,7 +21,7 @@ MiniWin에는 진짜 파일 시스템 **MWFS**가 있습니다. 디렉터리 안
   모든 폴더를 **볼** 수는 누구나 있습니다. **MiniFiles, 메모장, 프로그램은 언제나 사용자로 일하므로** root 전용 폴더와 `/` 최상위에서는 보여 주기만 합니다(MiniFiles 상태 줄에 *read-only*).
   그것들을 바꾸려면 **MiniShell**을 열고 `root`를 입력해(처음에는 root 암호를 정합니다) 폴더로 `cd`한 뒤 거기서 일하세요. `user`로 권한을 돌려줍니다. 최상위 폴더 자체의 이름을
   바꾸거나 지우는 일도 사용자는 못 합니다.
-* 돌아다니는 곳은 **MiniShell**입니다: `ls`, `cd`, `pwd`, `mkdir`, `cat`, `cp`, `mv`, `rm`, `touch`. 프롬프트가 항상 있는 곳을 보여 줍니다(`/home/docs~#`). [TERMINAL.md](TERMINAL.md)를 보세요.
+* 돌아다니는 곳은 **MiniShell**입니다: `ls`, `cd`, `pwd`, `mkdir`, `cat`, `cp`, `mv`, `rm`, `touch`. 프롬프트가 항상 누구이고 어디에 있는지 보여 줍니다(`guest@Home-PC:/home/docs$`). [TERMINAL.md](TERMINAL.md)를 보세요.
 * 메모장은 `/home/docs`에 저장합니다. 문서는(64개까지 보임) 바탕화면 아이콘과 MiniFiles에 나옵니다. 문서는 4 KB까지, 프로그램은 60 KB까지입니다.
 * 프로그램은 디스크 이미지를 시작하기 *전에* `tools/`의 도구로 넣거나([MWP-PROGRAMS.md](../../en/dev/MWP-PROGRAMS.md), 영어) `cp`로 `/progs`에 복사합니다. 바탕화면 아이콘, MiniFiles, `apps`에 나타나며
   더블클릭이나 `run <이름>`으로 — 창에서 — 실행됩니다.

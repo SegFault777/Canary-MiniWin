@@ -121,7 +121,7 @@ It asks, one page at a time (Back and Next, or the Enter key):
 3. **License agreement**: the whole GNU General Public License, version 3, in a scrolling box -- in English, or the Korean translation (`LICENSE.ko.txt`, an
    unofficial translation) when the language is Korean. Scroll with the wheel, the scroll bar or the Down arrow and Space keys (Home and End jump). The setup does
    not go on unless **I accept the agreement** is chosen.
-4. **User name**.
+4. **PC name and user name** (the PC name is the first box; it appears in MiniShell's prompt, `user@pc:directory$`).
 5. **Password**: type it twice; leave both boxes empty for none. With a password, every start asks for it before the desktop shows (a *Welcome* screen).
 6. **Desktop colour**, with a small screen that shows it.
 7. **Screen size**: 320 x 200, 640 x 480 or 854 x 480. MiniWin cannot read the monitor, so the size it started with is preselected; another one restarts the

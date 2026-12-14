@@ -23,7 +23,7 @@ and as many documents and programs as the disk has room for (the four-document l
   **MiniShell**, type `root` (the first time you choose the root password), `cd` to the folder and work there; `user` gives the
   privilege back. The top-level folders themselves cannot be renamed or deleted by a user either.
 * **MiniShell** is where you move around: `ls`, `cd`, `pwd`, `mkdir`, `cat`, `cp`, `mv`, `rm`, `touch`. The prompt always shows
-  where you are (`/home/docs~#`). See [TERMINAL.md](TERMINAL.md).
+  who and where you are (`guest@Home-PC:/home/docs$`). See [TERMINAL.md](TERMINAL.md).
 * Notepad saves into `/home/docs`; the documents (up to 64 of them are shown) appear as desktop icons and in MiniFiles. A document can
   be up to 4 KB, a program up to 60 KB.
 * Programs are put into a disk image *before* it is started, with the tools in `tools/` (see [MWP-PROGRAMS.md](../dev/MWP-PROGRAMS.md)),

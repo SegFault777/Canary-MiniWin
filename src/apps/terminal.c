@@ -66,6 +66,7 @@ static void term_str_copy(char *d, const char *s, u32 cap) { u32 i = 0; while (s
 /* The scrollback and everything else of the active shell, as it is when nobody has used it: the heap the old session had is given back. */
 static void term_state_reset(void) {
     if (term_sb) { kfree(term_sb); term_sb = 0; }
+    if (term_sb_pa) { kfree(term_sb_pa); term_sb_pa = 0; }
     term_scroll_count = 0; term_scroll_head = 0; term_scroll_off = 0; term_hscroll = 0;
     term_input_buf[0] = 0; term_input_len = 0; term_input_focused = 0;
     for (u32 i = 0; i < sizeof term_input_tf; i++) ((u8 *)&term_input_tf)[i] = 0;
@@ -77,6 +78,7 @@ static void term_state_reset(void) {
 static int term_sb_ensure(void) {
     if (!term_sb) {
         term_sb = (char (*)[TERM_COLS + 1])kzalloc((u32)TERM_SCROLLBACK_ROWS * (TERM_COLS + 1));
+        term_sb_pa = (u8 *)kzalloc((u32)TERM_SCROLLBACK_ROWS * 2);                  /* (without it the prompts are just not coloured) */
     }
     return term_sb != 0;
 }
@@ -93,9 +95,17 @@ void term_print(const char *s) {
     u32 i = 0;
     while (s[i] && i < TERM_COLS) { row[i] = s[i]; i++; }
     row[i] = 0;
+    if (term_sb_pa) { term_sb_pa[2 * term_scroll_head] = 0; term_sb_pa[2 * term_scroll_head + 1] = 0; }       /* an ordinary row: no coloured prompt in it */
     term_scroll_head = (term_scroll_head + 1) % TERM_SCROLLBACK_ROWS;
     if (term_scroll_count < TERM_SCROLLBACK_ROWS) term_scroll_count++;
     term_scroll_off = 0; term_hscroll = 0;
+}
+
+void term_print_prompt(const char *line, int n1, int n2) {
+    term_print(line);
+    if (!term_sb || !term_sb_pa || n1 <= 0 || n1 > 255 || n2 < 0 || n2 > 255) return;
+    int row = (term_scroll_head + TERM_SCROLLBACK_ROWS - 1) % TERM_SCROLLBACK_ROWS;       /* the row term_print just wrote */
+    term_sb_pa[2 * row] = (u8)n1; term_sb_pa[2 * row + 1] = (u8)n2;
 }
 
 /* The longest line the scrollback holds (what the horizontal bar scrolls across). Scans only the rows that exist; lines are
@@ -903,11 +913,11 @@ void term_run_input(void) {
 static void term_run_input_inner(void) {
     char echoed[TERM_COLS + 1]; u32 el = 0;
     if (term_pw_mode != TP_NONE) { term_pw_submit(); return; }          /* a password is being typed: not a command, and never echoed */
-    char prompt[40];
-    term_prompt_str(prompt, sizeof prompt);
+    char prompt[PROMPT_MAX]; int pn1, pn2;
+    term_prompt_parts(prompt, sizeof prompt, &pn1, &pn2);
     append_str(echoed, &el, sizeof(echoed), prompt);
     append_str(echoed, &el, sizeof(echoed), term_input_buf);
-    term_print(echoed);
+    term_print_prompt(echoed, pn1, pn2);
 
     /* An install is waiting for its YES, or is running: those two states own the keyboard. */
     if (term_inst_pending) {
@@ -1115,6 +1125,39 @@ void term_menu_action(int menu, int item) {
     }
 }
 
+/* A row that begins with an echoed prompt: its pieces in their colours -- [0, n1) "user@pc" green, the ':' white, then n2 bytes of directory blue, the '$' or '#' white, and
+ * the rest (a space, the command) as every row. `shown` is the part of the row that is in view and `off` the byte it starts at in the row; each piece sits at its own column. */
+static void term_draw_spans(int x, int y, char *shown, int off, int n1, int n2) {
+    int end[4] = { n1, n1 + 1, n1 + 1 + n2, n1 + 2 + n2 };
+    u32 col[5] = { TERM_C_USER, TERM_C_PUNCT, TERM_C_DIR, TERM_C_PUNCT, TH_CONSOLE_TEXT };
+    /* The row is drawn word by word on the column grid, exactly as term_draw_row() does (a word is kerned inside, words start on a cell), so that
+     * the colours change nothing about where the text sits. A word that holds more than one colour (user@pc:/dir#) is drawn in pieces: each piece
+     * starts where the kerned width of the pieces before it ends. */
+    u32 i = 0; int dcol = 0;
+    while (shown[i]) {
+        if (shown[i] == ' ') { i++; dcol++; continue; }
+        u32 st = i; int sc = dcol;
+        while (shown[i] && !(shown[i] == ' ' && (shown[i + 1] == ' ' || !shown[i + 1]))) {
+            i += (ko_utf8_char_len((unsigned char)shown[i]) == 3 && shown[i + 1] && shown[i + 2]) ? 3 : 1;
+            dcol++;
+        }
+        char sv = shown[i]; shown[i] = 0;
+        u32 a = st;
+        while (a < i) {
+            int ci = 0; while (ci < 4 && (int)a + off >= end[ci]) ci++;           /* which colour the byte at a has */
+            u32 z = i;
+            if (ci < 4 && (u32)(end[ci] - off) < z) z = (u32)(end[ci] - off);       /* the piece ends where the colour changes */
+            char sp = shown[z]; shown[z] = 0;
+            int px = x + sc * FONT_CELL;
+            if (a > st) { char sq = shown[a]; shown[a] = 0; px += font_width_k(shown + st); shown[a] = sq; }
+            font_draw_k(px, y, shown + a, col[ci]);
+            shown[z] = sp;
+            a = z;
+        }
+        shown[i] = sv;
+    }
+}
+
 void draw_terminal_window(void) {
     int wx = term_win.x, wy = term_win.y, ww = term_win.w, wh = term_win.h;
 
@@ -1147,7 +1190,8 @@ void draw_terminal_window(void) {
     int visible = term_scroll_count < rows ? term_scroll_count : rows;
     int start = (term_scroll_head - term_scroll_off - visible + 2 * TERM_SCROLLBACK_ROWS) % TERM_SCROLLBACK_ROWS;
     for (int i = 0; i < visible && term_sb; i++) {
-        const char *row = term_scrollback[(start + i) % TERM_SCROLLBACK_ROWS];
+        int ridx = (start + i) % TERM_SCROLLBACK_ROWS;
+        const char *row = term_scrollback[ridx];
         int len = 0; while (row[len]) len++;
         if (len <= term_hscroll) continue;                       /* this line ends before the visible columns begin */
         char shown[TERM_COLS + 1]; int k = 0;
@@ -1156,7 +1200,8 @@ void draw_terminal_window(void) {
         while (k > 0 && ((unsigned char)shown[k - 1] & 0xC0) == 0x80) k--;                              /* ... or end inside one */
         if (k > 0 && ((unsigned char)shown[k - 1] & 0xC0) == 0xC0) k--;
         shown[k] = 0;
-        term_draw_row(wx + 4, oy + 2 + i * FONT_LINE_H, shown, TH_CONSOLE_TEXT);     /* kerned phrases on the column grid */
+        if (term_sb_pa && term_sb_pa[2 * ridx]) term_draw_spans(wx + 4, oy + 2 + i * FONT_LINE_H, shown, c0, term_sb_pa[2 * ridx], term_sb_pa[2 * ridx + 1]);     /* an echoed prompt: in colours */
+        else term_draw_row(wx + 4, oy + 2 + i * FONT_LINE_H, shown, TH_CONSOLE_TEXT);     /* kerned phrases on the column grid */
     }
 
     /* Input row: sunken field, "> " prompt drawn as part of the same
@@ -1166,11 +1211,13 @@ void draw_terminal_window(void) {
     int ix = term_input_x(), iy = term_input_y(), iw = term_input_w();
     ui_field(ix, iy, iw, TERM_INPUT_H, TH_CONSOLE, term_input_focused);
 
-    char prompt[40];
-    term_prompt_str(prompt, sizeof prompt);
-    /* the prompt, then the line: kerned, with a caret you can move and a selection (a password is shown as stars); when it is wider than the
-     * field it scrolls so the caret stays in view -- ui/textfield.h */
-    tf_draw(&term_input_tf, term_input_buf, term_input_flags(), ix + 3, iy + 3, iw - 6, prompt, term_input_focused, TH_CONSOLE_TEXT);
+    char prompt[PROMPT_MAX]; int pn1, pn2;
+    term_prompt_parts(prompt, sizeof prompt, &pn1, &pn2);
+    /* the prompt (user@pc green, ':' white, the directory blue, '$' white), then the line: kerned, with a caret you can move and a selection (a password is shown as stars);
+     * when it is wider than the field it scrolls so the caret stays in view -- ui/textfield.h */
+    tf_spans_t sp = { 0, { 0 }, { 0 } };
+    if (pn1 > 0) { sp.n = 4; sp.bytes[0] = pn1; sp.bytes[1] = 1; sp.bytes[2] = pn2; sp.bytes[3] = 1; sp.color[0] = TERM_C_USER; sp.color[1] = TERM_C_PUNCT; sp.color[2] = TERM_C_DIR; sp.color[3] = TERM_C_PUNCT; }
+    tf_draw_spans(&term_input_tf, term_input_buf, term_input_flags(), ix + 3, iy + 3, iw - 6, prompt, term_input_focused, TH_CONSOLE_TEXT, &sp);
     mb_draw_drop(term_id(), wx, wy, term_menus, TERM_MENU_N);
 }
 

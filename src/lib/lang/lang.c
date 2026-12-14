@@ -5,6 +5,8 @@
 
 int sys_language = LANG_ENGLISH;
 
+char sys_host[SYS_HOST_MAX + 1] = "MiniWin";   /* the PC's name, shown in MiniShell's prompt (user@pc:dir$); the setup asks for it, an older SYSTEM.CFG without host= keeps this */
+
 char sys_user[SYS_USER_MAX + 1] = "LIVE";   /* who the user is (syscfg.h / apps/oobe.h): LIVE on a live disc or a floppy, the name chosen in the first-run setup otherwise */
 
 /* Both on by default -- matches the old F7/Right-Alt behavior, which

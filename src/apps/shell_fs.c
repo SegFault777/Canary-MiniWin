@@ -30,23 +30,20 @@ void term_fs_err(const char *what, int e) {
     term_print_wrapped(mwfs_err_text(e), 2);
 }
 
-/* The prompt: the current directory, then "~# " for root or "~$ " for a user -- "/home/docs~# ", "/mnt/ide200/photos~$ ". A long path keeps
- * its END ("...x/y/z/a/b/c~# "), which is the part that says where you are. While a password is being asked for, the prompt says what
- * is wanted instead. */
-void term_prompt_str(char *out, u32 cap) {
+/* The prompt: user@pc:directory$ for a user, user@pc:directory# for root -- "guest@Home-PC:/mnt$ ", "root@Home-PC:/home/docs# " (apps/shell_prompt.h; the pieces are drawn
+ * in colours). A long directory keeps its END ("...x/y/z/a/b/c"). While a password is being asked for, the prompt says what is wanted instead (n1 = n2 = 0: no colours). */
+void term_prompt_parts(char *out, u32 cap, int *n1, int *n2) {
     u32 l = 0;
+    *n1 = *n2 = 0;
     if (term_pw_mode != TP_NONE) {
         append_str(out, &l, cap, term_pw_mode == TP_NEW ? "New root password: " : (term_pw_mode == TP_CONFIRM ? "Retype it: " : "Password: "));
         out[l] = 0;
         return;
     }
-    const char *p = vfs_is_root_ok() ? term_cwd : "?";
-    u32 n = 0; while (p[n]) n++;
-    if (n > 24) { append_str(out, &l, cap, "..."); p += n - 21; }
-    append_str(out, &l, cap, p);
-    append_str(out, &l, cap, term_is_root ? "~# " : "~$ ");
-    out[l] = 0;
+    prompt_compose(out, cap, term_is_root ? "root" : sys_user, sys_host, vfs_is_root_ok() ? term_cwd : "?", term_is_root, n1, n2);
 }
+
+void term_prompt_str(char *out, u32 cap) { int a, b; term_prompt_parts(out, cap, &a, &b); }
 
 static int term_fs_ready(void) {
     if (vfs_is_root_ok()) return 1;

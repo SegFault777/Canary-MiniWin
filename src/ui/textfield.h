@@ -35,6 +35,9 @@ typedef struct { u32 caret, anchor; int scroll, ox; u8 drag, live; } tf_t;     /
 #define TF_NAME  1      /* file-name characters only: letters, digits and . _ - , ( ) space, plus Hangul (what mwfs_name_ok() takes) */
 #define TF_PASS  2      /* shown as stars; cannot be cut or copied (and has no Hangul IME) */
 #define TF_NOKO  4      /* no Hangul: no IME and pasted Hangul is dropped */
+/* The lead text of a field (a prompt) in colours: its first bytes[0] bytes are drawn in color[0], the next bytes[1] in color[1] ..., what is left in the field's own colour. */
+typedef struct { int n; int bytes[5]; u32 color[5]; } tf_spans_t;
+
 #define TF_DISP_MAX 192 /* the longest buffer a field can show (the biggest one is the command line, 121) */
 
 static inline u32 tf_len(const char *b) { u32 n = 0; while (b[n]) n++; return n; }
@@ -68,6 +71,8 @@ int tf_key(tf_t *t, char *buf, u32 cap, int fl, int k, void (*sync)(void));
 /* Paints the field's text in the box (x, y) .. w wide, FONT_CELL tall: lead (a prompt, or 0), the text, its selection (white on blue, only while
  * focused) and the caret. Scrolls sideways so the caret stays in view; clips to the box and puts the old clip back. */
 void tf_draw(tf_t *t, char *buf, int fl, int x, int y, int w, const char *lead, int focused, u32 fg);
+/* The same, with the lead drawn in the colours of `sp` (0 = all in fg). */
+void tf_draw_spans(tf_t *t, char *buf, int fl, int x, int y, int w, const char *lead, int focused, u32 fg, const tf_spans_t *sp);
 
 void tf_mouse_down(tf_t *t, char *buf, int fl, int mx, int shift);
 /* Called every frame with the pointer and the left button: extends the selection while it is held, lets go when it is not. */

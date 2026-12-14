@@ -8,8 +8,8 @@ none is open) a new window comes up, a little lower and further right than the l
 current directory. When you close a window its screen and its login are gone. With all four open, the status line says so. MiniFiles' *Tools > MiniShell here* types
 into the window you are working in (the one that was clicked last), or opens one if there is none.
 
-The **prompt shows where you are**: `/home/docs~# ` means you are in the directory `/home/docs`, `/mnt/ide202/photos~# ` in a folder of a
-mounted disk. A long path keeps its end (`.../x/y/z~# `).
+The **prompt shows who and where you are**: `guest@Home-PC:/home/docs$ ` means the user `guest` on the PC called `Home-PC`, in the directory `/home/docs` (`root@Home-PC:/home/docs# ` for root); `.../photos` below `/mnt/ide202` is a folder of a
+mounted disk. `user@pc` is green, the colon and the `$` or `#` are white and the directory is blue. A long path keeps its end (`.../x/y/z`). The PC name is chosen in the first-run setup ("PC name and user name"; 1 to 16 letters, digits, `-` or `_`).
 
 The menu bar has **Shell** (clear the screen, the command list, close), **View** (scroll), **Tools** (disks, the directory you are in,
 USB devices, the time) and **Help**; every Tools item simply types the command for you.

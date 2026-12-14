@@ -9,6 +9,7 @@
  *
  *     oobe=1                 the machine has been set up (its presence keeps the first-run setup from showing)
  *     user=Name              the user's name (the logon prompt shows it, `whoami` says it)
+ *     host=Name              the PC's name (MiniShell's prompt: user@Name:dir$; letters, digits, - and _; a file without it keeps "MiniWin")
  *     lang=ko                the language of the menus: en or ko
  *     ime_en=1 ime_ko=1 ime_cur=0     the input methods Right Alt cycles through, and the one in use
  *     desk=2                 the desktop colour (an index of setting_desk[], apps/setting.h)

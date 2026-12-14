@@ -221,7 +221,26 @@ static void tf_seg(char *d, u32 a, u32 b, int x, int y, u32 col) {
 
 /* Paints the field's text in the box (x, y) .. w wide, FONT_CELL tall: lead (a prompt, or 0), the text, its selection (white on blue, only while
  * focused) and the caret. Scrolls sideways so the caret stays in view; clips to the box and puts the old clip back. */
+/* The lead in pieces, each in its own colour; a piece is placed where it would be in the whole string (the width of what comes before it). */
+static void tf_draw_lead_spans(int x, int y, const char *lead, u32 fg, const tf_spans_t *sp) {
+    char seg[TF_DISP_MAX], pre[TF_DISP_MAX];
+    u32 len = tf_len(lead), start = 0;
+    if (len >= TF_DISP_MAX) { font_draw_k(x, y, lead, fg); return; }
+    for (int i = 0; i <= sp->n && start < len; i++) {
+        u32 end = i < sp->n ? start + (u32)sp->bytes[i] : len;
+        if (end > len) end = len;
+        u32 k = 0; for (u32 p = start; p < end; p++) seg[k++] = lead[p]; seg[k] = 0;
+        u32 q = 0; for (; q < start; q++) pre[q] = lead[q]; pre[q] = 0;
+        if (k) font_draw_k(x + (start ? font_width_k(pre) : 0), y, seg, i < sp->n ? sp->color[i] : fg);
+        start = end;
+    }
+}
+
 void tf_draw(tf_t *t, char *buf, int fl, int x, int y, int w, const char *lead, int focused, u32 fg) {
+    tf_draw_spans(t, buf, fl, x, y, w, lead, focused, fg, 0);
+}
+
+void tf_draw_spans(tf_t *t, char *buf, int fl, int x, int y, int w, const char *lead, int focused, u32 fg, const tf_spans_t *sp) {
     char tmp[TF_DISP_MAX];
     tf_fix(t, buf);
     char *d = tf_disp(buf, fl, tmp);
@@ -240,7 +259,7 @@ void tf_draw(tf_t *t, char *buf, int fl, int x, int y, int w, const char *lead, 
     int nx0 = x > s0 ? x : s0, ny0 = (y - 1) > s1 ? (y - 1) : s1;
     int nx1 = (x + w) < s2 ? (x + w) : s2, ny1 = (y + FONT_LINE_H) < s3 ? (y + FONT_LINE_H) : s3;
     bb_clip_set(nx0, ny0, nx1 - nx0, ny1 - ny0);
-    if (lead) font_draw_k(x - t->scroll, y, lead, fg);
+    if (lead) { if (sp && sp->n) tf_draw_lead_spans(x - t->scroll, y, lead, fg, sp); else font_draw_k(x - t->scroll, y, lead, fg); }
     u32 lo = tf_lo(t), hi = tf_hi(t);
     if (focused && hi > lo) {
         int xa = ox + tf_x(d, lo), xb = ox + (hi >= n ? tf_pw(d, n) : tf_x(d, hi));

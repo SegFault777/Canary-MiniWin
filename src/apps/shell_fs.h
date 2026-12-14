@@ -11,9 +11,9 @@
 
 void term_fs_err(const char *what, int e);
 
-/* The prompt: the current directory, then "~# " for root or "~$ " for a user -- "/home/docs~# ", "/mnt/ide200/photos~$ ". A long path keeps
- * its END ("...x/y/z/a/b/c~# "), which is the part that says where you are. While a password is being asked for, the prompt says what
- * is wanted instead. */
+/* The prompt, user@pc:directory$ (or # for root); see shell_fs.c and apps/shell_prompt.h. term_prompt_parts() also says how many bytes the "user@pc" and the directory
+ * are (0, 0 while a password is asked for), for the colours. */
+void term_prompt_parts(char *out, u32 cap, int *n1, int *n2);
 void term_prompt_str(char *out, u32 cap);
 
 void term_cmd_where(void);

@@ -46,6 +46,8 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/apps/shell_fs.h` | MiniShell's file commands: pwd cd ls mkdir touch cat cp mv rm -- Unix names first, with the Windows ones (dir md type copy move del) and MiniWin's own (where go look dig new dup) as... |
 | `src/apps/shell_part.c` | The definitions of apps/shell_part.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/shell_part.h` | MiniShell's `part` command: look at, format, mount, check and (on MBR disks) edit the partitions of the storage devices this kernel drives, and the `usb` listing. |
+| `src/apps/shell_prompt.c` | The definitions of apps/shell_prompt.h. |
+| `src/apps/shell_prompt.h` | The text of MiniShell's prompt, user@pc:directory$ (1.1-alpha-15-r), with nothing but the text in it so that the host tests can run it (the colours and the drawing are in... |
 | `src/apps/startmenu_add.c` | The definitions of apps/startmenu_add.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/startmenu_add.h` | Start-menu shortcuts and folders (1.1-alpha-14): running a shortcut, and the "Add..." wizard. |
 | `src/apps/terminal.c` | The definitions of apps/terminal.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
@@ -423,6 +425,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_mwfs_test.c` | Src/fs/mwfs/mwfs.h on a RAM disk: mkfs/open, files from 0 bytes to past the double-indirect boundary, directories of any depth, replace/rename/unlink, a full volume, a randomized run... |
 | `tools/test/host_mwp_test.c` | Src/kernel/syscall/mwp_trailer.h (the .mwp metadata trailer) and sdk/include/mw_libc.h (the SDK's small C library) on the host, under ASan + UBSan. |
 | `tools/test/host_ohci_test.c` | The OHCI driver (src/drivers/bus/usb/ohci.c) against a FAKE OHCI controller and the fake USB device of host_usb_fakedev.h. |
+| `tools/test/host_prompt_test.c` | Src/apps/shell_prompt.c (1.1-alpha-15-r): the prompt text user@pc:directory$ and where its coloured pieces are, run on the real kernel code. |
 | `tools/test/host_quic_test.c` | The REAL src/net/quic/quic.h + h3.h + tls.h (QUIC mode) talking to tools/test/quic_server.py over loopback UDP. Only the layer under QUIC is faked: udp_send()/udp_listen() are backed by... |
 | `tools/test/host_rd_fuzz.c` | Fuzzer for the HTML engine: random tag soup + random CSS through dom_parse -> rd_layout -> rd_paint, under ASan/UBSan. |
 | `tools/test/host_render.c` | Renders an HTML file through the real engine (dom.h/css.h/layout.h/render.h) into a PPM image: host_render page.html out.ppm [width] [height] The screen is `width` x 480 by default; the... |
@@ -471,6 +474,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_mwfs.sh` | Src/fs/mwfs/mwfs.h on a RAM disk: files, directories, a full volume, a randomized run against a model, and a crash sweep. |
 | `tools/test/run_host_mwp.sh` | The .mwp metadata trailer (src/kernel/syscall/mwp_trailer.h, files made by tools/mwp_pack.py) and the SDK's small C library (sdk/include/mw_libc.h) on the host, with the address and... |
 | `tools/test/run_host_ohci.sh` | The OHCI driver (src/drivers/bus/usb/ohci.c) against a FAKE OHCI controller that walks the control and bulk lists, skips and halts EDs, runs TDs (explicit toggles, buffer rounding, the... |
+| `tools/test/run_host_prompt.sh` | Src/apps/shell_prompt.c (the text of MiniShell's user@pc:directory$ prompt, 1.1-alpha-15-r) on the real kernel code. |
 | `tools/test/run_host_quic.sh` | End-to-end QUIC / HTTP/3 test on the build host: src/net/quic/quic.h + h3.h + tls.h (QUIC mode) <-> tools/test/quic_server.py over loopback UDP, no QEMU. Covers: a plain GET (RSA and... |
 | `tools/test/run_host_rust.sh` | The Rust half on the build host: its unit tests (the scheduler policy, the bitmap) and the check that include/kernel/rust.h, the Rust sources and the C definitions agree (the check... |
 | `tools/test/run_host_sdk_libc.sh` | Sdk/include/mw_libc.h (the program-side C library: heap, rand, strtol, qsort ...), built 32-bit like a program is, with the sanitizers on. |
