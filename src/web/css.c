@@ -872,11 +872,15 @@ static inline void css_add_nested(u8 *b, u32 ss, u32 se, u32 ds, u32 de, int ori
                 while (a < z && css_is_ws(b[a])) a++;
                 while (z > a && css_is_ws(b[z - 1])) z--;
                 if (z > a) {
-                    int has_amp = 0;
-                    for (u32 k2 = a; k2 < z; k2++) if (b[k2] == '&') { has_amp = 1; break; }
+                    u32 amp = 0;                                             /* how many '&' this selector has: each one becomes the WHOLE parent selector */
+                    for (u32 k2 = a; k2 < z; k2++) if (b[k2] == '&') amp++;
+                    int has_amp = amp != 0;
                     if (o > start) RD_POOL[o++] = ',';
-                    u32 need = (z - a) + (pz - pa + 4) * (has_amp ? 4 : 1) + 4;
-                    if (o + need >= limit) { ok = 0; break; }
+                    /* The room check, done by subtraction (nothing can wrap) and against the real end of the pool: limit <= RD_POOL_SIZE - 16 here, and what is written is
+                     * at most (z - a) + parents * (the parent + ":is(" + ")") + a space. It used to reserve only four parents however many '&' there were, so a child
+                     * selector with hundreds of them wrote kilobytes past the pool into the CSS rule table (Issue #3). */
+                    u32 pl = (pz - pa) + 5, parents = amp ? amp : 1, room = limit - o;
+                    if (room < (z - a) + 6 || pl > (room - (z - a) - 6) / parents) { ok = 0; break; }
                     #define PUT_PARENT() do { if (wrap) { RD_POOL[o++] = ':'; RD_POOL[o++] = 'i'; RD_POOL[o++] = 's'; RD_POOL[o++] = '('; } \
                         { for (u32 k3 = pa; k3 < pz; k3++) { RD_POOL[o++] = b[k3]; } } if (wrap) { RD_POOL[o++] = ')'; } } while (0)
                     if (has_amp) { for (u32 k2 = a; k2 < z; k2++) { if (b[k2] == '&') PUT_PARENT(); else RD_POOL[o++] = b[k2]; } }

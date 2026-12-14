@@ -6,6 +6,16 @@
   1 to 16 letters, digits, `-` or `_`; kept as `host=` in `/etc/SYSTEM.CFG`, `MiniWin` when absent). MiniShell's prompt is `user@pc:directory$` (`#` for root) --
   `guest@Home-PC:/mnt$` -- with `user@pc` in green, the colon and the sign in white and the directory in blue, in the input line and in the echoed lines of the scrollback.
   A long directory keeps its end. `tools/test/run_host_prompt.sh` checks the text and the PC-name rules.
+* **Three bugs reported as issues #1, #2 and #3 are fixed** (1.1-alpha-15-t), all of them in code that reads what a web server sends. (1) `httpresp.c`: a chunk size near
+  0xFFFFFFFF made the next-chunk offset wrap around to the same place, so `hr_feed()` never returned (the kernel is not preemptible: the whole system froze), and
+  `hr_finish()` could move its read cursor backwards while the write cursor ran past `HR_BUF` into the network card's receive buffers. Chunk data is now checked by
+  subtraction, a truncated last chunk ends the walk, and a size of more than eight hex digits is refused instead of being cut to a different number. (2) `asn1_parse_tlv()`
+  checked `pos + len > max_len`, which wraps for a four-byte length near 0xFFFFFFFF, so it answered success with `next` pointing at the element itself and the loop at the
+  end of `x509_parse()` never advanced: a crafted certificate froze the handshake before the certificate was checked. It is now `len > max_len - pos`, which also makes
+  every caller's `next` move forward. (3) `css.c`: a nested rule's `&` expands to the whole parent selector, but the room check reserved four parents however many `&` a
+  selector had, and compared against a limit instead of the pool; a child selector with hundreds of `&` wrote kilobytes past `RD_POOL` into the rule table. The room is now
+  computed from the real number of `&`, by subtraction. Host tests for all three (run_host_web, run_host_x509, run_host_engine) hang or fail on the old code and pass now.
+  MiniWeb opening several times moves to 15-u.
 * **MiniFiles can be opened up to four times** (1.1-alpha-15-s), each window with a folder, a selection and a rename of its own (the Copy / Cut clipboard is shared). What a
   window keeps is a `files_t` (`files_st[]`; the old names `fx_cwd`, `files_scroll` ... are macros for the active one, `files_idx`, as MiniShell's `term_*`), and its folder tree,
   remembered open folders and list (about 18 KB) are on the heap from opening to closing. A change on disk refreshes every open window. To make room for the extra window ids the

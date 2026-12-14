@@ -301,6 +301,28 @@ int main(void) {
     layout("<body style='margin:0'><dialog>hidden</dialog><dialog open>shown</dialog></body>", 600);
     CHECK(!find_text("hidden") && find_text("shown"), "<dialog> is only shown with the open attribute");
 
+    /* a nested rule whose child selector has hundreds of '&', each of which becomes the whole parent selector, with the text pool nearly full (Issue #3):
+     * the room check reserved four parents however many '&' there were, so the expansion wrote up to 28 KB past RD_POOL into the rule table (ASan catches it) */
+    {
+        static const unsigned fills[] = { 100000, 234500, 240000, 250000, 255000, 258000, 260000, 261000 };
+        for (unsigned f = 0; f < sizeof fills / sizeof *fills; f++) {
+            size_t cap = fills[f] + 4096 + 400 + 279 * 2; char *big = malloc(cap); size_t o = 0;
+            o += sprintf(big + o, "<html><body><p>");
+            memset(big + o, 'x', fills[f]); o += fills[f];
+            o += sprintf(big + o, "</p><style>.");
+            for (int i = 0; i < 99; i++) big[o++] = 'a';                                   /* a parent selector of 100 bytes */
+            o += sprintf(big + o, "{");
+            for (int i = 0; i < 279; i++) big[o++] = '&';                                  /* a child selector of 279 '&' */
+            o += sprintf(big + o, "{color:red} }</style><p class=b>hi</p></body></html>");
+            rd_load_html((const u8 *)big, (u32)o); rd_relayout(600, 400, 1);
+            CHECK(dom_pool_len <= RD_POOL_SIZE, "fill %u: the pool is %u of %u", fills[f], dom_pool_len, RD_POOL_SIZE);
+            free(big);
+        }
+        /* and the ordinary nesting still works */
+        css_style_t sn = prep_style("<style>.p{ & .q{color:#00f} }</style><div class=p><p class=q>a</p></div>", TG_P, 0, 620);
+        CHECK((sn.color & 0xFFFFFF) == 0x0000FF, "nested rule with & still applies (color %06x)", sn.color);
+    }
+
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

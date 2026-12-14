@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "../../src/arch/i386/cpu/io.h"
 #include "host_crypto_all.h"
 #include "../../generated/include/trusted_roots.h"
@@ -62,6 +63,43 @@ int main(int argc, char **argv) {
           n++;
       }
       CHECK(bad == 0 && i == trusted_roots_blob_len && n == TRUSTED_ROOT_COUNT, "compact trust table walks cleanly: %d anchors, %d malformed, ends at %u of %u", n, bad, i, trusted_roots_blob_len); }
+    /* ---- a length that wraps around (Issue #2): `pos + len > max_len` passed for a 4-byte length near 0xFFFFFFFF, asn1_parse_tlv() answered success with next == the start of the
+     *      element, and the loop at the end of x509_parse() never advanced -- the kernel froze during the handshake, before any certificate was checked ---- */
+    {
+        asn1_tlv_t tl;
+        static const u8 evil_hdr[] = { 0xA1, 0x84, 0xFF, 0xFF, 0xFF, 0xFA, 0, 0, 0, 0 };
+        CHECK(!asn1_parse_tlv(evil_hdr, sizeof evil_hdr, &tl), "a length of 0xFFFFFFFA with 4 bytes left is refused");
+        static const u8 big[] = { 0x04, 0x84, 0xFF, 0xFF, 0xFF, 0xFF, 1, 2, 3 };
+        CHECK(!asn1_parse_tlv(big, sizeof big, &tl), "0xFFFFFFFF is refused");
+        static const u8 edge[] = { 0x04, 0x84, 0x00, 0x00, 0x00, 0x03, 1, 2, 3 };
+        CHECK(asn1_parse_tlv(edge, sizeof edge, &tl) && tl.len == 3 && tl.next == edge + sizeof edge, "a length that fits exactly is still accepted");
+        CHECK(!asn1_parse_tlv(edge, sizeof edge - 1, &tl), "one byte short is refused");
+        static const u8 shortf[] = { 0x04, 0x02, 1, 2 };
+        CHECK(asn1_parse_tlv(shortf, sizeof shortf, &tl) && tl.len == 2 && tl.next == shortf + 4, "the short form is unchanged");
+        CHECK(!asn1_parse_tlv(shortf, 3, &tl), "short form, one byte short");
+        /* a whole certificate whose TBSCertificate ends with the wrapped element: x509_parse() must return (alarm: it used to run for ever) */
+        static const u8 body[] = {
+            0x30, 0x43,
+              0x30, 0x3C,
+                0x02, 0x01, 0x01,  0x30, 0x00,  0x30, 0x00,
+                0x30, 0x1E, 0x17, 0x0D, '2','5','0','1','0','1','0','0','0','0','0','0','Z', 0x17, 0x0D, '3','5','0','1','0','1','0','0','0','0','0','0','Z',
+                0x30, 0x00,
+                0x30, 0x0B, 0x30, 0x05, 0x06, 0x03, 0x2A, 0x03, 0x04, 0x03, 0x02, 0x00, 0x00,
+                0xA1, 0x84, 0xFF, 0xFF, 0xFF, 0xFA,
+              0x30, 0x00,  0x03, 0x01, 0x00 };
+        u8 der[sizeof body]; memcpy(der, body, sizeof body);
+        u8 ctl[sizeof body]; memcpy(ctl, body, sizeof body);
+        u32 ev = (u32)sizeof body - 5 - 6;                  /* where the wrapped element starts; the control has A1 02 00 00 there, then a NULL */
+        ctl[ev + 1] = 0x02; ctl[ev + 2] = 0x00; ctl[ev + 3] = 0x00; ctl[ev + 4] = 0x05; ctl[ev + 5] = 0x00;
+        alarm(10);                                           /* the old code never came back */
+        x509_cert_t c1, c2;
+        int r_ctl = x509_parse(ctl, sizeof ctl, &c2);
+        int r_evil = x509_parse(der, sizeof der, &c1);
+        alarm(0);
+        CHECK(r_ctl == 0 || r_ctl == 1, "the control certificate is parsed (returns %d)", r_ctl);
+        CHECK(r_evil == 0 || r_evil == 1, "the wrapped element does not hang x509_parse() (returns %d)", r_evil);
+    }
+
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

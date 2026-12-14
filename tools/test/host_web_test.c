@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "../../src/arch/i386/cpu/io.h"
 
 static unsigned char hr_store[1 << 20];
@@ -147,6 +148,50 @@ int main(void) {
       hr_post_active = 0;
       n = hr_build_request(req, "example.com", "/form");
       CHECK(strncmp(req, "GET /form", 9) == 0 && !strstr(req, "Content-Length"), "disarmed: back to plain GET"); }
+
+    /* ---------- chunk sizes that wrap around (Issue #1): they used to hang hr_feed() and let hr_finish() write past HR_BUF ---------- */
+    {
+        memset(hr_store + HR_BUF_SIZE, 0xA5, 4096);                              /* a guard behind the real buffer: nothing may touch it */
+        const char *hdr = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+        const char *evil[] = { "FFFFFFF4\r\nhello-hello-hello\r\n0\r\n\r\n",             /* next = p + 2^32 = p: the hang */
+                               "FFFFFFFA\r\n38F49FFFFFFFF2\r\n",                        /* the 26-byte body of the second reproduction */
+                               "FFFFFFFF\r\nabc", "80000000\r\nabc\r\n0\r\n\r\n", "7FFFFFFF\r\nabc\r\n0\r\n\r\n",
+                               "123456789\r\nabc\r\n0\r\n\r\n",                         /* nine hex digits: more than a u32 holds, rejected, not truncated */
+                               "0000000000000003\r\nabc\r\n0\r\n\r\n", "3\r\nabc\r\nFFFFFFFE\r\nxy" };
+        for (unsigned e = 0; e < sizeof evil / sizeof *evil; e++) {
+            char buf[256]; snprintf(buf, sizeof buf, "%s%s", hdr, evil[e]);
+            for (unsigned piece = 1; piece <= 64; piece += (piece < 6 ? 1 : 29)) { feed_all(buf, piece); hr_finish(); CHECK(hr.body_len <= hr.len, "evil %u (piece %u): body %u of %u", e, piece, hr.body_len, hr.len); }
+        }
+        feed_all("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n7FFFFFFF\r\nxy", 1000); hr_finish();
+        CHECK(hr.body_len == 5 && memcmp(HR_BUF + hr.body_start, "abcxy", 5) == 0, "a truncated final chunk still yields its bytes, then stops (%u)", hr.body_len);
+        feed_all("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n", 1000); hr_finish();
+        CHECK(hr.body_len == 3 && memcmp(HR_BUF + hr.body_start, "abc", 3) == 0, "a normal chunk is unaffected");
+        feed_all("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n00000003\r\nabc\r\n0\r\n\r\n", 1000); hr_finish();
+        CHECK(hr.complete && hr.body_len == 3, "leading zeros up to eight digits are fine");
+        /* random chunked bodies (the issue's own fuzz: 3,000 of them, in random pieces, then hr_finish()); a hang is caught by the alarm */
+        alarm(60);
+        unsigned seed = 12345; const char *alpha = "0123456789ABCDEFabcdef;\r\n x";
+        for (int n = 0; n < 6000; n++) {
+            char body[160]; unsigned L = 0, kind;
+            seed = seed * 1103515245u + 12345u; kind = (seed >> 16) % 3;
+            while (L < 100) {
+                seed = seed * 1103515245u + 12345u;
+                unsigned r = (seed >> 16) % 32;
+                if (kind == 0 && r < 14) body[L++] = alpha[(seed >> 8) % 22];
+                else if (kind == 1 && r < 5) { static const char *w[] = { "FFFFFFF", "FFFFFFFA\r\n", "7FFFFFFF\r\n", "\r\n", "8\r\n" }; const char *x = w[(seed >> 8) % 5]; while (*x && L < 100) body[L++] = *x++; }
+                else body[L++] = alpha[(seed >> 8) % 27];
+            }
+            body[L] = 0;
+            char buf[400]; snprintf(buf, sizeof buf, "%s%s", hdr, body);
+            hr_reset(); size_t m = strlen(buf); unsigned pc = 1 + (seed >> 12) % 23;
+            for (size_t i = 0; i < m; i += pc) hr_feed((const u8 *)buf + i, (u32)(m - i < pc ? m - i : pc));
+            hr_finish();
+            if (hr.body_len > hr.len) { CHECK(0, "fuzz %d: body %u of %u", n, hr.body_len, hr.len); break; }
+        }
+        alarm(0);
+        int guard_ok = 1; for (int i = 0; i < 4096; i++) if (hr_store[HR_BUF_SIZE + i] != 0xA5) guard_ok = 0;
+        CHECK(guard_ok, "nothing was written behind HR_BUF");
+    }
 
     printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;

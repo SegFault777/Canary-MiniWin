@@ -40,7 +40,9 @@ int asn1_parse_tlv(const u8 *data, u32 max_len, asn1_tlv_t *out) {
         for (u8 i = 0; i < num_len_bytes; i++) len = (len << 8) | data[pos++];
     }
 
-    if (pos + len > max_len) return 0; /* declared length runs past what we actually have */
+    /* declared length runs past what we actually have. Subtracted, not added: pos <= max_len holds here, and `pos + len` wraps for a 4-byte length near 0xFFFFFFFF,
+     * which made the check pass with next == the start of the element and froze x509_parse() (Issue #2). */
+    if (len > max_len - pos) return 0;
 
     out->len = len;
     out->value = data + pos;

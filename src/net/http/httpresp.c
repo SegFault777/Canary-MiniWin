@@ -73,6 +73,21 @@ static inline void hr_parse_headers(u32 header_end /* offset of the first byte A
     }
 }
 
+/* Reads the hex chunk-size on the line [p, line_end) (a ';' starts an extension, which is ignored). Returns 0 when the line does not start with a hex digit (garbage),
+ * -1 when the size has more than 8 hex digits (it would not fit a u32: a size is never "truncated" into some other number), else 1 with *size set.
+ * (Issue #1: sizes near 0xFFFFFFFF made `next` wrap around to the same offset, which froze the whole system, and let hr_finish() write past HR_BUF.) */
+static inline int hr_chunk_size(u32 p, u32 line_end, u32 *size) {
+    u32 sz = 0; int digits = 0;
+    for (u32 i = p; i < line_end; i++) {
+        int h = hr_hexval(HR_BUF[i]);
+        if (h < 0) break;
+        if (++digits > 8) return -1;
+        sz = (sz << 4) | (u32)h;
+    }
+    *size = sz;
+    return digits ? 1 : 0;
+}
+
 /* Advances the chunk walker as far as the bytes received so far allow. Sets hr.complete when the
  * terminating zero-size chunk has fully arrived (its size line is enough -- trailers, if any,
  * follow it but we've closed the connection by then, so we don't wait for them). */
@@ -82,17 +97,13 @@ static inline void hr_walk_chunks(void) {
         u32 line_end = p;
         while (line_end + 1 < hr.len && !(HR_BUF[line_end] == '\r' && HR_BUF[line_end + 1] == '\n')) line_end++;
         if (line_end + 1 >= hr.len) return;                      /* size line not fully here yet */
-        u32 size = 0; int any = 0;
-        for (u32 i = p; i < line_end; i++) {
-            int h = hr_hexval(HR_BUF[i]);
-            if (h < 0) break;                                    /* ';' starts a chunk extension: ignore it */
-            size = (size << 4) | (u32)h; any = 1;
-        }
-        if (!any) { hr.complete = 1; return; }                   /* garbage: stop waiting, decode what we have */
+        u32 size;
+        int ok = hr_chunk_size(p, line_end, &size);
+        if (ok <= 0) { hr.complete = 1; return; }                /* garbage (or a size that cannot be real): stop waiting, decode what we have */
         if (size == 0) { hr.complete = 1; return; }
-        u32 next = line_end + 2 + size + 2;                      /* size line + data + trailing CRLF */
-        if (next > hr.len) return;                               /* this chunk's data not fully here yet */
-        hr.chunk_pos = next;
+        /* size line + data + trailing CRLF, checked by SUBTRACTION so nothing can wrap: line_end + 1 < hr.len holds here */
+        if (line_end + 4 > hr.len || size > hr.len - (line_end + 4)) return;     /* this chunk's data not fully here yet */
+        hr.chunk_pos = line_end + 4 + size;                      /* always past p, never past hr.len */
     }
 }
 
@@ -145,19 +156,15 @@ void hr_finish(void) {
             u32 line_end = r;
             while (line_end + 1 < hr.len && !(HR_BUF[line_end] == '\r' && HR_BUF[line_end + 1] == '\n')) line_end++;
             if (line_end + 1 >= hr.len) break;
-            u32 size = 0; int any = 0;
-            for (u32 i = r; i < line_end; i++) {
-                int h = hr_hexval(HR_BUF[i]);
-                if (h < 0) break;
-                size = (size << 4) | (u32)h; any = 1;
-            }
-            if (!any || size == 0) break;
+            u32 size;
+            if (hr_chunk_size(r, line_end, &size) <= 0 || size == 0) break;
             u32 data = line_end + 2;
-            u32 avail = hr.len - data;
+            u32 avail = hr.len - data;                 /* line_end + 1 < hr.len, so this does not wrap */
             u32 take = size < avail ? size : avail;    /* a truncated final chunk still yields its bytes */
             for (u32 i = 0; i < take; i++) HR_BUF[w + i] = HR_BUF[data + i];
             w += take;
-            r = data + size + 2;
+            if (size > avail) break;                   /* ... and it is the last thing there is: stop, the cursor must not go on past the end */
+            r = data + size + 2;                       /* size <= avail, so no wrap */
         }
         hr.body_len = w - hr.body_start;
     } else {

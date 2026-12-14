@@ -6,6 +6,7 @@ real site does and a plain `http.server` never will.
   /big            ~150KB HTML page, Content-Length         (the old client stalled forever past 4KB)
   /huge           ~400KB page -> larger than the 256KB buffer (must truncate cleanly, not hang)
   /chunked        Transfer-Encoding: chunked, odd chunk sizes
+  /evil1 /evil2   chunk sizes that wrap around a u32 (Issue #1): the client must end the page, not freeze or write past its buffer
   /redir          302 -> /redir2 (relative)
   /redir2         301 -> //HOST/chunked (scheme-relative: same scheme, default port)
   /loop           302 -> /loop (must stop after the redirect limit)
@@ -84,6 +85,10 @@ class H(http.server.SimpleHTTPRequestHandler):
                 n = sizes[k % len(sizes)]; k += 1; c = body[i:i + n]; i += n
                 self.wfile.write(b"%x\r\n" % len(c) + c + b"\r\n")
             self.wfile.write(b"0\r\n\r\n"); self.close_connection = True; return
+        if u.path in ("/evil1", "/evil2"):                 # Issue #1: FFFFFFF4 (next = p + 2^32), and the 26-byte body that made hr_finish() run on past HR_BUF
+            body = b"FFFFFFF4\r\nhello-hello-hello\r\n0\r\n\r\n" if u.path == "/evil1" else b"FFFFFFFA\r\n38F49FFFFFFFF2\r\n"
+            self.wfile.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n" + body)
+            self.close_connection = True; return
         if u.path == "/redir": return self.redirect("/redir2")
         if u.path == "/redir2": return self.redirect("//%s/chunked" % host, 301)
         if u.path == "/loop": return self.redirect("/loop")
