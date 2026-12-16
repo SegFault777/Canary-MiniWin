@@ -56,6 +56,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/apps/web/address.h` | Turning typed text, redirects and clicked links into (scheme, host, port, path). |
 | `src/apps/web/autotest.c` | ---- TEST HOOK (compiled ONLY when built with -DMW_AUTOTEST_URL="..."; a normal build contains none of this) ---- Drives MiniWeb without a human: once DHCP has finished and the network... |
 | `src/apps/web/autotest.h` | The -DMW_AUTOTEST_URL test hook (compiled out of normal builds; the code is in autotest.c). |
+| `src/apps/web/ctx.h` | MiniWeb in several windows (1.1-alpha-15-u). |
 | `src/apps/web/fetch.c` | The definitions of apps/web/fetch.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/fetch.h` | Starting a fetch: DNS, connect, HTTP/HTTPS transport selection, redirects. |
 | `src/apps/web/page.c` | The definitions of apps/web/page.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
@@ -64,6 +65,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/apps/web/state.h` | MINIWEB.MWP state, window geometry, address-bar state, bookmarks. |
 | `src/apps/web/view.c` | The definitions of apps/web/view.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/apps/web/view.h` | MINIWEB.MWP drawing: window chrome, address bar, page body, scrolling, clicks, form submit. |
+| `src/apps/webctx.c` | NOT in src/apps/web/: the static variables of that directory are the state this file swaps (linker/i386/link.ld, .webstate), and the swapper's own must not be among them. |
 | `src/arch/i386/boot/boot.asm` | MiniWin Bootloader -- Stage 1 (the actual MBR) - This is the very first code that runs. |
 | `src/arch/i386/boot/chain_mbr.asm` | A minimal "boot the active primary partition" MBR (446 bytes of code). |
 | `src/arch/i386/boot/stage2.asm` | MiniWin Bootloader -- Stage 2 Stage 1 (src/arch/i386/boot/boot.asm) is squeezed into the MBR's unforgiving 512-byte budget and can only just barely load THIS file off disk before running... |
@@ -456,6 +458,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/qemu_storage.py` | Boots the OS in QEMU on every disk topology the storage layer is meant to handle, and checks the serial log. |
 | `tools/test/qemu_terminals.sh` | MiniShell open more than once (1.1-alpha-15-q): in a COPY of the image, boots, opens MiniShell from the desktop icon four times (a fifth must be refused with a sentence), `go /progs` in... |
 | `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci` or `ohci`, on its EHCI or OHCI model). |
+| `tools/test/qemu_web.sh` | MiniWeb open more than once (1.1-alpha-15-u): in a COPY of the image, boots, opens MiniWeb from the Start menu, loads /chunked in the first window and /evil1 in the second... |
 | `tools/test/quic_server.py` | A small QUIC v1 + TLS 1.3 + HTTP/3 server for testing src/net/quic/quic.h and src/net/quic/h3.h on the build host (no QEMU, no network). |
 | `tools/test/rd_host.h` | Host-side arenas for the MiniWeb HTML engine (src/web/dom.h, css.h, layout.h, render.h). |
 | `tools/test/run_host_all.sh` | Runs every tools/test/run_host_*.sh and prints one line each, then the number that failed. |

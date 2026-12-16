@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* boot.c -- the definitions of platform/pc/firmware/boot.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "platform/pc/firmware/boot.h"
+#include "apps/web/ctx.h"
 #include "apps/installer.h"
 #include "apps/minifiles.h"
 #include "apps/notepad/file_menu.h"
@@ -107,6 +108,7 @@ void kernel_boot(void) {
     }
     mm_init_boot();
     boot_heap_init();
+    web_ctx_init();                                  /* the state a new MiniWeb window starts from (apps/web/ctx.c) -- taken before MiniWeb has run */
     if (!st_boot_found) live_try();   /* no disk on any bus carries our boot sector: are we a live disc? then run from a RAM copy of it (src/drivers/storage/live.h) */
     /* (This must come BEFORE the font pack is read: on a live disc the system area is only reachable through the RAM copy live_try() sets up --
      * until alpha-14 the font was read first, from an ATA disk that is not there, and a live boot had no Hangul.) */

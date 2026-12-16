@@ -10,13 +10,9 @@ window_t setting = {
     .restore_w = SETTING_DEFAULT_W, .restore_h = SETTING_DEFAULT_H,
 };
 
-window_t web_win = {
-    .open = 0, .minimized = 0, .maximized = 0,
-    .x = WEB_DEFAULT_X, .y = WEB_DEFAULT_Y,
-    .w = WEB_DEFAULT_W, .h = WEB_DEFAULT_H,
-    .restore_x = WEB_DEFAULT_X, .restore_y = WEB_DEFAULT_Y,
-    .restore_w = WEB_DEFAULT_W, .restore_h = WEB_DEFAULT_H,
-};
+window_t web_wins[WEB_MAX] = { WEB_WIN0(0), WEB_WIN0(1), WEB_WIN0(2), WEB_WIN0(3) };      /* each one opens a little lower and further right than the last */
+
+int web_idx = 0;                                              /* the MiniWeb window that owns the web engine right now (apps/web/ctx.h) */
 
 window_t term_wins[TERM_MAX] = { TERM_WIN0(0), TERM_WIN0(1), TERM_WIN0(2), TERM_WIN0(3) };      /* each one opens a little lower and further right than the last */
 

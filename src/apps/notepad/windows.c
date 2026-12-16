@@ -15,7 +15,7 @@ notepad_t *active_np = 0;   /* set in kernel_boot once the heap holds the window
 int win_is_open(int id) {
     if (DLG_IS(id)) return dlg_wins[id - WIN_ID_DLG].open;
     if (id == WIN_ID_SETTING) return setting.open;
-    if (id == WIN_ID_WEB) return web_win.open;
+    if (WEB_IS(id)) return web_wins[id - WIN_ID_WEB].open;
     if (TERM_IS(id)) return term_wins[id - WIN_ID_TERMINAL].open;
     if (FILES_IS(id)) return files_wins[id - WIN_ID_FILES].open;
     if (PW_IS(id)) return pw_wins[id - WIN_ID_PROG].open;
@@ -25,7 +25,7 @@ int win_is_open(int id) {
 int win_is_minimized(int id) {
     if (DLG_IS(id)) return dlg_wins[id - WIN_ID_DLG].minimized;
     if (id == WIN_ID_SETTING) return setting.minimized;
-    if (id == WIN_ID_WEB) return web_win.minimized;
+    if (WEB_IS(id)) return web_wins[id - WIN_ID_WEB].minimized;
     if (TERM_IS(id)) return term_wins[id - WIN_ID_TERMINAL].minimized;
     if (FILES_IS(id)) return files_wins[id - WIN_ID_FILES].minimized;
     if (PW_IS(id)) return pw_wins[id - WIN_ID_PROG].minimized;
@@ -35,7 +35,7 @@ int win_is_minimized(int id) {
 window_t *win_ptr(int id) {
     if (DLG_IS(id)) return &dlg_wins[id - WIN_ID_DLG];
     if (id == WIN_ID_SETTING) return &setting;
-    if (id == WIN_ID_WEB) return &web_win;
+    if (WEB_IS(id)) return &web_wins[id - WIN_ID_WEB];
     if (TERM_IS(id)) return &term_wins[id - WIN_ID_TERMINAL];
     if (FILES_IS(id)) return &files_wins[id - WIN_ID_FILES];
     if (PW_IS(id)) return &pw_wins[id - WIN_ID_PROG];
@@ -80,6 +80,7 @@ void win_fit_screen(window_t *w) {
 }
 
 void win_z_raise(int id) {
+    if (WEB_IS(id)) web_activate(id);                   /* raising a MiniWeb window makes it the owner of the web engine (apps/web/ctx.h) */
     win_z_remove(id);
     z_order[z_count++] = id;
     win_fit_screen(win_ptr(id));

@@ -71,12 +71,13 @@ extern notepad_t *active_np;
  * call site.
  * ------------------------------------------------------------ */
 #define WIN_ID_SETTING  NOTEPAD_MAX
-#define WIN_ID_WEB      (NOTEPAD_MAX + 1)
-#define WIN_ID_TERMINAL (NOTEPAD_MAX + 2)     /* the FIRST of TERM_MAX MiniShell windows: WIN_ID_TERMINAL + 0 .. TERM_MAX - 1 (1.1-alpha-15-q) */
-#define WIN_ID_FILES    (NOTEPAD_MAX + 2 + TERM_MAX)     /* the FIRST of FILES_MAX MiniFiles windows: WIN_ID_FILES + 0 .. FILES_MAX - 1 (1.1-alpha-15-s) */
-#define WIN_ID_PROG     (NOTEPAD_MAX + 2 + TERM_MAX + FILES_MAX)     /* the FIRST of PW_MAX program windows (apps/progwin.h): WIN_ID_PROG + 0 .. PW_MAX - 1, one per running program */
-#define WIN_ID_COUNT    (NOTEPAD_MAX + 2 + TERM_MAX + FILES_MAX + PW_MAX)
+#define WIN_ID_WEB      (NOTEPAD_MAX + 1)     /* the FIRST of WEB_MAX MiniWeb windows: WIN_ID_WEB + 0 .. WEB_MAX - 1 (1.1-alpha-15-u) */
+#define WIN_ID_TERMINAL (NOTEPAD_MAX + 1 + WEB_MAX)     /* the FIRST of TERM_MAX MiniShell windows: WIN_ID_TERMINAL + 0 .. TERM_MAX - 1 (1.1-alpha-15-q) */
+#define WIN_ID_FILES    (NOTEPAD_MAX + 1 + WEB_MAX + TERM_MAX)     /* the FIRST of FILES_MAX MiniFiles windows: WIN_ID_FILES + 0 .. FILES_MAX - 1 (1.1-alpha-15-s) */
+#define WIN_ID_PROG     (NOTEPAD_MAX + 1 + WEB_MAX + TERM_MAX + FILES_MAX)     /* the FIRST of PW_MAX program windows (apps/progwin.h): WIN_ID_PROG + 0 .. PW_MAX - 1, one per running program */
+#define WIN_ID_COUNT    (NOTEPAD_MAX + 1 + WEB_MAX + TERM_MAX + FILES_MAX + PW_MAX)
 #define PW_IS(id)       ((id) >= WIN_ID_PROG && (id) < WIN_ID_PROG + PW_MAX)
+#define WEB_IS(id)      ((id) >= WIN_ID_WEB && (id) < WIN_ID_WEB + WEB_MAX)
 #define TERM_IS(id)     ((id) >= WIN_ID_TERMINAL && (id) < WIN_ID_TERMINAL + TERM_MAX)
 #define FILES_IS(id)    ((id) >= WIN_ID_FILES && (id) < WIN_ID_FILES + FILES_MAX)
 /* ui/scrollbar.h: a window's scroll bar is registered under its window id (vertical) and SB_H_BASE + its id (horizontal, SB_H_BASE = 32, below SB_MAX_TARGETS = 64); the
@@ -111,6 +112,7 @@ static inline void term_select(int win_id) { term_sel = win_id - WIN_ID_TERMINAL
 static inline int  term_id(void)         { return WIN_ID_TERMINAL + term_sel; }                                     /* the window id of the active MiniShell */
 static inline int  term_push(int win_id) { int old = term_sel; term_sel = win_id - WIN_ID_TERMINAL; return old; }   /* a short look at another MiniShell (drawing it, its scroll bar, a poll) ... */
 static inline void term_pop(int old)     { term_sel = old; }                                                          /* ... and back to the active one */
+static inline int  web_id(void)            { return WIN_ID_WEB + web_idx; }                                           /* the window id of the MiniWeb that owns the engine */
 static inline void files_select(int win_id) { files_idx = win_id - WIN_ID_FILES; }      /* makes the files_* / fx_* names mean the MiniFiles window `win_id`: the ACTIVE one, until the next call */
 static inline int  files_id(void)          { return WIN_ID_FILES + files_idx; }                                       /* the window id of the active MiniFiles */
 static inline int  files_push(int win_id)  { int old = files_idx; files_idx = win_id - WIN_ID_FILES; return old; }   /* a short look at another MiniFiles (drawing it, its scroll bar, a poll) ... */

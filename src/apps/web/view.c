@@ -3,6 +3,7 @@
 #include "apps/web/view.h"
 #include "apps/notepad/file_menu.h"
 #include "apps/notepad/windows.h"
+#include "apps/web/ctx.h"
 #include "apps/web/fetch.h"
 #include "apps/web/page.h"
 #include "apps/web/state.h"
@@ -237,7 +238,7 @@ void web_menu_action(int menu, int item) {
     web_links_open = 0;
     if (menu == 0) {
         if (item == 0) { web_urlbar_focused = 1; rd_focus = 0; tf_select_all(&web_urlbar_tf, web_urlbar_buf); }   /* like a browser's Ctrl+L: all selected */
-        else { web_win.open = 0; win_z_remove(WIN_ID_WEB); }
+        else web_close_window(web_id());
     } else if (menu == 1) {
         web_urlbar_focused = 1; rd_focus = 0; tf_select_all(&web_urlbar_tf, web_urlbar_buf);
     } else if (menu == 2) {
@@ -280,7 +281,7 @@ static void web_draw_toolbar(void) {
     int wx = web_win.x, ww = web_win.w, ty = web_tb_y();
     for (int i = 0; i < WEB_TB_N; i++) {
         if (!web_tb_shown(i)) break;
-        int x = web_tb_x(i), p = (pressed_btn_kind == BTN_WEB_GO && pressed_btn_win == WIN_ID_WEB && web_tb_pressed == i && web_tb_enabled(i)) ? 1 : 0;
+        int x = web_tb_x(i), p = (pressed_btn_kind == BTN_WEB_GO && pressed_btn_win == web_id() && web_tb_pressed == i && web_tb_enabled(i)) ? 1 : 0;
         int en = web_tb_enabled(i);
         if (p) { bb_fillrect(x, ty, WEB_TB_BW, WEB_TB_H, TH_FACE); ui_bevel(x, ty, WEB_TB_BW, WEB_TB_H, 1); }
         const u32 *ic = sheet_icon32(web_tb_def[i].icon);
@@ -334,7 +335,7 @@ static void draw_web_page(void) {
     web_body_geom(&bx, &by, &bw, &bh);
     rd_paint(bx, by, bw, bh, web_scroll_px);
 
-    sb_draw(WIN_ID_WEB);                              /* the scroll bar (ui/scrollbar.h; geometry in ui/scroll_targets.h) */
+    sb_draw(web_id());                              /* the scroll bar (ui/scrollbar.h; geometry in ui/scroll_targets.h) */
 }
 
 void web_submit_form(u32 form, u32 submitter) {
@@ -417,10 +418,10 @@ void draw_web_window(void) {
 
     ui_window_frame_ic(wx, wy, ww, wh, web_win.maximized, "MINIWEB.MWP", IC_WEB);
     ui_titlebar_buttons(web_btn_min_x(), web_btn_max_x(), web_btn_close_x(), web_btn_y(),
-                        pressed_btn_kind == BTN_MIN && pressed_btn_win == WIN_ID_WEB,
-                        pressed_btn_kind == BTN_MAX && pressed_btn_win == WIN_ID_WEB,
-                        pressed_btn_kind == BTN_CLOSE && pressed_btn_win == WIN_ID_WEB);
-    mb_draw_bar(WIN_ID_WEB, wx, wy, ww, web_menus, WEB_MENU_N);
+                        pressed_btn_kind == BTN_MIN && pressed_btn_win == web_id(),
+                        pressed_btn_kind == BTN_MAX && pressed_btn_win == web_id(),
+                        pressed_btn_kind == BTN_CLOSE && pressed_btn_win == web_id());
+    mb_draw_bar(web_id(), wx, wy, ww, web_menus, WEB_MENU_N);
 
     /* the Address row: the word, a sunken field (kerned text, caret and selection while focused) and the Links button */
     {
@@ -429,7 +430,7 @@ void draw_web_window(void) {
         ui_field(ux, uy, uw, WEB_URLBAR_H, TH_FIELD, web_urlbar_focused);
         tf_draw(&web_urlbar_tf, web_urlbar_buf, TF_ASCII, ux + 3, uy + 3, uw - 6, 0, web_urlbar_focused, TH_FIELD_TEXT);
         const char *ll = "Links";
-        ui_pushbutton(web_links_x(), uy, WEB_LINKS_W, WEB_URLBAR_H, ll, (pressed_btn_kind == BTN_WEB_GO && pressed_btn_win == WIN_ID_WEB && web_tb_pressed == WEB_TB_LINKS) || web_links_open, 1);
+        ui_pushbutton(web_links_x(), uy, WEB_LINKS_W, WEB_URLBAR_H, ll, (pressed_btn_kind == BTN_WEB_GO && pressed_btn_win == web_id() && web_tb_pressed == WEB_TB_LINKS) || web_links_open, 1);
     }
     web_draw_toolbar();
     ui_hline(wx + 2, web_content_y() - 2, ww - 4, TH_SHADOW);
@@ -495,6 +496,6 @@ void draw_web_window(void) {
     if (web_page_ready && !web_resolving && !web_dns_failed) draw_web_page();
     else if (!web_resolving) draw_web_failure();   /* a DNS / connection / TLS failure explains itself */
     web_draw_links_pop();
-    mb_draw_drop(WIN_ID_WEB, wx, wy, web_menus, WEB_MENU_N);
+    mb_draw_drop(web_id(), wx, wy, web_menus, WEB_MENU_N);
 }
 

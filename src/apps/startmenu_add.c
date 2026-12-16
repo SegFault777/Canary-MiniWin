@@ -7,6 +7,7 @@
 #include "apps/notepad/save.h"
 #include "apps/notepad/windows.h"
 #include "apps/progwin.h"
+#include "apps/web/ctx.h"
 #include "apps/web/fetch.h"
 #include "drivers/console/vga.h"
 #include "drivers/input/hangul_ime.h"
@@ -46,7 +47,7 @@ const char *sm_launch(const char *lnk) {
             return 0;
         }
         if (sma_prefix(q, "SETTING")) { setting.open = 1; win_z_raise(WIN_ID_SETTING); return 0; }
-        if (sma_prefix(q, "WEB"))     { web_win.open = 1; web_opened(); win_z_raise(WIN_ID_WEB); return 0; }
+        if (sma_prefix(q, "WEB"))     { web_open_window(); return 0; }
         if (sma_prefix(q, "TERM"))    { term_open_new(); return 0; }
         if (sma_prefix(q, "FILES"))   { files_open_window(); return 0; }
         return "That shortcut points to an unknown program.";

@@ -12,6 +12,7 @@
 #include "apps/setting.h"
 #include "apps/setting_display.h"
 #include "apps/terminal.h"
+#include "apps/web/ctx.h"
 #include "apps/web/view.h"
 #include "drivers/console/vga.h"
 #include "gfx/font/font.h"
@@ -61,8 +62,9 @@ void render_frame(int mouse_x, int mouse_y, const char *status_msg) {
         if (!win_is_open(id) || win_is_minimized(id)) continue;
         if (id == WIN_ID_SETTING) {
             draw_setting_window();
-        } else if (id == WIN_ID_WEB) {
-            draw_web_window();
+        } else if (WEB_IS(id)) {
+            if (id == web_id()) draw_web_window();          /* the owner of the web engine is alive ... */
+            else web_draw_inactive(id);                     /* ... the other MiniWeb windows show the picture they had (apps/web/ctx.c) */
         } else if (TERM_IS(id)) {
             int keep = term_push(id);                      /* each MiniShell is drawn as itself; the active one is the active one again afterwards */
             draw_terminal_window();

@@ -17,7 +17,7 @@ with `memmap.h`, the header wins.
 | `0x100000`-`0x17FFFF` | the kernel **stack** (512 KB, grows down from `0x180000`) | `MW_STACK_TOP` |
 | `0x180000`-`0x3FFFFF` | the **network arena** (2.5 MB): TCP and TLS buffers, the 256 KB HTTP body, NIC DMA rings (e1000, RTL8139) | `MW_NETMEM_*` |
 | `0x400000`-`0x52BFFF` | the **back buffer** (640 x 480 x 32-bit) the desktop is composed in | `VGA_BACKBUF_PHYS_ADDR` |
-| `0x530000`-`0x7BFFFF` | the **HTML5 engine's** arenas (DOM nodes, CSS rules, layout items, scratch) | `MW_RD_*` |
+| `0x530000`-`0x7BFFFF` | the **HTML5 engine's** arenas (DOM nodes, CSS rules, layout items, scratch) -- one copy of it per MiniWeb window is kept on the page allocator while that window is not the owner (`apps/webctx.c`) | `MW_RD_*` |
 | `0x7C0000`-`0x7C6FFF` | 32x32 **icon cache** (7 icons: NOTEPAD, SETTING, WEB, DOC, TERMINAL, FILEMANAGER, PROGRAM -- the catalog's image names; the desktop labels are MINIWEB and MINISHELL) | `MW_ICON_CACHE_*` |
 | `0x7C7000`-`0x7CFFFF` | the shared **16x16 icon cache** (36 slots, filled on first use; `src/ui/icon16.h`) | `MW_ICON16_*` |
 | `0x7D0000`-`0x80CFFF` | the **Korean font**, inflated from the compressed table at boot (245,784 bytes) | `MW_KFONT_*` |

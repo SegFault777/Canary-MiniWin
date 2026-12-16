@@ -131,7 +131,7 @@ SBT_NP(0) SBT_NP(1) SBT_NP(2) SBT_NP(3)
 typedef char sbt_assert_four_notepads[NOTEPAD_MAX == 4 ? 1 : -1];
 
 void sb_register_all(void) {
-    sb_register(WIN_ID_WEB,      sbt_web_geom,   sbt_web_set,   14);        /* a line of body text, in pixels */
+    for (int w = 0; w < WEB_MAX; w++) sb_register(WIN_ID_WEB + w, sbt_web_geom, sbt_web_set, 14);        /* a line of body text, in pixels (the callbacks work on the owner of the web engine, which is the window whose bar is used) */
     sb_register(WIN_ID_TERMINAL + 0, sbt_term0_geom, sbt_term0_set, 1);  sb_register_h(WIN_ID_TERMINAL + 0, sbt_term0_hgeom, sbt_term0_hset, 2);
     sb_register(WIN_ID_TERMINAL + 1, sbt_term1_geom, sbt_term1_set, 1);  sb_register_h(WIN_ID_TERMINAL + 1, sbt_term1_hgeom, sbt_term1_hset, 2);
     sb_register(WIN_ID_TERMINAL + 2, sbt_term2_geom, sbt_term2_set, 1);  sb_register_h(WIN_ID_TERMINAL + 2, sbt_term2_hgeom, sbt_term2_hset, 2);

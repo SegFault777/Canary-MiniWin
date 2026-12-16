@@ -18,6 +18,7 @@
 #include "apps/setting_mouse.h"
 #include "apps/startmenu_add.h"
 #include "apps/terminal.h"
+#include "apps/web/ctx.h"
 #include "apps/web/fetch.h"
 #include "apps/web/state.h"
 #include "apps/web/view.h"
@@ -81,7 +82,7 @@ static u32 last_install_click_tick = 0;
 static int win_min_w(int id) {
     int w = 0;
     if (id == WIN_ID_SETTING)       w = mb_bar_min_w(setting_menu_list(), SETTING_MENU_N);
-    else if (id == WIN_ID_WEB)      w = mb_bar_min_w(web_menus, WEB_MENU_N);
+    else if (WEB_IS(id))           w = mb_bar_min_w(web_menus, WEB_MENU_N);
     else if (TERM_IS(id))           w = mb_bar_min_w(term_menus, TERM_MENU_N);
     else if (FILES_IS(id))         w = mb_bar_min_w(files_menus, FILES_MENU_N);
     else if (!PW_IS(id))            w = mb_bar_min_w(np_menus, NP_MENU_N);        /* a Notepad window */
@@ -283,8 +284,7 @@ void handle_mouse(void) {
                     status = t(STR_SETTING_OPENED);
                     start_menu_open = 0;
                 } else if (start_menu_item_hit(mx, my, 2)) {
-                    web_win.open = 1; web_opened();
-                    win_z_raise(WIN_ID_WEB);
+                    web_open_window();
                     status = t(STR_WEB_OPENED);
                     start_menu_open = 0;
                 } else if (start_menu_item_hit(mx, my, 3)) {
@@ -311,7 +311,7 @@ void handle_mouse(void) {
                 if (win_is_minimized(id)) {
                     win_restore(id);
                     if (id == WIN_ID_SETTING) status = t(STR_SETTING_RESTORED);
-                    else if (id == WIN_ID_WEB) status = t(STR_WEB_RESTORED);
+                    else if (WEB_IS(id)) status = t(STR_WEB_RESTORED);
                     else if (TERM_IS(id)) { term_select(id); status = t(STR_TERMINAL_RESTORED); }
                     else if (FILES_IS(id)) { files_select(id); status = t(STR_FILES_RESTORED); }
                     else if (PW_IS(id)) status = "PROGRAM RESTORED";
@@ -378,26 +378,26 @@ void handle_mouse(void) {
                         drag_offset_x = mx - setting.x;
                         drag_offset_y = my - setting.y;
                     }
-                } else if (hit_id == WIN_ID_WEB) {
+                } else if (WEB_IS(hit_id)) {
                     int mb_m, mb_i;
-                    win_z_raise(WIN_ID_WEB);
+                    win_z_raise(hit_id);                                            /* raising a MiniWeb window makes it the owner of the web engine (ui/windows.c -> web_activate) */
                     if (web_about_open) {                                           /* the About box is a window of its own: the browser is disabled until it is answered */
                         dlg_activate(DLG_WEB);
                     } else if (web_min_hit(mx, my)) {
                         pressed_btn_kind = BTN_MIN;
-                        pressed_btn_win = WIN_ID_WEB;
+                        pressed_btn_win = hit_id;
                     } else if (web_max_hit(mx, my)) {
                         pressed_btn_kind = BTN_MAX;
-                        pressed_btn_win = WIN_ID_WEB;
+                        pressed_btn_win = hit_id;
                     } else if (web_close_hit(mx, my)) {
                         pressed_btn_kind = BTN_CLOSE;
-                        pressed_btn_win = WIN_ID_WEB;
+                        pressed_btn_win = hit_id;
                     } else if (web_links_item_at(mx, my) >= 0 && web_links_open) {  /* a site of the Links drop-down */
                         web_urlbar_focused = 0;
                         int site = web_links_item_at(mx, my);
                         web_links_open = 0;
                         web_go_link(site);
-                    } else if (mb_click(WIN_ID_WEB, web_win.x, web_win.y, web_win.w, web_menus, WEB_MENU_N, mx, my, &mb_m, &mb_i)) {
+                    } else if (mb_click(hit_id, web_win.x, web_win.y, web_win.w, web_menus, WEB_MENU_N, mx, my, &mb_m, &mb_i)) {
                         web_links_open = 0;
                         if (mb_i >= 0) web_menu_action(mb_m, mb_i);
                     } else if (web_urlbar_hit(mx, my)) {
@@ -409,14 +409,14 @@ void handle_mouse(void) {
                         web_links_was_open = web_links_open;
                         web_links_open = 0;
                         pressed_btn_kind = BTN_WEB_GO;
-                        pressed_btn_win = WIN_ID_WEB;
+                        pressed_btn_win = hit_id;
                         web_urlbar_focused = 0;
                     } else if (web_page_click(mx, my)) {
                         web_links_open = 0;
                         web_urlbar_focused = 0;       /* a click on the page: follow a link / use the scrollbar */
                     } else if (web_titlebar_drag_hit(mx, my) && !web_win.maximized) {
                         web_urlbar_focused = 0;
-                        dragging_id = WIN_ID_WEB;
+                        dragging_id = hit_id;
                         drag_offset_x = mx - web_win.x;
                         drag_offset_y = my - web_win.y;
                     } else {
@@ -551,8 +551,7 @@ void handle_mouse(void) {
                     }
                 } else if (in_rect(mx, my, ICON3_X, ICON3_Y, ICON3_W, ICON3_H)) {
                     if (awaiting_second_click_web && (tick - last_web_click_tick) < double_click_window) {
-                        web_win.open = 1; web_opened();
-                        win_z_raise(WIN_ID_WEB);
+                        web_open_window();
                         status = t(STR_WEB_OPENED);
                         awaiting_second_click_web = 0;
                     } else {
@@ -629,7 +628,8 @@ void handle_mouse(void) {
                 if (kind == BTN_MIN) still_over = setting_min_hit(mx, my);
                 else if (kind == BTN_MAX) still_over = setting_max_hit(mx, my);
                 else if (kind == BTN_CLOSE) still_over = setting_close_hit(mx, my);
-            } else if (win == WIN_ID_WEB) {
+            } else if (WEB_IS(win)) {
+                web_activate(win);
                 if (kind == BTN_MIN) still_over = web_min_hit(mx, my);
                 else if (kind == BTN_MAX) still_over = web_max_hit(mx, my);
                 else if (kind == BTN_CLOSE) still_over = web_close_hit(mx, my);
@@ -675,9 +675,10 @@ void handle_mouse(void) {
                         setting.open = 0;
                         win_z_remove(WIN_ID_SETTING);
                     }
-                } else if (win == WIN_ID_WEB) {
+                } else if (WEB_IS(win)) {
+                    web_activate(win);
                     if (kind == BTN_MIN) {
-                        win_minimize(WIN_ID_WEB);
+                        win_minimize(win);
                         status = t(STR_WEB_MINIMIZED);
                     } else if (kind == BTN_MAX) {
                         if (web_win.maximized) {
@@ -692,8 +693,7 @@ void handle_mouse(void) {
                          * a fetched page isn't a document, so this
                          * closes immediately, same reasoning as
                          * Settings' own close button. */
-                        web_win.open = 0;
-                        win_z_remove(WIN_ID_WEB);
+                        web_close_window(win);
                     } else if (kind == BTN_WEB_GO) {
                         if (web_about_open) { if (web_tb_pressed == 99) web_about_open = 0; }
                         else web_tb_fire(web_tb_pressed);
@@ -803,7 +803,7 @@ void handle_keyboard(void) {
     /* Scrolling the web page: Up/Down move three lines; with the URL bar NOT focused, Space pages
      * down and B pages up (the same keys every text-mode browser uses). The keys are consumed here
      * so they don't also reach the URL bar's text entry below. */
-    if (focused_id == WIN_ID_WEB && k != KEY_NONE) {
+    if (focused_id == web_id() && k != KEY_NONE) {
         int page = web_view_h() - 28;
         if (page < 14) page = 14;
         if (!web_urlbar_focused && rd_focus && k > 0) {       /* a text field on the page has the keyboard */
@@ -852,7 +852,7 @@ void handle_keyboard(void) {
         k = KEY_NONE;
     }
 
-    if (focused_id >= 0 && focused_id != WIN_ID_SETTING && focused_id != WIN_ID_WEB && !TERM_IS(focused_id) && !FILES_IS(focused_id) && !PW_IS(focused_id) && !DLG_IS(focused_id)) {
+    if (focused_id >= 0 && focused_id != WIN_ID_SETTING && !WEB_IS(focused_id) && !TERM_IS(focused_id) && !FILES_IS(focused_id) && !PW_IS(focused_id) && !DLG_IS(focused_id)) {
         active_np = &notepads[focused_id];
 
     if (active_np->confirm_mode != CONFIRM_NONE) {
@@ -906,7 +906,7 @@ void handle_keyboard(void) {
             np_rotate_new(nb);
         }
     }
-    } else if (focused_id == WIN_ID_WEB && web_urlbar_focused && k != KEY_NONE) {
+    } else if (focused_id == web_id() && web_urlbar_focused && k != KEY_NONE) {
         /* URL bar text entry (ui/textfield.h): caret, selection, clipboard and the Hangul IME -- a Hangul search phrase is typed right
          * here and goes out percent-encoded (web_urlencode). Enter submits, exactly like every browser's address bar. */
         if (k == '\n') {

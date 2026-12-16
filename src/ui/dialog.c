@@ -180,7 +180,7 @@ void dlg_click(int id, int px, int py, u32 now) {
     else if (dlg_titlebar_hit(s, px, py)) {
         if (!w->maximized) { dragging_id = id; drag_offset_x = px - w->x; drag_offset_y = py - w->y; }
     } else if (s == DLG_WEB) {
-        if (web_about_ok_hit(px, py)) { pressed_btn_kind = BTN_WEB_GO; pressed_btn_win = WIN_ID_WEB; web_tb_pressed = 99; }     /* OK: fires on release (apps/web, ui/input.h) */
+        if (web_about_ok_hit(px, py)) { pressed_btn_kind = BTN_WEB_GO; pressed_btn_win = web_id(); web_tb_pressed = 99; }     /* OK: fires on release (apps/web, ui/input.h) */
     } else if (s == DLG_DISP) {
         disp_confirm_mouse(px, py, 1);
     } else if (s == DLG_DPASK) {

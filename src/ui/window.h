@@ -70,7 +70,15 @@ extern window_t setting;
 #define WEB_DEFAULT_W   600
 #define WEB_DEFAULT_H   430
 
-extern window_t web_win;
+/* 1.1-alpha-15-u: MiniWeb can be open WEB_MAX = 4 times, but only ONE of them owns the web engine at a time (the engine is one set of static state and one memory region): the
+ * OWNER, web_idx. `web_win` and every web_* name mean the owner's. When another MiniWeb window is raised, apps/web/ctx.c puts the owner's engine state away and the new
+ * one's back (web_activate()); a window that does not own the engine shows the picture it had when it stopped. */
+#define WEB_MAX 4
+#define WEB_WIN0(i) { .open = 0, .minimized = 0, .maximized = 0, .x = WEB_DEFAULT_X + 24 * (i), .y = WEB_DEFAULT_Y + 22 * (i), .w = WEB_DEFAULT_W, .h = WEB_DEFAULT_H, \
+                      .restore_x = WEB_DEFAULT_X + 24 * (i), .restore_y = WEB_DEFAULT_Y + 22 * (i), .restore_w = WEB_DEFAULT_W, .restore_h = WEB_DEFAULT_H }
+extern window_t web_wins[WEB_MAX];
+extern int web_idx;
+#define web_win (web_wins[web_idx])
 
 /* MiniShell.mwp's window state, same treatment as setting's/web_win's
  * above. Wide enough for ~40 columns of 11px text plus margins -- see

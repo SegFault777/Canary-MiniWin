@@ -15,6 +15,7 @@
 #include "apps/setting_font.h"
 #include "apps/startmenu_add.h"
 #include "apps/terminal.h"
+#include "apps/web/ctx.h"
 #include "apps/web/fetch.h"
 #include "apps/web/page.h"
 #include "apps/web/state.h"
@@ -233,7 +234,7 @@ static void pm_show_setting(int page) {
 static void pm_open_icon(int a) {
     if (a == 0) pm_status_msg = pm_new_notepad();
     else if (a == 1) { setting.open = 1; win_z_raise(WIN_ID_SETTING); pm_status_msg = t(STR_SETTING_OPENED); }
-    else if (a == 2) { web_win.open = 1; web_opened(); win_z_raise(WIN_ID_WEB); pm_status_msg = t(STR_WEB_OPENED); }
+    else if (a == 2) { web_open_window(); pm_status_msg = t(STR_WEB_OPENED); }
     else if (a == 3) pm_status_msg = term_open_new();
     else if (a == 4) { files_open_window(); pm_status_msg = t(STR_FILES_OPENED); }
     else if (a == 5) { const char *why = installer_open(); if (why) pm_status_msg = why; }
@@ -359,7 +360,7 @@ static void pm_web_context(int px, int py) {
     int bx, by, bw, bh;
     web_body_geom(&bx, &by, &bw, &bh);
     if (!in_rect(px, py, bx, by, bw, bh)) return;
-    win_z_raise(WIN_ID_WEB); mb_close(); web_urlbar_focused = 0;
+    win_z_raise(web_id()); mb_close(); web_urlbar_focused = 0;
     if (web_link_at(px, py, pm_web_href, sizeof(pm_web_href))) {
         pm_begin(pm_web_link, 5, px, py, PM_WEB, 0);
         pm_set_off(2, !web_tb_enabled(0)); pm_set_off(3, !web_tb_enabled(1)); pm_set_off(4, !web_tb_enabled(3));
@@ -400,9 +401,10 @@ void pm_context_at(int px, int py) {
     int hit_id; (void)compute_hover_resize_zone(px, py, &hit_id);
     if (FILES_IS(hit_id)) { pm_files_context(px, py, hit_id); return; }
     if (hit_id >= 0 && hit_id < NOTEPAD_MAX) { if (notepads[hit_id].confirm_mode == CONFIRM_NONE) pm_notepad_context(px, py, hit_id); return; }       /* (disabled while its question is open) */
-    if (hit_id == WIN_ID_WEB && web_about_open) return;                 /* the About box is open: the browser is disabled */
-    if (hit_id == WIN_ID_WEB && web_urlbar_hit(px, py)) { win_z_raise(WIN_ID_WEB); mb_close(); web_urlbar_focused = 1; rd_focus = 0; pm_tf_open(TFT_WEB, px, py); return; }
-    if (hit_id == WIN_ID_WEB) { pm_web_context(px, py); return; }
+    if (WEB_IS(hit_id)) { win_z_raise(hit_id); hit_id = web_id(); }     /* a right click raises that MiniWeb: it owns the web engine from now on */
+    if (hit_id == web_id() && web_about_open) return;                   /* the About box is open: the browser is disabled */
+    if (hit_id == web_id() && web_urlbar_hit(px, py)) { win_z_raise(hit_id); mb_close(); web_urlbar_focused = 1; rd_focus = 0; pm_tf_open(TFT_WEB, px, py); return; }
+    if (hit_id == web_id()) { pm_web_context(px, py); return; }
     if (TERM_IS(hit_id)) term_select(hit_id);                           /* a right click makes that MiniShell the active one: the menu's actions are for it */
     if (TERM_IS(hit_id) && term_input_hit(px, py)) { win_z_raise(hit_id); mb_close(); term_input_focused = 1; pm_tf_open(TFT_TERM, px, py); return; }
     if (TERM_IS(hit_id)) { pm_term_context(px, py); return; }

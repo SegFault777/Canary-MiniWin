@@ -6,6 +6,15 @@
   1 to 16 letters, digits, `-` or `_`; kept as `host=` in `/etc/SYSTEM.CFG`, `MiniWin` when absent). MiniShell's prompt is `user@pc:directory$` (`#` for root) --
   `guest@Home-PC:/mnt$` -- with `user@pc` in green, the colon and the sign in white and the directory in blue, in the input line and in the echoed lines of the scrollback.
   A long directory keeps its end. `tools/test/run_host_prompt.sh` checks the text and the PC-name rules.
+* **MiniWeb can be opened up to four times** (1.1-alpha-15-u). The web engine is one set of state -- the static variables of `src/web/*` and `src/apps/web/*` (the linker now gathers
+  them into one block, `.webstate`, about 77 KB) and its memory region (`MW_RD_BASE ..`, about 2.6 MB: DOM, style rules, display list) -- so only ONE MiniWeb window, the owner, keeps its
+  state where the engine works on it. Raising another MiniWeb window swaps (`apps/webctx.c`, `web_activate()`): the owner's state is copied to pages taken from the page allocator
+  (about 2.7 MB per window, from opening to closing) and the other's is copied in. The two things the page also draws from, and which are the network's rather than the window's -- the
+  HTTP / HTTPS / DNS client states and the response buffer -- are put to rest on every swap, except the small part that says WHY a load failed (`Could not connect`, `No such host`,
+  the TLS error), which each window keeps. A window that does not own the engine shows a picture of itself taken when it stopped being the owner (and is not alive: no loading, no
+  scripts); raising it (a click, the task bar, a right click) brings it back as it was. A load that is still running when another window is raised is stopped. Closing the owner hands the
+  engine to another open window. Window ids: Notepad 0..3, Settings 4, MiniWeb 5..8, MiniShell 9..12, MiniFiles 13..16, programs 17..20. `tools/test/qemu_web.sh` opens four, refuses
+  the fifth, loads a different page in two of them and switches back and forth, closes the owner, and ends with `mem`.
 * **Three bugs reported as issues #1, #2 and #3 are fixed** (1.1-alpha-15-t), all of them in code that reads what a web server sends. (1) `httpresp.c`: a chunk size near
   0xFFFFFFFF made the next-chunk offset wrap around to the same place, so `hr_feed()` never returned (the kernel is not preemptible: the whole system froze), and
   `hr_finish()` could move its read cursor backwards while the write cursor ran past `HR_BUF` into the network card's receive buffers. Chunk data is now checked by
@@ -15,7 +24,7 @@
   every caller's `next` move forward. (3) `css.c`: a nested rule's `&` expands to the whole parent selector, but the room check reserved four parents however many `&` a
   selector had, and compared against a limit instead of the pool; a child selector with hundreds of `&` wrote kilobytes past `RD_POOL` into the rule table. The room is now
   computed from the real number of `&`, by subtraction. Host tests for all three (run_host_web, run_host_x509, run_host_engine) hang or fail on the old code and pass now.
-  MiniWeb opening several times moves to 15-u.
+  MiniWeb opening several times moves to 15-u (below).
 * **MiniFiles can be opened up to four times** (1.1-alpha-15-s), each window with a folder, a selection and a rename of its own (the Copy / Cut clipboard is shared). What a
   window keeps is a `files_t` (`files_st[]`; the old names `fx_cwd`, `files_scroll` ... are macros for the active one, `files_idx`, as MiniShell's `term_*`), and its folder tree,
   remembered open folders and list (about 18 KB) are on the heap from opening to closing. A change on disk refreshes every open window. To make room for the extra window ids the
@@ -45,7 +54,7 @@
   open of MiniShell is a new window (the oldest closed slot); a closed window's session and scrollback are gone. A command runs with its shell's directory (`vfs_cwd` is loaded
   from it and stored back); an `os-inst` and a `part` confirmation answer only in the shell that asked; the install's progress goes to the shell that started it. Window ids moved
   (the Files window and the program windows come after the four shells), which meant a check of the scroll-bar owner ids: a program window's id can now equal a widget's, so
-  input.c does not ask the scroll bars about program windows. MiniFiles, MiniWeb and Notepad: Notepad could always be opened several times; MiniFiles became several in 15-s, MiniWeb is still one window.
+  input.c does not ask the scroll bars about program windows. MiniFiles, MiniWeb and Notepad: Notepad could always be opened several times; MiniFiles became several in 15-s and MiniWeb in 15-u (only the active one is alive).
 * **Codenames** (1.1-alpha-15-p). A release series has a star for a name now: 1.1-alpha is *Proxima Centauri*, 1.1-beta to 1.1 will be *Orkaria*, 1.2-alpha *Noquisi*
   (the plan, and why, is in the roadmap). `MW_CODENAME` in `version.h` is shown by MiniShell's `ver` and `fetch`; `check_version.sh` wants the README to say the same.
 * **A program can say how many copies of it may run** (1.1-alpha-15-p). Programs could always be started more than once (as many as there are free program windows,
