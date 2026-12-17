@@ -35,7 +35,9 @@
 #include "ui/widgets.h"
 #include "ui/window.h"
 
-files_t files_st[FILES_MAX];        /* one per MiniFiles window (minifiles.h); the old names are macros for the ACTIVE one */
+/* One per MiniFiles window (minifiles.h); the old names are macros for the ACTIVE one. "Nothing pressed / nothing selected" is -1, not the 0 of zeroed memory: files_release() runs on every
+ * mouse release, MiniFiles open or not, and a 0 here meant "toolbar button 0 was pressed", which fired when the release was over where that button would be (found by the Settings golden test). */
+files_t files_st[FILES_MAX] = { [0 ... FILES_MAX - 1] = { .sel = -1, .armed = -1, .btn_pressed = -1, .last_row = -1, .last_node = -1 } };
 
 int fx_cwd_is(const char *p);
 
@@ -439,9 +441,12 @@ static void fx_refresh_one(void) {
 /* Call after anything changed on disk: the active window is re-read, and so is every other open MiniFiles window (they may show the same folder), except one whose
  * name is being edited -- that one keeps what it has until the edit is over. */
 void fx_refresh_all(void) {
-    fx_refresh_one();
+    /* Only a window that is OPEN has a tree and a list (they are taken when it opens and given back when it closes): with none open there is nothing to read again. The first
+     * version of this (15-s) refreshed the active slot whether it was open or not and wrote through a null list pointer when Settings changed something with MiniFiles closed --
+     * found by the Settings golden test, which had not been run since. */
     for (int i = 0; i < FILES_MAX; i++) {
-        if (i == files_idx || !files_wins[i].open || files_st[i].edit) continue;
+        if (!files_wins[i].open || !files_st[i].rows) continue;
+        if (i != files_idx && files_st[i].edit) continue;
         int old = files_push(WIN_ID_FILES + i);
         fx_refresh_one();
         files_pop(old);
@@ -936,6 +941,7 @@ void files_click(int mx_, int my_, u32 now, u32 dbl_window) {
 
 /* Mouse released: fire the tool bar button that was pressed if the cursor is still over it. */
 void files_release(int mx_, int my_) {
+    if (!files_win.open || !fxs.rows) { fx_btn_pressed = -1; return; }     /* it is called on every release: with MiniFiles closed there is nothing to fire */
     int b = fx_btn_pressed;
     fx_btn_pressed = -1;
     if (b < 0 || fx_btn_hit(mx_, my_) != b) return;

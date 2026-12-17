@@ -6,6 +6,17 @@
   1 to 16 letters, digits, `-` or `_`; kept as `host=` in `/etc/SYSTEM.CFG`, `MiniWin` when absent). MiniShell's prompt is `user@pc:directory$` (`#` for root) --
   `guest@Home-PC:/mnt$` -- with `user@pc` in green, the colon and the sign in white and the directory in blue, in the input line and in the echoed lines of the scrollback.
   A long directory keeps its end. `tools/test/run_host_prompt.sh` checks the text and the PC-name rules.
+* **The build and every test run on GitHub Actions** (1.1-alpha-15-v). `.github/workflows/ci.yml` runs on every push to `main`, every pull request and on demand: the build and the
+  static checks (the images are kept as an artifact), all the host test suites, the five golden-screen sets (classic, dark, files, setting, start menu) as five jobs in QEMU, and the
+  end-to-end tests (USB storage on xHCI, EHCI and OHCI, the live ISO, MiniWeb against the test web server including the hostile responses of issue #1), plus one job that only collects
+  screenshots of the multi-window tests for a person to look at. `tools/ci/setup.sh` installs the tools on a clean Ubuntu 24.04 (so a job can be repeated by hand),
+  `tools/ci/retry.sh` repeats a QEMU test once, and `tools/ci/http_smoke.sh` is the web test. Setting this up showed one thing: `check_headers.sh` needs `generated/include/compat_rt_blob.h`,
+  which the build makes and git does not track, so in a clean checkout it can only run after the build. The state of the latest run is on the repository's Actions tab.
+  Running every one of those tests again, for the first time since 15-q for some of them, found three things, fixed here: (1) **a crash**: with MiniFiles closed, any mouse release over where its
+  toolbar button 0 would be (the Settings icon, for one) ran that button -- the per-window state of 15-s starts as zeros, and 0 meant "button 0 is pressed" -- and wrote through the list that a closed
+  window no longer has; `files_release()` now does nothing when MiniFiles is closed, the state starts at -1, and `fx_refresh_all()` only touches open windows (the Settings golden test caught it);
+  (2) the live-disc test (`qemu_iso.sh`) still expected the installed disk to boot to the desktop, but since the first-run setup of 1.1-alpha-14 it starts the setup, which the test now checks;
+  (3) the Settings golden set has a live clock in the screen-saver preview of the Display page, so `ui_diff.py` can now ignore a rectangle in one scene (`ignore.txt` in the golden directory).
 * **MiniWeb can be opened up to four times** (1.1-alpha-15-u). The web engine is one set of state -- the static variables of `src/web/*` and `src/apps/web/*` (the linker now gathers
   them into one block, `.webstate`, about 77 KB) and its memory region (`MW_RD_BASE ..`, about 2.6 MB: DOM, style rules, display list) -- so only ONE MiniWeb window, the owner, keeps its
   state where the engine works on it. Raising another MiniWeb window swaps (`apps/webctx.c`, `web_activate()`): the owner's state is copied to pages taken from the page allocator

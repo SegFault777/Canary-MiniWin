@@ -30,6 +30,8 @@ Run what your change can affect ([TESTING.md](TESTING.md) has the full list and 
 | a disk driver, `os-inst`, the boot path | `python3 tools/test/qemu_storage.py` (takes about 8 minutes) |
 | shutdown | `python3 tools/test/qemu_power.py` |
 
+GitHub Actions runs the build and all of this for every push and pull request (`.github/workflows/ci.yml`, described in [TESTING.md](TESTING.md#continuous-integration-github-actions)); a pull request should be green there before it is merged.
+
 A visual change **intends** to change the goldens: record them (`record`) and look at the new pictures before committing. Do not run two
 QEMU test scripts at the same time (they share temporary files and the timing-based ones fail under load).
 

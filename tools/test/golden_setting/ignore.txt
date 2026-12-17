@@ -1,0 +1,2 @@
+# The screen-saver preview on the Display page runs a live clock (hands and digits): its seconds depend on how long the boot took.
+s32_display 400 120 540 275

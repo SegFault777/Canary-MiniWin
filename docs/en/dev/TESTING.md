@@ -1,8 +1,25 @@
 # Testing
 
-MiniWin has no continuous-integration service; everything below runs locally. The **host** suites compile the real kernel
+Everything below runs locally, and GitHub Actions runs it for every push (see "Continuous integration" right below). The **host** suites compile the real kernel
 modules (a test `#include`s the `.c`) with `gcc` and need no emulator; the **QEMU** suites boot the real image. Run from the
 repository root. `tools/test/run_host_all.sh` runs every host suite and prints one line each.
+
+
+## Continuous integration (GitHub Actions)
+
+`.github/workflows/ci.yml` builds MiniWin and runs every test that does not need a person, on every push to `main`, on every pull request and on demand (Actions > CI > Run workflow).
+`tools/ci/setup.sh` installs the tools on a clean Ubuntu 24.04, so any job can be repeated by hand: install, then the command in the table.
+
+| job | what it runs | notes |
+|---|---|---|
+| Build and static checks | `./build.sh`, `tools/install_all.sh`, then `check_headers.sh`, `check_docs.py`, `check_version.sh`, `check_rust_abi.py` | the checks come after the build because some headers include a file the build generates; the images are kept as the artifact `images` for 14 days; the job summary shows the packed kernel size and the headroom |
+| Host test suites | `tools/test/run_host_all.sh` | every `run_host_*.sh`; the logs of a failed suite are kept |
+| Golden screens (classic, dark, files, setting, startmenu) | `ui_golden.sh check [dark]`, `ui_golden_files.sh check`, `ui_golden_setting.sh check`, `ui_golden_startmenu.sh check` | each boots the OS in QEMU (without KVM, like the reference screens) and compares the screenshots pixel for pixel; the screenshots of a failed run are kept; a failing run is repeated once, because the tours wait fixed times; a golden directory may hold an `ignore.txt` (`<scene> x0 y0 x1 y1`) for a rectangle that is live by nature (the screen-saver clock on the Display page) |
+| End to end (usb-xhci, usb-ehci, usb-ohci, live-iso, web) | `qemu_usb_storage.sh <controller>`, `qemu_iso.sh` (with `SKIP_BUILD=1`, on the images of the first job), `tools/ci/http_smoke.sh` (MiniWeb against `webserver.py`: `/chunked`, and the hostile `/evil1` and `/evil2` of issue #1) | |
+| Screenshots of the multi-window tests | `qemu_terminals.sh`, `qemu_files.sh`, `qemu_web.sh` | these only take screenshots and do not judge them, so the job cannot fail the run; the PNGs are the artifact `multi-window-screens`, for a person to look at |
+| All checks | | one result for the whole run (the other jobs it waits for must all have passed) -- the one to require in a branch protection rule |
+
+When a golden screen changes on purpose, record it as before (`ui_golden.sh record`, ...) and commit the new PNGs with the change; a failed golden job leaves the screenshots to compare with.
 
 ## Host suites (seconds)
 

@@ -89,13 +89,14 @@ assert struct.unpack('<I',b[432:436])[0]==0 and struct.unpack('<I',b[436:440])[0
 assert sec(t,2373)[:4]==b'MWF2'
 PY
 run gui_boot "-drive file=$B/gui.img,format=raw,if=ide,index=0" "wait 20" "shot $B/gui_boot.ppm"
-python3 - $B/gui_boot.ppm <<'PY' && ok "the GUI-installed system boots alone and its desktop has NO INSTALL icon" || bad "GUI-installed boot"
+python3 - $B/gui_boot.ppm <<'PY' && ok "the GUI-installed system boots alone, into the first-run setup (no SYSTEM.CFG yet), with NO INSTALL icon" || bad "GUI-installed boot"
 import sys
 from PIL import Image
 im=Image.open(sys.argv[1]).convert("RGB")
-assert im.getpixel((300,200))==(85,255,255)
+# a disk that was just installed has no SYSTEM.CFG, so it starts the first-run setup (1.1-alpha-14): a white page, nothing drawn where the live disc has its INSTALL icon
+assert im.getpixel((300,200))==(255,255,255)
 icon=[im.getpixel((x,y)) for x in range(546,634) for y in range(362,420)]
-assert all(p==(85,255,255) for p in icon), "something is drawn where the INSTALL icon would be"
+assert all(p==(255,255,255) for p in icon), "something is drawn where the INSTALL icon would be"
 PY
 grep -aq "installation base LBA 0 on ide1" $B/serial_gui_boot.log || bad "GUI-installed disk did not boot as an installation"
 
@@ -103,12 +104,13 @@ grep -aq "installation base LBA 0 on ide1" $B/serial_gui_boot.log || bad "GUI-in
 run inst_boot "-drive file=$B/target.img,format=raw,if=ide,index=0" "wait 20" "shot $B/inst_boot.ppm"
 grep -aq "installation base LBA 0 on ide1" $B/serial_inst_boot.log && ok "the installed disk boots alone" || bad "installed disk boot"
 grep -aq "\[LIVE\]" $B/serial_inst_boot.log && bad "the installed disk thinks it is live" || ok "the installed disk is not a live system"
-python3 - $B/inst_boot.ppm <<'PY' && ok "the installed system shows the desktop" || bad "installed desktop"
+python3 - $B/inst_boot.ppm <<'PY' && ok "the installed system shows the first-run setup" || bad "installed first-run setup"
 import sys
 from PIL import Image
 im=Image.open(sys.argv[1]).convert("RGB")
-assert im.getpixel((300,200))==(85,255,255)
+# a disk that was just installed has no SYSTEM.CFG, so it starts the first-run setup (1.1-alpha-14): a white page, nothing drawn where the live disc has its INSTALL icon
+assert im.getpixel((300,200))==(255,255,255)
 icon=[im.getpixel((x,y)) for x in range(546,634) for y in range(362,420)]
-assert all(p==(85,255,255) for p in icon), "something is drawn where the INSTALL icon would be"
+assert all(p==(255,255,255) for p in icon), "something is drawn where the INSTALL icon would be"
 PY
 exit $fail
