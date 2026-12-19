@@ -49,9 +49,13 @@ void mw_isr_80(void);
 void r3_init(void);
 
 /* The kernel's own segments (after a fault or an exit left ds/es at the program's 0x33). */
+#ifdef MW_X86_64
+static inline void r3_kernel_segs(void) { }        /* long mode ignores ds/es/fs/gs in the kernel, and reloading them with ring-0 selectors would null them on the way back to the program */
+#else
 static inline void r3_kernel_segs(void) {
     __asm__ volatile ("movw $0x10, %%ax\n movw %%ax, %%ds\n movw %%ax, %%es\n movw %%ax, %%fs\n movw %%ax, %%gs\n" : : : "eax");
 }
+#endif
 
 /* ---------------------------------------------------------------- what the program owns */
 #define R3_SLOT_BASE MWP_LOAD_ADDR

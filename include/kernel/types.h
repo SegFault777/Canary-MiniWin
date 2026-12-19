@@ -8,5 +8,6 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef int             i32;
+typedef unsigned long long u64;      /* 1.1-alpha-15-w: the 64-bit builds (x86-64, AArch64) and the UEFI loader use it; harmless on i386 */
 
 #endif

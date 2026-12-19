@@ -2,6 +2,7 @@
 #ifndef MW_MM_H
 #define MW_MM_H
 #include "kernel/types.h"
+#include "arch/i386/mm/memmap.h"      /* MW_RAM_BASE, MW_BIOS_RAMKB */
 
 /* mm.h -- the kernel's memory manager (1.1-alpha-10): a page-frame allocator and a heap on top of it. (Since 1.1-alpha-15-n the frame
  * bookkeeping is Rust: src/mm/pmm/, called through include/kernel/rust.h; this file and mm.c keep the pointers, the zeroing, the heap and the numbers.)
@@ -48,7 +49,7 @@
 #define MM_HDR           16u
 #define MM_MAGIC_USED    0xA110C8EDu
 #define MM_MAGIC_FREE    0xF4EEB10Cu
-#define MM_MAX_TOP       0x40000000u            /* manage at most 1 GB: the bitmap stays 32 KB and the LFB/PCI hole is never reached */
+#define MM_MAX_TOP       (MW_RAM_BASE + 0x40000000u)   /* manage at most 1 GB (above the start of RAM): the bitmap stays 32 KB and the LFB/PCI hole is never reached */
 
 typedef struct { u32 size, prev_size, magic, pad; } mm_hdr_t;     /* size/prev_size include the header; 16 bytes keeps payloads 16-aligned */
 typedef struct { u8 *base; u32 bytes; } mm_chunk_t;
@@ -65,7 +66,7 @@ typedef struct {
  * see every store. mm_copy() copies EXACTLY `bytes` bytes (the last 1 to 3 as bytes): ring3.c copies a program file into its page and must not carry
  * stale bytes of the previous program past the end of the file. Both are for memory that does not overlap. */
 static inline void mm_zero(void *p, u32 bytes) {
-#ifdef __i386__
+#if defined(__i386__) || defined(MW_X86_64)
     unsigned long c = bytes / 4u; u8 *b = (u8 *)p;
     __asm__ volatile ("rep stosl" : "+D"(b), "+c"(c) : "a"(0) : "memory", "cc");
     for (u32 i = 0; i < (bytes & 3u); i++) b[i] = 0;
@@ -74,7 +75,7 @@ static inline void mm_zero(void *p, u32 bytes) {
 #endif
 }
 static inline void mm_copy(void *dst, const void *src, u32 bytes) {
-#ifdef __i386__
+#if defined(__i386__) || defined(MW_X86_64)
     unsigned long c = bytes / 4u; u8 *d = (u8 *)dst; const u8 *s = (const u8 *)src;
     __asm__ volatile ("rep movsl" : "+D"(d), "+S"(s), "+c"(c) : : "memory", "cc");
     for (u32 i = 0; i < (bytes & 3u); i++) d[i] = s[i];
@@ -120,7 +121,11 @@ int mm_check(void);
 
 /* Boot: manage everything above the last fixed region. Stage 2 left the RAM size (KB, E801h) at 0x9200. */
 #ifndef MW_MM_FIRST_ADDR
-#define MW_MM_FIRST_ADDR 0x00A00000u    /* right after the kernel (memmap.h MW_KERNEL_END) */
+#ifdef MW_X86_64
+#define MW_MM_FIRST_ADDR (MW_RAM_BASE + 0x00B00000u)    /* 1.1-alpha-15-w: the 64-bit kernel is bigger: 2 MB region (memmap.h MW_KERNEL_END) */
+#else
+#define MW_MM_FIRST_ADDR (MW_RAM_BASE + 0x00A00000u)    /* right after the kernel (memmap.h MW_KERNEL_END) */
+#endif
 #endif
 int mm_init_boot(void);
 

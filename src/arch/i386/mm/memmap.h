@@ -39,10 +39,20 @@
  * area now), switches to protected mode and unpacks it here -- where linker/i386/link.ld links it (`. = 0x900000`). Code + data + .bss may use
  * [MW_KERNEL_BASE, MW_KERNEL_END); build.sh checks that .bss ends inside it. The memory manager's heap starts right after (mm.h), the program slots
  * (MW_MWP_*) and everything else below it are as they were. The loader refuses to boot with less than MW_KERNEL_END of RAM (stage2.asm). */
-#define MW_KERNEL_BASE    0x00900000u
-#define MW_KERNEL_END     0x00A00000u
+/* 1.1-alpha-15-w: where RAM starts. On a PC it starts at 0 and every address below is an absolute one, as it always was; on AArch64 (QEMU's virt machine) RAM starts at
+ * 0x40000000 and the same layout is placed that far up. Sizes are unaffected. The BIOS loader's notes in "low memory" (the RAM size at +0x9200, the video mode block at
+ * +0x9000, the installation's base and id at +0x504/+0x508) are at the same offsets from MW_RAM_BASE: the UEFI loaders leave them there. */
+#define MW_RAM_BASE       0x00000000u
+#define MW_BIOS_RAMKB     (MW_RAM_BASE + 0x9200u)       /* u32: the top of RAM in KB (absolute: RAM_BASE/1024 + its size) */
+#define MW_BIOS_VBE       (MW_RAM_BASE + 0x9000u)       /* the VBE mode info block (vga.c) */
+#define MW_KERNEL_BASE    (MW_RAM_BASE + 0x00900000u)
+#ifdef MW_X86_64
+#define MW_KERNEL_END     (MW_RAM_BASE + 0x00B00000u)   /* 1.1-alpha-15-w: the 64-bit kernel (UEFI loader, src/boot/uefi) gets 2 MB: 64-bit code is bigger and nothing is LZ4-packed in a 512 KB BIOS budget here */
+#else
+#define MW_KERNEL_END     (MW_RAM_BASE + 0x00A00000u)
+#endif
 
-#define MW_STACK_TOP      0x00180000u   /* kentry.asm loads ESP with this
+#define MW_STACK_TOP      (MW_RAM_BASE + 0x00180000u)   /* kentry.asm loads ESP with this
                                          * -- keep the two in sync (the
                                          * assembler can't read a C
                                          * header, so it's a hand-kept
@@ -52,8 +62,8 @@
 /* ---- the net arena: fixed offsets, laid end to end. Adding a buffer
  * means adding a line here (and nowhere else). The static asserts at
  * the bottom catch an arena overflow at COMPILE time. ---- */
-#define MW_NETMEM_BASE    0x00180000u
-#define MW_NETMEM_END     0x0038F000u   /* (the arena really uses only up to 0x26C800; the back buffer and the colour table took the free top of it in alpha-14) */
+#define MW_NETMEM_BASE    (MW_RAM_BASE + 0x00180000u)
+#define MW_NETMEM_END     (MW_RAM_BASE + 0x0038F000u)   /* (the arena really uses only up to 0x26C800; the back buffer and the colour table took the free top of it in alpha-14) */
 
 #define MW_TCP_RECV_SIZE  0x00008000u   /* 32KB  inbound TCP bytes, not yet read by TLS/HTTP */
 #define MW_TCP_SEND_SIZE  0x00005000u   /* 20KB  outbound queue: holds a whole max-size TLS record + slack */
@@ -92,7 +102,7 @@ typedef char mw_assert_netmem_fits[(MW_NETMEM_USED_END <= MW_NETMEM_END) ? 1 : -
  * (0x92C000), so all of it is real memory on any machine that gets this far. Sizes are in ELEMENTS where an
  * element size is implied by the engine's structs -- the asserts below make a struct that outgrows its slot a
  * COMPILE error instead of a corrupted neighbour. */
-#define MW_RD_BASE          0x00530000u
+#define MW_RD_BASE          (MW_RAM_BASE + 0x00530000u)
 #define MW_RD_NODE_MAX      16384u                   /* DOM nodes (32 bytes each) */
 #define MW_RD_ATTR_MAX      24576u                   /* kept attributes (8 bytes each) */
 #define MW_RD_POOL_SIZE     0x00040000u              /* 256KB text + attribute values + stylesheet copies */
@@ -119,15 +129,15 @@ typedef char mw_assert_netmem_fits[(MW_NETMEM_USED_END <= MW_NETMEM_END) ? 1 : -
  * program launch silently overwrote tls_conn, tcp_conn, dhcp_*, dns_client, net_cfg and the NIC state. A fixed spot
  * in high memory can't be walked into by a growing kernel. Hand-kept copies live in programs/mwp_api.h and
  * linker/i386/mwp_link.ld (a linker script can't read this header); mwp.h asserts they agree. */
-#define MW_MWP_SYSCALL_ADDR 0x008F0000u
-#define MW_MWP_LOAD_ADDR    0x008F1000u
-#define MW_MWP_END          0x00900000u
+#define MW_MWP_SYSCALL_ADDR (MW_RAM_BASE + 0x008F0000u)
+#define MW_MWP_LOAD_ADDR    (MW_RAM_BASE + 0x008F1000u)
+#define MW_MWP_END          (MW_RAM_BASE + 0x00900000u)
 
 /* ---- big kernel statics that used to live in .bss ----
  * .bss sits just above the kernel image and must stay under the stack's guard band (build.sh checks the margin);
  * every KB the engine's own state costs there is a KB the rest of the kernel can't have. So the biggest
  * pure-cache arrays get a fixed home out here instead (they are always initialised before they are read). */
-#define MW_MISC_BASE        0x007C0000u
+#define MW_MISC_BASE        (MW_RAM_BASE + 0x007C0000u)
 #define MW_ICON_CACHE_ADDR  (MW_MISC_BASE)               /* 8 icons x 32x32 x u32 = 32KB (alpha-13: the 8th is the live disc's installer) */
 #define MW_ICON_CACHE_SIZE  0x00008000u
 /* The shared 16x16 icon cache (ui/icon16.h): up to 36 icons x 16x16 x u32 = 36KB, filled one icon at a time the first time it is
@@ -158,7 +168,7 @@ typedef char mw_assert_bssx_fits[(MW_BSSX_END <= MW_MISC_BASE + MW_ICON_CACHE_SI
  * font_ko_data.h (63 KB in the image instead of 245 KB -- the image has a hard 512 KB budget, this region does not).
  * Read-only after ko_font_init(). */
 #ifndef MW_KFONT_ADDR                                    /* (host tests point this at an ordinary array) */
-#define MW_KFONT_ADDR       0x007D0000u
+#define MW_KFONT_ADDR       (MW_RAM_BASE + 0x007D0000u)
 #endif
 #define MW_KFONT_SIZE       0x0003D000u
 
@@ -166,7 +176,7 @@ typedef char mw_assert_bssx_fits[(MW_BSSX_END <= MW_MISC_BASE + MW_ICON_CACHE_SI
  * receive areas, command tables, request/reply frames and a bounce sector per device. Plain RAM below 4 GB,
  * identity-mapped, so a pointer IS the bus address. Each driver gets a fixed slice; the asserts keep them apart. */
 #ifndef MW_STOR_DMA_ADDR
-#define MW_STOR_DMA_ADDR    0x00810000u
+#define MW_STOR_DMA_ADDR    (MW_RAM_BASE + 0x00810000u)
 #endif
 #define MW_STOR_DMA_SIZE    0x00020000u
 #define MW_AHCI_DEV_STRIDE  0x00000800u   /* per SATA device: CLB 0x000, FIS 0x400, command table 0x500, bounce sector 0x600 */
@@ -187,7 +197,7 @@ typedef char mw_assert_bssx_fits[(MW_BSSX_END <= MW_MISC_BASE + MW_ICON_CACHE_SI
 /* USB host controllers (usb/xhci.h, ehci.h, ohci.h): one 64 KB slice per controller, plain RAM below 4 GB (a pointer IS the
  * bus address). What lives inside a slice is each driver's own business (its header has the map); the slice only has to be
  * big enough and 4 KB aligned, and the assert below proves the four of them sit between the storage DMA and the MWP slot. */
-#define MW_USB_DMA_ADDR     0x00830000u
+#define MW_USB_DMA_ADDR     (MW_RAM_BASE + 0x00830000u)
 #define MW_USB_HC_MAX       4u
 #define MW_USB_HC_STRIDE    0x00010000u
 #define MW_USB_DMA_SIZE     (MW_USB_HC_STRIDE * MW_USB_HC_MAX)
@@ -195,10 +205,10 @@ typedef char mw_assert_bssx_fits[(MW_BSSX_END <= MW_MISC_BASE + MW_ICON_CACHE_SI
 typedef char mw_assert_usb_dma_fits[(MW_USB_DMA_ADDR >= (MW_STOR_DMA_ADDR + MW_STOR_DMA_SIZE) && (MW_USB_DMA_ADDR + MW_USB_DMA_SIZE) <= MW_MWP_SYSCALL_ADDR && (MW_USB_DMA_ADDR & 0xFFFu) == 0) ? 1 : -1];
 typedef char mw_assert_rd_fits[(MW_RD_END <= MW_MISC_BASE) ? 1 : -1];
 typedef char mw_assert_misc_fits[((MW_MISC_BASE + MW_ICON_CACHE_SIZE) <= MW_MWP_SYSCALL_ADDR) ? 1 : -1];
-typedef char mw_assert_icon16_fits[((MW_ICON16_ADDR + MW_ICON16_SIZE) <= 0x007D0000u) ? 1 : -1];
-typedef char mw_assert_kfont_fits[((0x007D0000u + MW_KFONT_SIZE) <= MW_MWP_SYSCALL_ADDR && 0x007D0000u >= (MW_MISC_BASE + MW_ICON_CACHE_SIZE + MW_ICON16_SIZE)) ? 1 : -1];
-typedef char mw_assert_stor_dma_fits[((0x00810000u + MW_STOR_DMA_SIZE) <= MW_MWP_SYSCALL_ADDR && 0x00810000u >= (0x007D0000u + MW_KFONT_SIZE) && MW_AHCI_DMA_SIZE <= 0x4000u && 0x4000u + MW_MPT_DMA_SIZE + MW_NVME_DMA_SIZE + MW_FD_DMA_SIZE <= MW_STOR_DMA_SIZE && (MW_NVME_DMA_ADDR & 0xFFFu) == 0 && (MW_FD_DMA_ADDR >> 16) == ((MW_FD_DMA_ADDR + MW_FD_DMA_SIZE - 1) >> 16) && (MW_FD_DMA_ADDR + MW_FD_DMA_SIZE) < 0x01000000u) ? 1 : -1];
-typedef char mw_assert_rd_above_backbuf[(MW_RD_BASE >= 0x0052C000u) ? 1 : -1];
-typedef char mw_assert_mwp_in_ram[(MW_MWP_END <= 0x0092C000u) ? 1 : -1];
+typedef char mw_assert_icon16_fits[((MW_ICON16_ADDR + MW_ICON16_SIZE) <= (MW_RAM_BASE + 0x007D0000u)) ? 1 : -1];
+typedef char mw_assert_kfont_fits[(((MW_RAM_BASE + 0x007D0000u) + MW_KFONT_SIZE) <= MW_MWP_SYSCALL_ADDR && (MW_RAM_BASE + 0x007D0000u) >= (MW_MISC_BASE + MW_ICON_CACHE_SIZE + MW_ICON16_SIZE)) ? 1 : -1];
+typedef char mw_assert_stor_dma_fits[(((MW_RAM_BASE + 0x00810000u) + MW_STOR_DMA_SIZE) <= MW_MWP_SYSCALL_ADDR && (MW_RAM_BASE + 0x00810000u) >= ((MW_RAM_BASE + 0x007D0000u) + MW_KFONT_SIZE) && MW_AHCI_DMA_SIZE <= 0x4000u && 0x4000u + MW_MPT_DMA_SIZE + MW_NVME_DMA_SIZE + MW_FD_DMA_SIZE <= MW_STOR_DMA_SIZE && (MW_NVME_DMA_ADDR & 0xFFFu) == 0 && (MW_FD_DMA_ADDR >> 16) == ((MW_FD_DMA_ADDR + MW_FD_DMA_SIZE - 1) >> 16) && (MW_FD_DMA_ADDR + MW_FD_DMA_SIZE) < (MW_RAM_BASE + 0x01000000u)) ? 1 : -1];
+typedef char mw_assert_rd_above_backbuf[(MW_RD_BASE >= (MW_RAM_BASE + 0x0052C000u)) ? 1 : -1];
+typedef char mw_assert_mwp_in_ram[(MW_MWP_END <= (MW_RAM_BASE + 0x0092C000u)) ? 1 : -1];
 
 #endif

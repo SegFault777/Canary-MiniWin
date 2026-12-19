@@ -9,6 +9,30 @@
 #include "kernel/types.h"
 #include "ui/window.h"
 
+#ifdef MW_X86_64
+/* 1.1-alpha-15-w: the long-mode version. The CPU has pushed rip, cs, rflags (and rsp, ss when it came from ring 3). The C handler wants the 32-bit frame layout of the i386 kernel -- only the
+ * cs slot (f[11]) is read -- so the stub builds a zeroed one with the real cs in it. 9 registers pushed + 8 bytes already there keeps the stack 16-byte aligned for the call. */
+__asm__ (
+    ".text\n"
+    ".globl mw_isr_timer\n"
+    "mw_isr_timer:\n"
+    "    push %rax\n push %rcx\n push %rdx\n push %rsi\n push %rdi\n push %r8\n push %r9\n push %r10\n push %r11\n"
+    "    cld\n"
+    "    sub $64, %rsp\n"
+    "    xor %eax, %eax\n"
+    "    mov %rax, 0(%rsp)\n mov %rax, 8(%rsp)\n mov %rax, 16(%rsp)\n mov %rax, 24(%rsp)\n mov %rax, 32(%rsp)\n mov %rax, 40(%rsp)\n mov %rax, 48(%rsp)\n"
+    "    mov 64+72+8(%rsp), %rax\n"                 /* the saved cs */
+    "    mov %eax, 44(%rsp)\n"                       /* f[11] */
+    "    mov %rsp, %rdi\n"
+    "    call mw_timer_irq_c\n"
+    "    add $64, %rsp\n"
+    "    pop %r11\n pop %r10\n pop %r9\n pop %r8\n pop %rdi\n pop %rsi\n pop %rdx\n pop %rcx\n pop %rax\n"
+    "    iretq\n"
+    ".globl mw_isr_spurious\n"
+    "mw_isr_spurious:\n"
+    "    iretq\n"
+);
+#else
 __asm__ (
     ".text\n"
     ".globl mw_isr_timer\n"
@@ -33,6 +57,8 @@ __asm__ (
     "    iret\n"
 );
 
+#endif
+
 /* The tick. Not static: the stub above calls it. */
 __attribute__((used)) void mw_timer_irq_c(u32 *f) {
     outb(0x20, 0x20);                              /* end of interrupt FIRST: if we switch away below, the PIC must not stay blocked */
@@ -45,12 +71,16 @@ __attribute__((used)) void mw_timer_irq_c(u32 *f) {
 }
 
 void timer_irq_init(void) {
+#ifdef MW_X86_64
+    idt_set64(0x20, mw_isr_timer, 0x8E, 0); idt_set64(0x27, mw_isr_spurious, 0x8E, 0); idt_set64(0x2F, mw_isr_spurious, 0x8E, 0);
+#else
     u32 cs;
     __asm__ volatile ("movl %%cs, %0" : "=r"(cs));
     u32 a = (u32)(unsigned long)mw_isr_timer, s = (u32)(unsigned long)mw_isr_spurious;
     idt_gates[0x20].lo = (a & 0xFFFFu) | ((cs & 0xFFFFu) << 16); idt_gates[0x20].hi = (a & 0xFFFF0000u) | 0x8E00u;
     idt_gates[0x27].lo = (s & 0xFFFFu) | ((cs & 0xFFFFu) << 16); idt_gates[0x27].hi = (s & 0xFFFF0000u) | 0x8E00u;
     idt_gates[0x2F].lo = idt_gates[0x27].lo; idt_gates[0x2F].hi = idt_gates[0x27].hi;
+#endif
     u32 fl = irq_save();
     outb(0x20, 0x11); outb(0xA0, 0x11);            /* the two 8259s: ICW1 (init, ICW4 follows) ... */
     outb(0x21, 0x20); outb(0xA1, 0x28);            /* ... ICW2: IRQ0-7 -> vectors 0x20-0x27, IRQ8-15 -> 0x28-0x2F (the BIOS left them on top of the CPU exceptions) */
@@ -64,4 +94,3 @@ void timer_irq_init(void) {
     irq_restore(fl);
     __asm__ volatile ("sti" : : : "memory");
 }
-

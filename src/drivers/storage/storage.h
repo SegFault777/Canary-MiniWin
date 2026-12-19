@@ -2,6 +2,7 @@
 #ifndef STORAGE_H
 #define STORAGE_H
 #include "arch/i386/cpu/io.h"
+#include "arch/i386/mm/memmap.h"
 #include "kernel/types.h"
 #include "drivers/storage/blk.h"
 
@@ -159,7 +160,7 @@ const char *st_error_text(int e);
  * therefore still exactly what the disk holds -- a fingerprint of "the sector the machine really booted". */
 #define ST_BOOT_CODE_BYTES 48
 #ifndef MW_BOOTSECT_COPY                                   /* (host tests point this at a fake) */
-#define MW_BOOTSECT_COPY ((const u8 *)0x7C00)
+#define MW_BOOTSECT_COPY ((const u8 *)(unsigned long)(MW_RAM_BASE + 0x7C00u))
 #endif
 
 static inline int st_boot_sector_matches(const u8 *disk_sector) {

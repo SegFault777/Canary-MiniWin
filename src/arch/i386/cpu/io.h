@@ -10,9 +10,14 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef int             i32;
+typedef unsigned long long u64;      /* (the same as kernel/types.h: C11 allows the repeat) */
 
 /* Interrupts: irq_save() turns them off and returns the old EFLAGS; irq_restore() turns them back on if they were on (1.1-alpha-15, arch/i386/irq/timer.h). */
+#ifdef MW_X86_64
+static inline u32 irq_save(void) { unsigned long f; __asm__ volatile ("pushfq; popq %0; cli" : "=r"(f) : : "memory"); return (u32)f; }
+#else
 static inline u32 irq_save(void) { u32 f; __asm__ volatile ("pushfl; popl %0; cli" : "=r"(f) : : "memory"); return f; }
+#endif
 static inline void irq_restore(u32 f) { if (f & 0x200u) __asm__ volatile ("sti" : : : "memory"); }
 
 static inline void outb(u16 port, u8 val) {

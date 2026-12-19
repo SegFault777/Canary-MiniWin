@@ -92,7 +92,7 @@ eval gcc $KCFLAGS $THEME_FLAG $EXTRA_CFLAGS -c src/init/main.c -o $BUILD/kernel.
 # translation unit, as before); every other src/**/*.c is a module compiled on its own, here, and linked in below. (tools/split_modules.py does the split.)
 echo "[3a] Compiling the modules (src/**/*.c)..."
 rm -rf $BUILD/obj; MODOBJS=""
-for f in $(find src -name '*.c' ! -path src/init/main.c ! -name compat_rt.c | sort); do
+for f in $(find src -name '*.c' ! -path src/init/main.c ! -name compat_rt.c ! -path 'src/boot/*' ! -path 'src/arch/x86_64/*' ! -path 'src/arch/aarch64/*' | sort); do
     o=$BUILD/obj/${f#src/}.o; mkdir -p $(dirname $o)
     eval gcc $KCFLAGS $THEME_FLAG $EXTRA_CFLAGS -c $f -o $o || exit 1
     MODOBJS="$MODOBJS $o"
@@ -123,10 +123,10 @@ python3 tools/pack_kernel.py $BUILD/kernel.bin $BUILD/kernel.packed      # what 
 echo "[4.5/5] Checking the kernel (code + data + .bss) fits its region..."
 # 1.1-alpha-14: the kernel runs at MW_KERNEL_BASE (0x900000) and may use everything up to MW_KERNEL_END, where the memory manager's heap begins
 # (src/arch/i386/mm/memmap.h; mm.h's MW_MM_FIRST_ADDR is the same address). Its stack is elsewhere (MW_STACK_TOP), so this is the only collision left to catch.
-KERNEL_END=$(grep -oP '#define\s+MW_KERNEL_END\s+\K0x[0-9A-Fa-f]+' src/arch/i386/mm/memmap.h)
+KERNEL_END=$(grep -oP '#define\s+MW_KERNEL_END\s+\(?(MW_RAM_BASE \+ )?\K0x[0-9A-Fa-f]+' src/arch/i386/mm/memmap.h | tail -1)
 KERNEL_BASE_LD=$(grep -oP '\.\s*=\s*\K0x[0-9A-Fa-f]+' linker/i386/link.ld | head -1)
-KERNEL_BASE_H=$(grep -oP '#define\s+MW_KERNEL_BASE\s+\K0x[0-9A-Fa-f]+' src/arch/i386/mm/memmap.h)
-MM_FIRST=$(grep -oP '#define\s+MW_MM_FIRST_ADDR\s+\K0x[0-9A-Fa-f]+' src/mm/heap/mm.h)
+KERNEL_BASE_H=$(grep -oP '#define\s+MW_KERNEL_BASE\s+\(?(MW_RAM_BASE \+ )?\K0x[0-9A-Fa-f]+' src/arch/i386/mm/memmap.h)
+MM_FIRST=$(grep -oP '#define\s+MW_MM_FIRST_ADDR\s+\(?(MW_RAM_BASE \+ )?\K0x[0-9A-Fa-f]+' src/mm/heap/mm.h | tail -1)
 STAGE_RUN=$(grep -oP 'KERNEL_RUN_ADDR\s+equ\s+\K0x[0-9A-Fa-f]+' src/arch/i386/boot/stage2.asm)
 BSS_VMA_HEX=$(objdump -h $BUILD/kernel.elf | awk '/\.bss/ { print "0x" $4 }')
 BSS_SIZE_HEX=$(objdump -h $BUILD/kernel.elf | awk '/\.bss/ { print "0x" $3 }')

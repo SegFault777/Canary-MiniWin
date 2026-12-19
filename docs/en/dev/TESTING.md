@@ -115,6 +115,14 @@ Real hardware (everything is QEMU and fake controllers), real-world TLS chains f
 were checked for compatibility), a drive that reorders or half-writes a sector, and the BIOS of a real PC booting an
 installed disk.
 
+## The x86-64 kernel under UEFI (1.1-alpha-15-w)
+
+`tools/build_x86_64.sh` builds the 64-bit kernel and a GPT disk (`build-x86_64/os-image-uefi.img`); `tools/test/qemu_uefi.sh [disk] [seconds] [qemu args]` boots it with `qemu-system-x86_64`, OVMF (`/usr/share/OVMF`)
+and an xHCI controller with a keyboard and a tablet, waits, and leaves the serial log in `/tmp/mw_uefi_serial.log` (the loader's lines, then the kernel's `[BOOT]` and `[USB]` lines) and a screenshot in `/tmp/mw_uefi_screen.png`;
+QEMU keeps running, with a QMP socket at `/tmp/mw_uefi_qmp.sock` that `tools/test/qmp_input.py` drives (`click X Y [double]` -- ABSOLUTE positions, which is what the tablet takes -- `type`, `key`, `shot`, `sleep`).
+What it checks by hand today: the loader's lines, the desktop, a double click opening Notepad, text typed into it, a 32-bit program (HELLO.MWP, in compatibility mode) running with its clock and free RAM, and `lsusb`-style
+lines of the xHCI keyboard and tablet in the log. There is no golden set for the 64-bit kernel yet.
+
 ## Paging in QEMU (`tools/test/qemu_paging.sh`)
 
 Boots the image, starts `CRASHTST.MWP` (`sdk/examples/crash.c`) in a window and provokes, one fresh boot each, a write to address 0, a read

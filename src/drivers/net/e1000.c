@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* e1000.c -- the definitions of drivers/net/e1000.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "kernel/cpu.h"
 #include "drivers/net/e1000.h"
 #include "arch/i386/mm/memmap.h"
 #include "drivers/bus/pci/pci.h"
@@ -45,7 +46,7 @@ static int e1000_send(const u8 *frame, u16 len) {
     e1000_tx_ring[slot].css = 0;
     e1000_tx_ring[slot].special = 0;
 
-    __asm__ volatile("" ::: "memory");   /* the descriptor stores above must all be done before the card is told to look at them */
+    mw_dma_barrier();   /* the descriptor stores above must all be done before the card is told to look at them */
     e1000_write32(E1000_REG_TDT, (slot + 1) % E1000_NUM_TX_DESC);
 
     /* Poll (bounded) for the card to mark this descriptor done, same

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MPT_H
 #define MPT_H
+#include "kernel/cpu.h"
 #include "drivers/storage/ahci.h"
 #include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
@@ -29,7 +30,7 @@
  * the same way round): the compiler must not reorder the two, so each hand-off is bracketed with a compiler barrier. x86 itself
  * keeps stores and loads in order for this purpose. */
 #ifndef MW_BARRIER
-#define MW_BARRIER() __asm__ volatile ("" ::: "memory")
+#define MW_BARRIER() mw_dma_barrier()
 #endif
 
 #define MPT_MAX_CTRL  ((int)MW_MPT_CTRLS)

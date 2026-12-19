@@ -12,6 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=${1:?usage: build_rust.sh OUT.a}
+TARGET=${MW_RUST_TARGET:-i686-miniwin}          # 1.1-alpha-15-w: x86_64-miniwin for the 64-bit kernel (config/arch/<target>.json)
 BUILD=${BUILD:-build}
 mkdir -p "$BUILD"
 command -v cargo >/dev/null 2>&1 || { echo "ERROR: cargo not found. Install it: apt install rustc cargo rust-src  (or rustup, see tools/build_rust.sh)" >&2; exit 1; }
@@ -48,8 +49,8 @@ TOML
 fi
 export CARGO_TARGET_DIR=$(cd "$BUILD" && pwd)/rust-target
 cargo build --release -Z build-std=core -Z build-std-features=compiler-builtins-mem \
-    --target config/arch/i686-miniwin.json 2>&1 | grep -v "^\s*\(Compiling\|Downloaded\|Downloading\|Updating\|Locking\|Adding\|Fresh\)" || true
-LIB=$CARGO_TARGET_DIR/i686-miniwin/release/libmwrs.a
+    --target config/arch/$TARGET.json 2>&1 | grep -v "^\s*\(Compiling\|Downloaded\|Downloading\|Updating\|Locking\|Adding\|Fresh\)" || true
+LIB=$CARGO_TARGET_DIR/$TARGET/release/libmwrs.a
 [ -f "$LIB" ] || { echo "ERROR: the Rust build did not produce $LIB" >&2; exit 1; }
 cp "$LIB" "$OUT"
 echo "  Rust half: $(stat -c%s "$OUT") bytes ($OUT)"

@@ -24,6 +24,34 @@ void mw_syscall_c(u32 *r);
 /* The CPU has switched to the kernel stack (esp0) and pushed ss, esp, eflags, cs, eip. pushal makes the register block mw_syscall_c() reads and
  * writes (edi esi ebp esp ebx edx ecx eax: r[0..7], eip r[8], cs r[9], eflags r[10]); cld because a program may have set the direction flag. The kernel
  * runs with ds = es = 0x10; the ring-3 selectors (0x33) are put back before the iret, or the CPU would zero them on the way out. */
+#if defined(MW_X86_64)
+/* 1.1-alpha-15-w: the long-mode gate. A 32-bit program (compatibility mode, CS 0x2B) executes int 0x80; the CPU switches to the kernel stack (TSS.rsp0) and pushes ss, rsp, rflags, cs, rip. The stub keeps the
+ * program's registers in the same 32-bit block the i386 code builds with pushal (edi esi ebp esp ebx edx ecx eax = r[0..7], eip r[8], cs r[9], eflags r[10]) so mw_syscall_c() below is the
+ * same function: it reads the arguments from, and writes the answer (r[7]) into, that block. The kernel never loads a data segment register, so the program's (0x33) are still in place for the iretq. */
+__asm__(
+    ".text\n"
+    ".globl mw_isr_80\n"
+    "mw_isr_80:\n"
+    "    push %rax\n push %rcx\n push %rdx\n push %rbx\n push %rbp\n push %rsi\n push %rdi\n"
+    "    cld\n"
+    "    sub $48, %rsp\n"                                  /* r[0..11], 4 bytes each (+ pad); 8 + 56 + 48 keeps rsp 16-byte aligned for the call */
+    "    mov %edi, 0(%rsp)\n mov %esi, 4(%rsp)\n mov %ebp, 8(%rsp)\n"
+    "    mov 48+56+24(%rsp), %rax\n mov %eax, 12(%rsp)\n"  /* esp = the program's rsp */
+    "    mov %ebx, 16(%rsp)\n mov %edx, 20(%rsp)\n mov %ecx, 24(%rsp)\n\n"
+    "    mov 48+48(%rsp), %rax\n mov %eax, 28(%rsp)\n"      /* eax: the call number */
+    "    mov 48+56(%rsp), %rax\n mov %eax, 32(%rsp)\n"      /* eip */
+    "    mov 48+56+8(%rsp), %rax\n mov %eax, 36(%rsp)\n"    /* cs */
+    "    mov 48+56+16(%rsp), %rax\n mov %eax, 40(%rsp)\n"   /* eflags */
+    "    mov %rsp, %rdi\n"
+    "    call mw_syscall_c\n"
+    "    mov 28(%rsp), %eax\n"
+    "    mov %rax, 48+48(%rsp)\n"                           /* the answer goes back into the saved rax */
+    "    add $48, %rsp\n"
+    "    pop %rdi\n pop %rsi\n pop %rbp\n pop %rbx\n pop %rdx\n pop %rcx\n pop %rax\n"
+    "    iretq\n"
+);
+void r3_init(void) { idt_set64(0x80, mw_isr_80, 0xEE, 0); }          /* present, ring 3, interrupt gate */
+#else
 __asm__(
     ".text\n"
     ".globl mw_isr_80\n"
@@ -51,6 +79,7 @@ void r3_init(void) {                                            /* installs vect
     idt_gates[0x80].lo = (a & 0xFFFFu) | ((cs & 0xFFFFu) << 16);
     idt_gates[0x80].hi = (a & 0xFFFF0000u) | 0xEE00u;                  /* present, ring 3, 32-bit interrupt gate */
 }
+#endif
 
 /* Called by pw_launch_args() after mwp_load() has put the file in the kernel's loader slot: the program gets an ADDRESS SPACE of its own -- the
  * slot's pages are copied into pages that are its alone and mapped at the same virtual addresses (0x8F1000 ..), the rest of the slot is zero (so
@@ -140,6 +169,17 @@ static int r3_free(u32 p) {
 static void r3_enter(u32 eip, u32 esp) __attribute__((noreturn));
 
 static void r3_enter(u32 eip, u32 esp) {
+#if defined(MW_X86_64)
+    __asm__ volatile (
+        "mov $0x33, %%eax\n mov %%eax, %%ds\n mov %%eax, %%es\n mov %%eax, %%fs\n mov %%eax, %%gs\n"
+        "push $0x33\n"                                                 /* ss: user data */
+        "push %1\n"                                                    /* rsp (zero-extended) */
+        "push $0x202\n"                                                /* rflags: IF = 1, IOPL = 0 */
+        "push $0x2B\n"                                                 /* cs: user code, 32-bit: the CPU runs the program in compatibility mode */
+        "push %0\n"                                                    /* rip */
+        "iretq\n"
+        : : "r"((unsigned long)eip), "r"((unsigned long)esp) : "rax", "memory");
+#else
     __asm__ volatile (
         "movw $0x33, %%ax\n movw %%ax, %%ds\n movw %%ax, %%es\n movw %%ax, %%fs\n movw %%ax, %%gs\n"
         "pushl $0x33\n"                                                 /* ss: user data */
@@ -149,9 +189,9 @@ static void r3_enter(u32 eip, u32 esp) {
         "pushl %0\n"                                                    /* eip */
         "iret\n"
         : : "r"(eip), "r"(esp) : "eax", "memory");
+#endif
     __builtin_unreachable();
 }
-
 /* pw_trampoline() calls this instead of the entry function: the program starts in ring 3 and the kernel only sees it again through int 0x80
  * and the exceptions. */
 void r3_run(void) __attribute__((noreturn));

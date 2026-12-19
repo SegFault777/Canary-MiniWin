@@ -3,6 +3,7 @@
 #include "drivers/bus/usb/xhci.h"
 #include "arch/i386/cpu/delay.h"
 #include "arch/i386/mm/memmap.h"
+#include "arch/i386/mm/paging.h"
 #include "drivers/bus/pci/pci.h"
 #include "drivers/bus/usb/usb.h"
 #include "kernel/types.h"
@@ -88,9 +89,21 @@ int xhci_init(usb_hc_t *hc, pci_device_t *pd) {
     xhci_t *x = &xhci_st[hc->idx];
     u32 bar0 = pd->bar0;
     if ((bar0 & 1u) || ((bar0 >> 1) & 3u) == 2u) {                   /* I/O BAR (never), or a 64-bit BAR: must sit below 4 GB */
-        if ((bar0 & 1u) || pd->bar1 != 0) { usb_log("xHCI: register BAR is not below 4 GB, skipped"); return 0; }
+        if ((bar0 & 1u) || pd->bar1 != 0) {
+#ifdef MW_X86_64
+            /* 1.1-alpha-15-w: a UEFI firmware puts 64-bit BARs above 4 GB. The 64-bit kernel maps the registers into its MMIO window (paging.h) and the driver uses that address. */
+            hc->mmio = pg_map_mmio(((u64)pd->bar1 << 32) | (bar0 & ~0xFu), 0x20000);
+            if (!hc->mmio) { usb_log("xHCI: register BAR is above 4 GB and the MMIO window is full, skipped"); return 0; }
+            goto bar_ok;
+#else
+            usb_log("xHCI: register BAR is not below 4 GB, skipped"); return 0;
+#endif
+        }
     }
     hc->mmio = bar0 & ~0xFu;
+#ifdef MW_X86_64
+bar_ok:
+#endif
     if (hc->mmio == 0) return 0;
     pci_enable_bus_mastering(pd->bus, pd->slot, pd->func);
     u32 m = hc->mmio;

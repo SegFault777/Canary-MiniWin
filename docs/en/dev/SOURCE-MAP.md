@@ -69,6 +69,12 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/arch/i386/boot/boot.asm` | MiniWin Bootloader -- Stage 1 (the actual MBR) - This is the very first code that runs. |
 | `src/arch/i386/boot/chain_mbr.asm` | A minimal "boot the active primary partition" MBR (446 bytes of code). |
 | `src/arch/i386/boot/stage2.asm` | MiniWin Bootloader -- Stage 2 Stage 1 (src/arch/i386/boot/boot.asm) is squeezed into the MBR's unforgiving 512-byte budget and can only just barely load THIS file off disk before running... |
+| `src/boot/uefi/efi.h` | The few UEFI definitions the boot loader needs, written out by hand (no gnu-efi, no EDK II). |
+| `src/boot/uefi/loader.c` | MiniWin's UEFI boot loader: graphics mode, KERNEL.BIN and BOOT.CFG from the system partition, the memory map, ExitBootServices, then the architecture's handoff. |
+| `src/arch/x86_64/boot/handoff.c` | The x86-64 half of the UEFI loader (1.1-alpha-15-w): the debug serial port, the numbers the 64-bit kernel is built for, and the jump -- an identity map of 4 GB, the BIOS loader's notes in low memory, the kernel copied to its address. |
+| `src/arch/x86_64/entry/kentry.asm` | The 64-bit kernel's first instructions: its own GDT, the stack, `.bss`, `kmain()`; the CPU exception stubs that hand `cpu_fault()` the same 13-word frame the i386 kernel builds. |
+| `src/arch/x86_64/mm/paging.c` | x86-64 paging: the same promises as arch/i386/mm/paging.c over four levels, a program's own PML4, the TSS and the MMIO window for registers above 4 GB. |
+| `src/arch/x86_64/mm/paging.h` | The x86-64 side of arch/i386/mm/paging.h (included by it when MW_X86_64 is defined). |
 | `src/arch/i386/context/coro.c` | The definitions of arch/i386/context/coro.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/arch/i386/context/coro.h` | One function: switch the CPU from one stack to another. |
 | `src/arch/i386/context/ring3.c` | The definitions of arch/i386/context/ring3.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |

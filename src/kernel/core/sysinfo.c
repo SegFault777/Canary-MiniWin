@@ -10,10 +10,14 @@ u32 sysinfo_boot_s = 0;                            /* wall-clock seconds-of-day 
 
 /* ---- CPUID / TSC ---- */
 static int sysinfo_has_cpuid(void) {
+#if defined(MW_X86_64)
+    return 1;                                             /* every x86-64 CPU has CPUID */
+#else
     u32 f1, f2;                                           /* CPUID exists iff EFLAGS.ID (bit 21) can be flipped (see acpi.h) */
     __asm__ volatile ("pushfl; pushfl; popl %0; movl %0, %1; xorl $0x200000, %0; pushl %0; popfl; pushfl; popl %0; popfl"
                       : "=&r"(f1), "=&r"(f2) : : "cc");
     return ((f1 ^ f2) & 0x200000u) != 0;
+#endif
 }
 
 static int sysinfo_cpuid_ok = -1;                         /* -1 = not probed yet */
@@ -143,7 +147,7 @@ void sysinfo_gpu_name(char *out) {
 
 /* ---- memory ---- */
 /* The RAM the BIOS reported in KB (src/arch/i386/boot/stage2.asm's INT 15h E801h probe leaves it at 0x9200); 0 = none. */
-u32 sysinfo_ram_kb(void) { return *(const u32 *)0x9200u; }
+u32 sysinfo_ram_kb(void) { return *(const u32 *)(unsigned long)MW_BIOS_RAMKB; }
 
 /* The RAM the kernel has set aside for itself in KB: everything below the end of the fixed regions (memmap.h). Reserved, not
  * necessarily touched -- there is no allocator to count real use. */

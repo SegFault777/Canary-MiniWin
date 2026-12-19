@@ -5,6 +5,7 @@
 #include "arch/i386/mm/paging.h"
 #include "drivers/serial/serial.h"
 #include "kernel/types.h"
+#include "kernel/cpu.h"
 
 static const u8 *acpi_scan(u32 from, u32 to) {
     for (u32 a = from; a + 20 <= to; a += 16) {
@@ -39,10 +40,12 @@ static int acpi_find_s5(const u8 *dsdt, u16 *typa, u16 *typb) {
 }
 
 static int acpi_under_hypervisor(void) {
+#ifndef MW_X86_64                                                 /* (every x86-64 CPU has CPUID) */
     u32 f1, f2;                                                       /* CPUID exists iff EFLAGS.ID (bit 21) can be flipped */
     __asm__ volatile ("pushfl; pushfl; popl %0; movl %0, %1; xorl $0x200000, %0; pushl %0; popfl; pushfl; popl %0; popfl"
                       : "=&r"(f1), "=&r"(f2) : : "cc");
     if (!((f1 ^ f2) & 0x200000u)) return 0;
+#endif
     u32 a = 1, b, c, d;
     __asm__ volatile ("cpuid" : "+a"(a), "=b"(b), "=c"(c), "=d"(d));
     return (c >> 31) & 1;                                             /* "running under a hypervisor" */
@@ -91,4 +94,3 @@ void acpi_poweroff(void) {
         outw(0x4004, 0x3400);      /* VirtualBox */
     }
 }
-

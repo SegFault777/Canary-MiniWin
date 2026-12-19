@@ -27,6 +27,9 @@
  *
  * Needs: mm.h (page allocation), fatal.h (the IDT: gate 8 is replaced by the task gate), memmap.h (the stack). */
 
+#if defined(MW_X86_64)
+#include "arch/x86_64/mm/paging.h"           /* 1.1-alpha-15-w: the 64-bit kernel has its own tables, TSS and address spaces */
+#else
 #define PG_P   1u
 #define PG_RW  2u
 #define PG_US  4u
@@ -114,5 +117,7 @@ static inline void as_leave(void) {
 /* Is every byte of [addr, addr + len) in present user pages of the live address space (writable ones if `write`)? len 0 is always fine. Ring 0 could
  * read anything, so this is the check that stops a program from handing the kernel a pointer into the kernel. */
 int pg_user_ok(u32 addr, u32 len, int write);
+static inline void pg_set_kstack(u32 top) { pg_tss_main.esp0 = top; }
+#endif
 
 #endif

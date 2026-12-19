@@ -73,25 +73,25 @@ static void vga_setup_palette(void) {
 
 void vga_init_display(void) {
     {   /* the mode the loader set: XResolution / YResolution of the VBE mode info block it left at 0x9000 */
-        int xr = *(u16 *)(0x9000 + 18), yr = *(u16 *)(0x9000 + 20);
+        int xr = *(u16 *)(unsigned long)(MW_BIOS_VBE + 18), yr = *(u16 *)(unsigned long)(MW_BIOS_VBE + 20);
         if (xr >= 320 && xr <= VGA_MAX_W && yr >= 200 && yr <= VGA_MAX_H) { vga_w = xr; vga_h = yr; }   /* 320x200, 640x480 or 854x480 */
     }
-    vga_lfb_ptr = *(u8 **)(0x9000 + 40);
-    vga_pitch = *(u32 *)(0x9000 + 16) & 0xFFFF; /* field is a u16; masked
+    vga_lfb_ptr = *(u8 **)(unsigned long)(MW_BIOS_VBE + 40);
+    vga_pitch = *(u32 *)(unsigned long)(MW_BIOS_VBE + 16) & 0xFFFF; /* field is a u16; masked
                                                  * defensively in case
                                                  * whatever garbage sits
                                                  * past it in the block
                                                  * ever got misread as
                                                  * part of a wider access */
     if (vga_pitch == 0) vga_pitch = (u32)VGA_WIDTH * 4; /* paranoia fallback, shouldn't trigger */    /* (a mode of fewer bytes per pixel simply has a smaller pitch: vga_present() uses the real one) */
-    vga_bpp = *(u8 *)(0x9000 + 25);
+    vga_bpp = *(u8 *)(unsigned long)(MW_BIOS_VBE + 25);
     if (vga_bpp != 24 && vga_bpp != 16 && vga_bpp != 8) vga_bpp = 32;
-    vga_red_size    = *(u8 *)(0x9000 + 31);
-    vga_red_shift   = *(u8 *)(0x9000 + 32);
-    vga_green_size  = *(u8 *)(0x9000 + 33);
-    vga_green_shift = *(u8 *)(0x9000 + 34);
-    vga_blue_size   = *(u8 *)(0x9000 + 35);
-    vga_blue_shift  = *(u8 *)(0x9000 + 36);
+    vga_red_size    = *(u8 *)(unsigned long)(MW_BIOS_VBE + 31);
+    vga_red_shift   = *(u8 *)(unsigned long)(MW_BIOS_VBE + 32);
+    vga_green_size  = *(u8 *)(unsigned long)(MW_BIOS_VBE + 33);
+    vga_green_shift = *(u8 *)(unsigned long)(MW_BIOS_VBE + 34);
+    vga_blue_size   = *(u8 *)(unsigned long)(MW_BIOS_VBE + 35);
+    vga_blue_shift  = *(u8 *)(unsigned long)(MW_BIOS_VBE + 36);
     if (vga_bpp == 32 || vga_bpp == 24) { if (!vga_red_size) vga_red_size = 8; if (!vga_green_size) vga_green_size = 8; if (!vga_blue_size) vga_blue_size = 8; }
     if (vga_bpp == 16 && (!vga_red_size || !vga_green_size || !vga_blue_size)) { vga_red_size = 5; vga_red_shift = 11; vga_green_size = 6; vga_green_shift = 5; vga_blue_size = 5; vga_blue_shift = 0; }
     if (vga_bpp == 8) vga_setup_palette();

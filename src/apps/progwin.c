@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* progwin.c -- the definitions of apps/progwin.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "kernel/cpu.h"
 #include "apps/progwin.h"
 #include "apps/notepad/windows.h"
 #include "apps/terminal.h"
@@ -238,11 +239,11 @@ static const char *pw_step_one(int mx, int my, int left, int right) {
     if (!pw.fullscreen) mw_bb_ptr = pw.surface;                         /* (a full-screen program draws on the real screen buffer) */
     pw_cur = &pw; mwp_mem = &pw.mem;
     if (pw.ring3) {                            /* a ring-3 program runs in its own address space; int 0x80 and every fault land on ITS kernel stack */
-        pg_tss_main.esp0 = (u32)(unsigned long)pw.stack + PW_STACK_BYTES - 4096u;
+        pg_set_kstack((u32)(unsigned long)pw.stack + PW_STACK_BYTES - 4096u);
         as_enter(&pw.as);
     }
     mw_coro_switch(&pw.caller_sp, pw.sp);      /* ... the program runs here, until it calls present / key_poll / sleep_ms or returns -- or the timer takes it off the CPU (ring 3) */
-    __asm__ volatile ("sti" : : : "memory");   /* (it gave the CPU back from inside an interrupt gate: a system call or the timer) */
+    mw_irq_enable();   /* (it gave the CPU back from inside an interrupt gate: a system call or the timer) */
     if (pw.ring3) { as_leave(); r3_kernel_segs(); }     /* the desktop's own directory again; a fault or an exit left ds/es at the program's selectors */
     mw_bb_ptr = saved; pw_cur = 0; mwp_mem = &mwp_mem_legacy;
     if (!pw.ring3) { mwp_syscalls.screen_w = VGA_WIDTH; mwp_syscalls.screen_h = VGA_HEIGHT; mwp_syscalls.run_flags = 0; mwp_syscalls.args = ""; }
@@ -352,7 +353,7 @@ int pw_run_fullscreen(int slot, const char *name, const char *args, const char *
 int pw_fault(const u32 *f) {
     if (!pw_cur) return 0;
     pw.fault_vec = f[8]; pw.fault_err = f[9]; pw.fault_eip = f[10];
-    __asm__ volatile ("movl %%cr2, %0" : "=r"(pw.fault_cr2));
+    pw.fault_cr2 = cpu_read_cr2();
     pw.faulted = 1; pw.finished = 1;
     mw_coro_switch(&pw.sp, pw.caller_sp);
     return 1;                                                  /* never reached */

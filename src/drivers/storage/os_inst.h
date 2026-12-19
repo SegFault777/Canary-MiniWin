@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef OS_INST_H
 #define OS_INST_H
+#include "kernel/cpu.h"
 #include "drivers/storage/blk.h"
 #include "fs/mwfs/mwfs.h"
 #include "kernel/types.h"
@@ -101,7 +102,7 @@ static inline int inst_arch_check(const char *a) {
 static inline u32 inst_new_id(u32 running_id) {
     if (inst_id_override) return inst_id_override;
     u32 lo, hi;
-    __asm__ volatile ("rdtsc" : "=a"(lo), "=d"(hi));
+    mw_rdtsc(&lo, &hi);
     u32 x = lo ^ (hi * 0x9E3779B1u) ^ (running_id * 1664525u + 1013904223u);
     x ^= x << 13; x ^= x >> 17; x ^= x << 5;
     if (x == 0 || x == running_id) x = 0xA5C3E11Du ^ running_id;

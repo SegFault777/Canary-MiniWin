@@ -2,6 +2,21 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **MiniWin runs on x86-64, booted by UEFI** (1.1-alpha-15-w). The same sources build a 64-bit kernel (`tools/build_x86_64.sh`, `build-x86_64/`): `-m64` code in long mode, linked at 0x900000
+  like the 32-bit one, with a 2 MB region (`MW_KERNEL_END` 0xB00000; `KERNEL.BIN` is a flat 860 KB binary, nothing is packed) and all the addresses the drivers use still below 4 GB, which is why their `u32` addresses
+  did not have to change (the pointer-to-integer casts are the one warning class switched off, on purpose). What is new is the architecture layer: `src/arch/x86_64/` (the long-mode entry and exception
+  stubs, four-level paging with the same promises as the i386 one -- no page 0, a read-only image, guard pages, an address space per program) and `#ifdef MW_X86_64` in the shared arch files
+  (timer, coroutine switch, ring 3, IDT). Programs and the SDK did not change: the 32-bit `.MWP` programs run in **compatibility mode** (GDT 0x2B/0x33) and enter the kernel with `int 0x80`.
+  The kernel is started by **a UEFI loader** (`src/boot/uefi/loader.c`, `BOOTX64.EFI`, built by `tools/build_uefi.sh` with clang and lld-link, no EDK II or gnu-efi): it picks a 32-bit
+  graphics mode (640x480 first), reads `\MINIWIN\KERNEL.BIN` and `BOOT.CFG` from the EFI system partition, measures the RAM, leaves the boot services, builds an identity map, leaves
+  the BIOS loader's notes in low memory (RAM size, a VBE block, the installation's base sector and id) so the drivers did not change, and jumps in. `tools/mk_uefi_disk.py` makes the disk: GPT, a FAT16 system
+  partition, and the MiniWin volume (a copy of `build/os-image.img`) as the second partition with its base and id in its boot sector. The BIOS path is untouched: the 32-bit kernel still boots
+  from the floppy image, the hard disk, the ISO and the USB stick, and a 64-bit kernel does not need the 512 KB BIOS budget. Found on the way: OVMF puts its own data over the kernel's address (so the file is
+  read to free pages and copied after `ExitBootServices`), its ACPI NVS block lies at 8 MB, a FAT32 volume under 33 MB is refused by the firmware (the ESP is FAT16), and QEMU's xHCI sits behind a
+  64-bit BAR above 4 GB (the kernel maps such registers into an MMIO window at 0x40000000, `pg_map_mmio()`). Shared code: `include/kernel/cpu.h` collects the CPU instructions the portable code used
+  (`rdtsc`, `cpuid`, `rdrand`, `sti`), `MW_RAM_BASE` and `MW_BIOS_RAMKB` / `MW_BIOS_VBE` name the fixed addresses (0 on a PC), `include/kernel/bootinfo.h` is the loader's full report, and `u64` is a kernel type.
+  Not done: BIOS boot of the 64-bit kernel, 32-bit UEFI (IA32), VGA modes other than the one the firmware gives, real hardware.
+
 * **A PC name, and a prompt that says who and where you are** (1.1-alpha-15-r). The first-run setup's account page now has a PC name box above the user name (default `MiniWin-PC`,
   1 to 16 letters, digits, `-` or `_`; kept as `host=` in `/etc/SYSTEM.CFG`, `MiniWin` when absent). MiniShell's prompt is `user@pc:directory$` (`#` for root) --
   `guest@Home-PC:/mnt$` -- with `user@pc` in green, the colon and the sign in white and the directory in blue, in the input line and in the echoed lines of the scrollback.

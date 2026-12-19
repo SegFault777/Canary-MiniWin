@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef DHCP_H
 #define DHCP_H
+#include "kernel/cpu.h"
 #include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 #include "net/core/net.h"
@@ -78,7 +79,7 @@ extern u32 dhcp_xid; /* transaction ID of the current conversation: regenerated 
  * is no real entropy source this early in boot), but it is not enumerable from a few observed packets. */
 static inline u32 dhcp_new_xid(void) {
     u32 lo, hi;
-    __asm__ volatile ("rdtsc" : "=a"(lo), "=d"(hi));
+    mw_rdtsc(&lo, &hi);
     u32 x = lo ^ (hi * 0x9E3779B1u) ^ (net_ticks * 2654435761u) ^ (net_wall_seconds() * 40503u) ^ (dhcp_xid * 1664525u + 1013904223u);
     for (int i = 0; i < 6; i++) x = ((x << 7) | (x >> 25)) ^ ((u32)nic.mac[i] * 0x01000193u);
     x ^= x << 13; x ^= x >> 17; x ^= x << 5;

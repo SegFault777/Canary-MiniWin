@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* tls.c -- the definitions of net/tls/tls.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "kernel/cpu.h"
 #include "net/tls/tls.h"
 #include "arch/i386/cpu/io.h"
 #include "arch/i386/mm/memmap.h"
@@ -24,15 +25,15 @@ tls_quic_hooks_t tls_quic_hooks;
 
 void tls_rng_mix_hw(void) {
     u32 lo, hi;
-    __asm__ volatile ("rdtsc" : "=a"(lo), "=d"(hi));
+    mw_rdtsc(&lo, &hi);
     u32 words[3] = { lo, hi, 0 };
     /* RDRAND: CPUID.1:ECX bit 30. Guarded, because executing it on a CPU without it is a fault. */
     u32 a = 1, b, c2 = 0, d;
-    __asm__ volatile ("cpuid" : "+a"(a), "=b"(b), "+c"(c2), "=d"(d));
+    mw_cpuid(a, c2, &a, &b, &c2, &d);
     if (c2 & (1u << 30)) {
         u32 r; u8 ok;
         for (int tries = 0; tries < 8; tries++) {
-            __asm__ volatile ("rdrand %0; setc %1" : "=r"(r), "=qm"(ok) : : "cc");
+            ok = (u8)mw_rdrand(&r);
             if (ok) { words[2] = r; break; }
         }
     }

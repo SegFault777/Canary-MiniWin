@@ -29,11 +29,12 @@ static const char *pci_class_name(u8 class_code) {
 void pci_scan(void) {
     pci_device_count = 0;
     serial_puts("[PCI] scanning...\n");
-    for (u32 bus = 0; bus < 256; bus++) {
+    const u32 bus_max = 256;
+    for (u32 bus = 0; bus < bus_max; bus++) {
         for (u8 slot = 0; slot < 32; slot++) {
             for (u8 func = 0; func < 8; func++) {
                 u16 vendor = pci_config_read16((u8)bus, slot, func, 0x00);
-                if (vendor == 0xFFFF) {
+                if (vendor == 0xFFFF || vendor == 0) {          /* (an ECAM read of nothing may give zeros rather than ones) */
                     if (func == 0) break; /* no function 0 -> nothing at this slot at all */
                     continue;
                 }

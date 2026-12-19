@@ -76,7 +76,7 @@ int (*cpu_fault_hook)(const u32 *frame) = 0;
 
 __attribute__((noreturn, used)) void cpu_fault(const u32 *f) {   /* not static: kentry.asm calls it */
     if (cpu_fault_hook) cpu_fault_hook(f);
-    u32 cr2; __asm__ volatile ("movl %%cr2, %0" : "=r"(cr2));
+    u32 cr2 = cpu_read_cr2();
     char l[FATAL_MAX_LINES][64];
     const char *p[FATAL_MAX_LINES];
     u32 vec = f[8];
@@ -106,10 +106,26 @@ __attribute__((noreturn, used)) void cpu_fault(const u32 *f) {   /* not static: 
 }
 
 /* ---- the interrupt descriptor table: 32 exception gates ---- */
+#if defined(MW_X86_64)
+extern u64 isr_stub_table[32];
+#else
 extern u32 isr_stub_table[32];
+#endif
 
 idt_gate_t idt_gates[0x81];       /* vectors 0-31: CPU exceptions; 0x80: the system call gate of ring-3 programs (ring3.h); the rest are not present */
 
+#if defined(MW_X86_64)
+void idt_set64(int vec, void (*handler)(void), u8 type, u8 ist) {
+    u64 a = (u64)(unsigned long)handler;
+    idt_gates[vec].off_lo = (u16)a; idt_gates[vec].sel = 0x08; idt_gates[vec].ist = ist; idt_gates[vec].type = type;
+    idt_gates[vec].off_mid = (u16)(a >> 16); idt_gates[vec].off_hi = (u32)(a >> 32); idt_gates[vec].zero = 0;
+}
+void idt_init(void) {
+    for (int i = 0; i < 32; i++) idt_set64(i, (void (*)(void))(unsigned long)isr_stub_table[i], 0x8E, i == 8 ? 1 : 0);      /* present, ring 0, interrupt gate; the double fault on IST1 (paging.c) */
+    struct { u16 limit; u64 base; } __attribute__((packed)) d = { (u16)(sizeof idt_gates - 1), (u64)(unsigned long)idt_gates };
+    __asm__ volatile ("lidt %0" : : "m"(d));
+}
+#else
 void idt_init(void) {
     u32 cs;
     __asm__ volatile ("movl %%cs, %0" : "=r"(cs));
@@ -121,4 +137,5 @@ void idt_init(void) {
     struct { u16 limit; u32 base; } __attribute__((packed)) d = { (u16)(sizeof idt_gates - 1), (u32)idt_gates };
     __asm__ volatile ("lidt %0" : : "m"(d));
 }
+#endif
 

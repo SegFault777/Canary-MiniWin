@@ -124,6 +124,23 @@ overflow cannot report itself on the stack that overflowed). The error screen sh
 (no 4 MB pages) paging is left off and the kernel runs as before. Everything is still supervisor-only and ring 0; user mode is next.
 `mem` shows `Paging: on, N RO, N guards`.
 
+
+## UEFI and the x86-64 kernel (1.1-alpha-15-w)
+
+The 64-bit kernel is not started by `boot.asm` / `stage2.asm` (a real-mode loader could not load it: the 32-bit kernel already fills the 512 KB it can read below 1 MB). The firmware starts
+**`\EFI\BOOT\BOOTX64.EFI`** from the EFI system partition (`src/boot/uefi/loader.c` and `src/arch/x86_64/boot/handoff.c`; `efi.h` holds the few UEFI definitions it needs). In order:
+
+1. the graphics output protocol: a 32-bit mode of at most 854x480 (640x480 first -- the back buffer is made for it; anything else the firmware offers is refused with a list of the modes);
+2. `\MINIWIN\KERNEL.BIN` (the flat kernel, linked at 0x900000) is read into free pages; `\MINIWIN\BOOT.CFG` (`base=<sector> id=<number>`) says where the MiniWin volume starts on the disk;
+3. the memory map: the contiguous usable run from 1 MB is the RAM the kernel gets (ACPI NVS below 16 MB counts: OVMF keeps one at 8 MB); the loader exits the boot services;
+4. on its own stack and an identity map of the first 4 GB (2 MB pages, six pages at 0x20000) the loader copies the kernel to 0x900000, leaves **the BIOS notes** where the drivers read them -- the top
+   of RAM in KB at 0x9200, a VBE mode block at 0x9000 (the 64-bit frame buffer address included), base sector and id at 0x504/0x508 -- plus the full `mw_bootinfo_t` at 0x9300, and jumps with RDI = 0x9300.
+
+`src/arch/x86_64/entry/kentry.asm` loads a GDT (null, 64-bit kernel code, kernel data, TSS, user code 32-bit, user data), clears `.bss`, sets the stack at 0x180000 and calls `kmain()`. From there it is the same
+kernel: it finds the boot disk by the base and id in the MiniWin partition's boot sector (`st_boot_locate`), the font pack, the volume. Paging (`src/arch/x86_64/mm/paging.c`) is the identity map of the
+first 4 GB again, four levels deep, with 4 KB pages below 1 GB of RAM; registers above 4 GB (a 64-bit BAR) are reached through `pg_map_mmio()`, a window at 0x40000000. **Programs** are 32-bit and run in compatibility mode
+(code selector 0x2B, data 0x33, DPL 3); `int 0x80` is a 64-bit gate whose stub saves the registers in the 32-bit layout `mw_syscall_c()` has always read, so the SDK and the ABI are unchanged.
+Build and try it: `tools/build_x86_64.sh` (after `./build.sh`), then `tools/test/qemu_uefi.sh build-x86_64/os-image-uefi.img` (QEMU with OVMF; the serial log and a screenshot are left in /tmp).
 ## Memory the kernel lives in
 
 Kernel image + `.bss` + stack must fit **below `0x9FC00`** (the end of conventional memory) starting at `0x10000`:

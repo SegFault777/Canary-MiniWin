@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef SYSINFO_H
 #define SYSINFO_H
+#include "kernel/cpu.h"
 #include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 #include "drivers/bus/pci/pci.h"
@@ -20,7 +21,7 @@
 extern u32 sysinfo_boot_s;
 
 static inline void sysinfo_cpuid(u32 leaf, u32 *a, u32 *b, u32 *c, u32 *d) {
-    __asm__ volatile ("cpuid" : "=a"(*a), "=b"(*b), "=c"(*c), "=d"(*d) : "0"(leaf), "2"(0));
+    mw_cpuid(leaf, 0, a, b, c, d);
 }
 
 extern int sysinfo_tsc_ok;
@@ -28,7 +29,7 @@ void sysinfo_probe(void);
 static inline u32 sysinfo_tsc32(void) {                   /* the low 32 bits of the time-stamp counter (0 where there is none) */
     if (!sysinfo_tsc_ok) return 0;                        /* (RDTSC would fault on such a CPU) */
     u32 lo, hi;
-    __asm__ volatile ("rdtsc" : "=a"(lo), "=d"(hi));
+    mw_rdtsc(&lo, &hi);
     (void)hi;
     return lo;
 }

@@ -66,8 +66,8 @@ extern u8 vga_blue_size;
  * vga_verify_memory_safe() below, which the kernel calls before this
  * pointer is ever written through. */
 #include "arch/i386/mm/memmap.h"
-#define VGA_BACKBUF_PHYS_ADDR 0x390000u
-#define VGA_LUT_ADDR          0x38F000u                          /* 4 KB: 12-bit colour -> palette index, for a 256-colour mode */
+#define VGA_BACKBUF_PHYS_ADDR (MW_RAM_BASE + 0x390000u)
+#define VGA_LUT_ADDR          (MW_RAM_BASE + 0x38F000u)                          /* 4 KB: 12-bit colour -> palette index, for a 256-colour mode */
 #define VGA_BACKBUF_BYTES ((u32)VGA_MAX_W * VGA_MAX_H * 4)     /* the RESERVATION: the largest screen */
 /* Comfortable safety margin above the backbuffer's own footprint, for
  * the kernel's own code/data/stack (all under 1MB) plus headroom --
@@ -106,7 +106,7 @@ static inline int vga_color_layout_is_standard(void) {
  * Called once, early in kmain(), before anything ever touches
  * backbuf[]. */
 static inline int vga_verify_memory_safe(void) {
-    u32 total_kb = *(u32 *)0x9200;
+    u32 total_kb = *(u32 *)(unsigned long)MW_BIOS_RAMKB;
     return total_kb >= VGA_MIN_RAM_KB;
 }
 

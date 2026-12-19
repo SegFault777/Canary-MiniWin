@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef USB_H
 #define USB_H
+#include "kernel/cpu.h"
 #include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 #include "drivers/serial/serial.h"
@@ -109,7 +110,7 @@ u32  usb_bulk_packets(u32 got, u32 len, u32 mps, int in);
 /* A class request to the interface of `d` that has no data stage and is not a descriptor read (Bulk-Only Reset): 0 on success. */
 int  usb_class_request(usb_dev_t *d, u8 bm, u8 req, u16 val, u16 idx);
 
-#define USB_BARRIER() __asm__ volatile ("" ::: "memory")
+#define USB_BARRIER() mw_dma_barrier()
 
 static inline u32  usb_rd32(u32 a)          { return *(volatile u32 *)a; }
 static inline void usb_wr32(u32 a, u32 v)   { *(volatile u32 *)a = v; }

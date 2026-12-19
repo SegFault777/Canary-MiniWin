@@ -6,6 +6,7 @@
 #include "kernel/types.h"
 #include "mm/heap/mm.h"
 
+#ifndef MW_X86_64
 extern u8 _kernel_start[];                /* linker/i386/link.ld: where the kernel (unpacked by the boot loader) starts */
 
 extern u8 _ro_end[];                     /* linker/i386/link.ld: end of the kernel's code + constants, page aligned */
@@ -98,7 +99,7 @@ int paging_init(void) {
     u32 a, b, c, d;
     __asm__ volatile ("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(1));
     if (!(d & 8u)) return 0;                                         /* no 4 MB pages: not worth building the map two ways */
-    u32 kb = *(volatile u32 *)0x9200;
+    u32 kb = *(volatile u32 *)(unsigned long)MW_BIOS_RAMKB;
     u32 ram_top = kb >= 0x400000u ? 0xFFFFF000u : kb * 1024u;
     pg_ram_top = ram_top;
     u32 ram4k = ram_top < PG_4K_LIMIT ? ram_top : PG_4K_LIMIT;
@@ -205,4 +206,4 @@ int pg_user_ok(u32 addr, u32 len, int write) {
     }
     return 1;
 }
-
+#endif /* !MW_X86_64: the 64-bit kernel uses arch/x86_64/mm/paging.c */

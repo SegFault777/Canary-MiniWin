@@ -520,7 +520,7 @@ static void term_cmd_mem(const char *arg) {
         term_print(v);
         return;
     }
-    u32 ram_kb = *(volatile u32 *)0x9200;
+    u32 ram_kb = *(volatile u32 *)(unsigned long)MW_BIOS_RAMKB;
     term_kb_text(t1, sizeof t1, ram_kb);
     term_fetch_kv("RAM", t1);
     term_kb_text(t1, sizeof t1, s.total_pages * 4u);

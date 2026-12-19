@@ -203,7 +203,7 @@ int mm_check(void) {
 }
 
 int mm_init_boot(void) {
-    u32 total_kb = *(volatile u32 *)0x9200;
+    u32 total_kb = *(volatile u32 *)(unsigned long)MW_BIOS_RAMKB;
     u32 top = total_kb >= (MM_MAX_TOP / 1024u) ? MM_MAX_TOP : total_kb * 1024u;
     if (top <= MW_MM_FIRST_ADDR + 64u * 1024u) return 0;                 /* nothing worth managing (VGA_MIN_RAM_KB would already have refused to boot) */
     return mm_init_region((void *)(unsigned long)MW_MM_FIRST_ADDR, top - MW_MM_FIRST_ADDR);

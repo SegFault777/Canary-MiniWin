@@ -8,6 +8,7 @@
  *   init/init.c    kernel_boot() (platform/pc/firmware/boot.h), the scheduler tick, the pointer, the first frame
  *   init/main.c    this loop: forever { poll the devices; run the program in the window; draw; pace }
  */
+#include "kernel/cpu.h"
 #include "kernel/types.h"
 #include "init/early.h"
 #include "init/init.h"
@@ -33,7 +34,7 @@ void kmain(void) {
     while (1) {
         u32 pass_start = sysinfo_tsc32();          /* for `fetch`'s CPU load: work vs the pacing spin below */
         tick++;
-        __asm__ volatile ("sti" : : : "memory");   /* (a program that was preempted or slept inside an interrupt gate left them off) */
+        mw_irq_enable();   /* (a program that was preempted or slept inside an interrupt gate left them off) */
         usb_poll();                                /* USB reports -> the same key/mouse state PS/2 fills */
         handle_mouse();
         handle_keyboard();

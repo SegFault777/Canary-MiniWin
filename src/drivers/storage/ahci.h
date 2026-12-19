@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef AHCI_H
 #define AHCI_H
+#include "kernel/cpu.h"
 #include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
 #include "drivers/serial/serial.h"
@@ -26,7 +27,7 @@
  * the same way round): the compiler must not reorder the two, so each hand-off is bracketed with a compiler barrier. x86 itself
  * keeps stores and loads in order for this purpose. */
 #ifndef MW_BARRIER
-#define MW_BARRIER() __asm__ volatile ("" ::: "memory")
+#define MW_BARRIER() mw_dma_barrier()
 #endif
 
 #define AHCI_MAX_DEVS  ((int)MW_AHCI_DEVS)
