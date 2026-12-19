@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **A stray file removed** (1.1-alpha-15-w.4). 1.1-alpha-15-w.3 committed `rustc-ice-<date>.txt`, a crash report rustc had written into the work tree during a test run on a mismatched toolchain. It is deleted and
+  `rustc-ice-*.txt` is in `.gitignore`.
+
 * **The Rust half builds with newer rustc** (1.1-alpha-15-w.3). With a current rustc, step 3b died with "error loading target specification: target-pointer-width: invalid type: string "32", expected u16":
   the JSON format of a custom target changed (the widths are numbers now; the soft-float x86 ABI is a `"rustc-abi"` key, AArch64's an `"abi"` key; rustc 1.97 wants `-Zunstable-options` for a custom target and
   cargo 1.97 `-Z json-target-spec`). `tools/rust_target.py` now adapts `config/arch/*.json` (which stay in the form rustc 1.75 reads) to the installed rustc by trying the forms and keeping the first one

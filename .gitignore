@@ -8,3 +8,5 @@ HANDOVER*.md
 generated/include/compat_rt_blob.h
 # cargo test (tools/test/run_host_rust.sh) writes its build output here
 target/
+# rustc writes a crash dump here when it hits an internal compiler error (a toolchain problem, never part of the repository)
+rustc-ice-*.txt
