@@ -2,6 +2,14 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **The Rust half builds with newer rustc** (1.1-alpha-15-w.3). With a current rustc, step 3b died with "error loading target specification: target-pointer-width: invalid type: string "32", expected u16":
+  the JSON format of a custom target changed (the widths are numbers now; the soft-float x86 ABI is a `"rustc-abi"` key, AArch64's an `"abi"` key; rustc 1.97 wants `-Zunstable-options` for a custom target and
+  cargo 1.97 `-Z json-target-spec`). `tools/rust_target.py` now adapts `config/arch/*.json` (which stay in the form rustc 1.75 reads) to the installed rustc by trying the forms and keeping the first one
+  `rustc --print cfg` accepts, and `tools/build_rust.sh` passes the flags the newer cargo and rustc ask for (cargo's is detected, so older cargo is not given a flag it does not know). Found on the way: the copy of
+  the standard library sources in `build/rust-src` was kept for ever, so after a rustc upgrade the old sources met the new compiler and failed with hundreds of "cannot find trait" errors; the copy is now stamped with
+  the compiler's version and made again when it changes. Checked with rustc 1.75, 1.85, 1.91 and 1.97: the whole of `./build.sh` succeeds with each (the packed kernel is 518,110 to 518,969 of 524,288 bytes), and the
+  i686 and x86-64 Rust halves build with 1.97. rustc 1.91 and 1.97 still print a warning that the `soft-float` feature must be on "to ensure the ABI": it is a future-incompatibility notice, not an error.
+
 * **A build pre-flight check** (1.1-alpha-15-w.2). On a machine without Rust, `./build.sh` ran for a minute and died at step 3b with "cargo not found" -- after the 1.1-alpha-15-w.1 fix had let it get that far --
   because the README listed `nasm`, `gcc-multilib` and Pillow but never said the kernel's Rust half needs `cargo`, `rustc` and `rust-src`. `tools/check_tools.sh` now runs before the first step and reports every missing
   tool at once (nasm, python3 and Pillow, a gcc that builds 32-bit code, ld with elf_i386, objcopy, cargo, rustc 1.75 or newer, rust-src) with the one `apt install` line that fixes it; the README says the same.

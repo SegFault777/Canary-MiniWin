@@ -1,0 +1,58 @@
+thread 'rustc' panicked at compiler/rustc_middle/src/ty/generics.rs:223:29:
+index out of bounds: the len is 1 but the index is 1
+stack backtrace:
+   0:     0x7f65936dec24 - <unknown>
+   1:     0x7f65936deb75 - std::backtrace::Backtrace::force_capture::hbce7a43eb48dcede
+   2:     0x7f658c95943c - <unknown>
+   3:     0x7f65936e0c88 - std::panicking::rust_panic_with_hook::h73133605f6a4ea71
+   4:     0x7f659373342a - <unknown>
+   5:     0x7f6593732649 - std::sys::backtrace::__rust_end_short_backtrace::h1a515d0ae60876e1
+   6:     0x7f65936e073d - rust_begin_unwind
+   7:     0x7f658c77fb70 - core::panicking::panic_fmt::h930daf4abe7ce49d
+   8:     0x7f658c77fd52 - core::panicking::panic_bounds_check::h222bc7884de2213e
+   9:     0x7f6593095dc9 - <rustc_middle[8ad51553b15b80bc]::ty::generics::Generics>::param_at
+  10:     0x7f6590b446b4 - <unknown>
+  11:     0x7f6590b41dee - rustc_hir_analysis[83a8b2249c0c2d04]::check::intrinsic::check_intrinsic_type
+  12:     0x7f6590b5b55d - <unknown>
+  13:     0x7f6590c75174 - rustc_hir_analysis[83a8b2249c0c2d04]::check::wfcheck::check_well_formed
+  14:     0x7f6591ef1b41 - <unknown>
+  15:     0x7f6591f368ec - <unknown>
+  16:     0x7f6591e8d97b - rustc_query_system[c474eaec79a0a5e3]::query::plumbing::try_execute_query::<rustc_query_impl[7a93eecd4d1b6039]::DynamicConfig<rustc_data_structures[c943e11011ff1cf9]::vec_cache::VecCache<rustc_span[5de4b42a8775094e]::def_id::LocalDefId, rustc_middle[8ad51553b15b80bc]::query::erase::Erased<[u8; 1usize]>, rustc_query_system[c474eaec79a0a5e3]::dep_graph::graph::DepNodeIndex>, false, false, false>, rustc_query_impl[7a93eecd4d1b6039]::plumbing::QueryCtxt, false>
+  17:     0x7f65920547b2 - <unknown>
+  18:     0x7f6590d14617 - <unknown>
+  19:     0x7f6590d0df6f - <unknown>
+  20:     0x7f6590b798d7 - <unknown>
+  21:     0x7f6590c7de5d - rustc_hir_analysis[83a8b2249c0c2d04]::check::wfcheck::check_mod_type_wf
+  22:     0x7f6591ef1b11 - <unknown>
+  23:     0x7f6591f3668c - <unknown>
+  24:     0x7f6591e3fb66 - rustc_query_system[c474eaec79a0a5e3]::query::plumbing::try_execute_query::<rustc_query_impl[7a93eecd4d1b6039]::DynamicConfig<rustc_query_system[c474eaec79a0a5e3]::query::caches::DefaultCache<rustc_span[5de4b42a8775094e]::def_id::LocalModDefId, rustc_middle[8ad51553b15b80bc]::query::erase::Erased<[u8; 1usize]>>, false, false, false>, rustc_query_impl[7a93eecd4d1b6039]::plumbing::QueryCtxt, false>
+  25:     0x7f6592043282 - <unknown>
+  26:     0x7f6590d0e140 - <unknown>
+  27:     0x7f6590ba8b4e - <unknown>
+  28:     0x7f6590b9e837 - rustc_hir_analysis[83a8b2249c0c2d04]::check_crate
+  29:     0x7f658cbb8437 - rustc_interface[817d60015048b31b]::passes::analysis
+  30:     0x7f6591ef6901 - <unknown>
+  31:     0x7f6591f494b9 - <unknown>
+  32:     0x7f6591df2843 - rustc_query_system[c474eaec79a0a5e3]::query::plumbing::try_execute_query::<rustc_query_impl[7a93eecd4d1b6039]::DynamicConfig<rustc_query_system[c474eaec79a0a5e3]::query::caches::SingleCache<rustc_middle[8ad51553b15b80bc]::query::erase::Erased<[u8; 0usize]>>, false, false, false>, rustc_query_impl[7a93eecd4d1b6039]::plumbing::QueryCtxt, false>
+  33:     0x7f6592032da9 - <unknown>
+  34:     0x7f658c8f93af - <unknown>
+  35:     0x7f658c970ba9 - <unknown>
+  36:     0x7f658c95a178 - <unknown>
+  37:     0x7f658c916746 - <unknown>
+  38:     0x7f658c940992 - <unknown>
+  39:     0x7f658c938f26 - std[231170a795f74ec8]::sys::backtrace::__rust_begin_short_backtrace::<rustc_interface[817d60015048b31b]::util::run_in_thread_with_globals<rustc_interface[817d60015048b31b]::util::run_in_thread_pool_with_globals<rustc_interface[817d60015048b31b]::interface::run_compiler<(), rustc_driver_impl[b32b5edbc04620d3]::run_compiler::{closure#0}>::{closure#1}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}, ()>
+  40:     0x7f658c922d7f - <unknown>
+  41:     0x7f65936e125b - <unknown>
+  42:     0x7f658b89c874 - <unknown>
+  43:     0x7f658b929b0c - <unknown>
+  44:                0x0 - <unknown>
+
+
+rustc version: 1.85.1 (4eb161250 2025-03-15) (built from a source tarball)
+platform: x86_64-unknown-linux-gnu
+
+query stack during panic:
+#0 [check_well_formed] checking that `intrinsics` is well-formed
+#1 [check_mod_type_wf] checking that types are well-formed in module `intrinsics`
+#2 [analysis] running analysis passes on this crate
+end of query stack
