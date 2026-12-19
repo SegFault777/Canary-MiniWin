@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* windows.c -- the definitions of apps/notepad/windows.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "apps/notepad/windows.h"
+#include "apps/web/ctx.h"                 /* web_activate() */
 #include "drivers/console/vga.h"
 #include "drivers/input/hangul_ime.h"
 #include "kernel/types.h"

@@ -2,6 +2,11 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Builds with GCC 14** (1.1-alpha-15-w.1). GCC 14 turns "implicit declaration of function" from a warning into an error, and two files had been calling a function whose header they did not include since
+  1.1-alpha-15-u: `apps/notepad/windows.c` (`web_activate()`, apps/web/ctx.h) and `apps/startmenu_add.c` (`term_open_new()`, apps/terminal.h). GCC 13, which every build here ran on, let them through with a warning, so
+  `./build.sh` stopped at the first of them on a newer toolchain. Both now include the header. The whole tree was compiled for i386 and x86-64 with `-Werror=implicit-function-declaration -Werror=implicit-int
+  -Werror=int-conversion -Werror=incompatible-pointer-types` (the other things GCC 14 made errors): nothing else is left.
+
 * **MiniWin runs on x86-64, booted by UEFI** (1.1-alpha-15-w). The same sources build a 64-bit kernel (`tools/build_x86_64.sh`, `build-x86_64/`): `-m64` code in long mode, linked at 0x900000
   like the 32-bit one, with a 2 MB region (`MW_KERNEL_END` 0xB00000; `KERNEL.BIN` is a flat 860 KB binary, nothing is packed) and all the addresses the drivers use still below 4 GB, which is why their `u32` addresses
   did not have to change (the pointer-to-integer casts are the one warning class switched off, on purpose). What is new is the architecture layer: `src/arch/x86_64/` (the long-mode entry and exception

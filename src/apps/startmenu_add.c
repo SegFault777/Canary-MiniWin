@@ -7,6 +7,7 @@
 #include "apps/notepad/save.h"
 #include "apps/notepad/windows.h"
 #include "apps/progwin.h"
+#include "apps/terminal.h"                /* term_open_new() */
 #include "apps/web/ctx.h"
 #include "apps/web/fetch.h"
 #include "drivers/console/vga.h"
