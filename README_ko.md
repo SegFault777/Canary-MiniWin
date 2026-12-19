@@ -76,7 +76,7 @@ IPv4만, CPU 하나에 프로그램 창용 첫 선점형 스케줄러만(커널 
 
 ## 빌드
 
-`nasm`, 32비트를 만들 수 있는 `gcc`(64비트 데비안/우분투라면 `gcc-multilib`), `ld`, Pillow가 있는 `python3`(`python3-pil`)가 필요합니다.
+`nasm`, 32비트를 만들 수 있는 `gcc`(64비트 데비안/우분투라면 `gcc-multilib`), `ld`, Pillow가 있는 `python3`(`python3-pil`), 그리고 커널의 Rust 부분을 위한 `cargo`, `rustc`(1.75 이상), `rust-src`가 필요합니다. 데비안·우분투·WSL에서는 `sudo apt install nasm gcc-multilib python3-pil rustc cargo rust-src`입니다. `./build.sh`가 맨 처음 실행하는 `tools/check_tools.sh`가 빠진 것을 한꺼번에 알려 줍니다.
 
 ```bash
 ./build.sh && tools/install_all.sh                 # 두 번째 단계가 아이콘과 데모 프로그램을 이미지에 넣습니다

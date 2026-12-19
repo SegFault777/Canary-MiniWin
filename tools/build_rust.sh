@@ -15,7 +15,8 @@ OUT=${1:?usage: build_rust.sh OUT.a}
 TARGET=${MW_RUST_TARGET:-i686-miniwin}          # 1.1-alpha-15-w: x86_64-miniwin for the 64-bit kernel (config/arch/<target>.json)
 BUILD=${BUILD:-build}
 mkdir -p "$BUILD"
-command -v cargo >/dev/null 2>&1 || { echo "ERROR: cargo not found. Install it: apt install rustc cargo rust-src  (or rustup, see tools/build_rust.sh)" >&2; exit 1; }
+. tools/rust_path.sh                      # finds a rustup-installed cargo that is not on this shell's PATH
+command -v cargo >/dev/null 2>&1 || { echo "ERROR: cargo not found. Install it: sudo apt install rustc cargo rust-src  (or rustup, see tools/build_rust.sh; tools/check_tools.sh lists everything the build needs)" >&2; exit 1; }
 export RUSTC_BOOTSTRAP=1
 SYSROOT=$(rustc --print sysroot)
 SRC=$SYSROOT/lib/rustlib/src/rust

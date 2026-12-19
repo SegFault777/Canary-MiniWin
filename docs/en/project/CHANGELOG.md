@@ -2,6 +2,11 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **A build pre-flight check** (1.1-alpha-15-w.2). On a machine without Rust, `./build.sh` ran for a minute and died at step 3b with "cargo not found" -- after the 1.1-alpha-15-w.1 fix had let it get that far --
+  because the README listed `nasm`, `gcc-multilib` and Pillow but never said the kernel's Rust half needs `cargo`, `rustc` and `rust-src`. `tools/check_tools.sh` now runs before the first step and reports every missing
+  tool at once (nasm, python3 and Pillow, a gcc that builds 32-bit code, ld with elf_i386, objcopy, cargo, rustc 1.75 or newer, rust-src) with the one `apt install` line that fixes it; the README says the same.
+  `tools/rust_path.sh` also finds a rustup-installed cargo under `~/.cargo/bin` when the shell that runs the build does not have it on its PATH (a script, an IDE, `sudo -u`).
+
 * **Builds with GCC 14** (1.1-alpha-15-w.1). GCC 14 turns "implicit declaration of function" from a warning into an error, and two files had been calling a function whose header they did not include since
   1.1-alpha-15-u: `apps/notepad/windows.c` (`web_activate()`, apps/web/ctx.h) and `apps/startmenu_add.c` (`term_open_new()`, apps/terminal.h). GCC 13, which every build here ran on, let them through with a warning, so
   `./build.sh` stopped at the first of them on a newer toolchain. Both now include the header. The whole tree was compiled for i386 and x86-64 with `-Werror=implicit-function-declaration -Werror=implicit-int

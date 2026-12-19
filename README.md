@@ -87,7 +87,7 @@ is in [ROADMAP.md](docs/en/project/ROADMAP.md).
 
 ## Building
 
-You need `nasm`, a `gcc` that can build 32-bit code (on a 64-bit Debian/Ubuntu: `gcc-multilib`), `ld`, and `python3` with Pillow (`python3-pil`).
+You need `nasm`, a `gcc` that can build 32-bit code (on a 64-bit Debian/Ubuntu: `gcc-multilib`), `ld`, `python3` with Pillow (`python3-pil`), and, for the kernel's Rust half, `cargo`, `rustc` (1.75 or newer) and `rust-src`. On Debian, Ubuntu and WSL: `sudo apt install nasm gcc-multilib python3-pil rustc cargo rust-src`. `tools/check_tools.sh` (which `./build.sh` runs first) lists everything that is missing, all at once.
 
 ```bash
 ./build.sh && tools/install_all.sh                 # the second step puts the icons and the demo programs on the image

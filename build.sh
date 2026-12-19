@@ -16,6 +16,8 @@ cd "$(dirname "$0")"
 BUILD=${BUILD:-build}
 mkdir -p $BUILD
 
+tools/check_tools.sh || exit 1          # 1.1-alpha-15-w.2: every tool the build needs, checked once, up front
+
 echo "[1/5] Assembling bootloader (2 stages)..."
 # STAGE2_SECTORS is defined exactly once, here, and threaded into both
 # assembler invocations via -D -- boot.asm needs it to know how many
