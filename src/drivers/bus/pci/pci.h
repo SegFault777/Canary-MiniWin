@@ -23,20 +23,33 @@ static inline u32 pci_make_address(u8 bus, u8 slot, u8 func, u8 offset) {
          | ((u32)offset & 0xFC);
 }
 
+#ifdef MW_AARCH64
+/* 1.1-alpha-15-w: no ports on AArch64: configuration space is memory (ECAM, one 4 KB page per function). QEMU's virt machine with highmem=off puts it at 0x3F000000, 256 buses. */
+#define A64_ECAM 0x3F000000ul
+static inline volatile u32 *pci_ecam(u8 bus, u8 slot, u8 func, u8 offset) {
+    return (volatile u32 *)(A64_ECAM + ((unsigned long)bus << 20) + ((unsigned long)slot << 15) + ((unsigned long)func << 12) + (offset & 0xFCu));
+}
+static inline u32 pci_config_read32(u8 bus, u8 slot, u8 func, u8 offset) { return *pci_ecam(bus, slot, func, offset); }
+#else
 static inline u32 pci_config_read32(u8 bus, u8 slot, u8 func, u8 offset) {
     outl(PCI_CONFIG_ADDR, pci_make_address(bus, slot, func, offset));
     return inl(PCI_CONFIG_DATA);
 }
+#endif
 
 static inline u16 pci_config_read16(u8 bus, u8 slot, u8 func, u8 offset) {
     u32 v = pci_config_read32(bus, slot, func, offset & 0xFC);
     return (u16)(v >> ((offset & 2) * 8));
 }
 
+#ifdef MW_AARCH64
+static inline void pci_config_write32(u8 bus, u8 slot, u8 func, u8 offset, u32 value) { *pci_ecam(bus, slot, func, offset) = value; }
+#else
 static inline void pci_config_write32(u8 bus, u8 slot, u8 func, u8 offset, u32 value) {
     outl(PCI_CONFIG_ADDR, pci_make_address(bus, slot, func, offset));
     outl(PCI_CONFIG_DATA, value);
 }
+#endif
 
 typedef struct {
     u8 bus, slot, func;

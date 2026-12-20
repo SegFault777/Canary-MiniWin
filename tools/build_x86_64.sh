@@ -7,6 +7,7 @@
 # and the compat runtime stay 32-bit (they run in compatibility mode), so ./build.sh must have run first (generated/include/compat_rt_blob.h, build/os-image.img).
 set -e
 cd "$(dirname "$0")/.."
+tools/check_tools.sh uefi || exit 1
 BUILD=${BUILD:-build-x86_64}
 mkdir -p $BUILD
 [ -f generated/include/compat_rt_blob.h ] || { echo "ERROR: run ./build.sh first (it makes generated/include/compat_rt_blob.h and build/os-image.img)"; exit 1; }

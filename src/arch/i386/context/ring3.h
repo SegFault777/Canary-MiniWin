@@ -49,7 +49,7 @@ void mw_isr_80(void);
 void r3_init(void);
 
 /* The kernel's own segments (after a fault or an exit left ds/es at the program's 0x33). */
-#ifdef MW_X86_64
+#if defined(MW_X86_64) || defined(MW_AARCH64)
 static inline void r3_kernel_segs(void) { }        /* long mode ignores ds/es/fs/gs in the kernel, and reloading them with ring-0 selectors would null them on the way back to the program */
 #else
 static inline void r3_kernel_segs(void) {

@@ -40,6 +40,12 @@ last fixed region) against the RAM the BIOS reports (`INT 15h` `E801h`, saved at
 * **Big tables ride compressed.** The image has a hard 512 KB budget (the boot loader reads exactly 1024 sectors), so the Korean font
   is LZ4-compressed in the image and inflated into the region above ([lz.h](../../../src/lib/lz/lz.h)).
 
+## Where RAM starts (1.1-alpha-15-x)
+
+Every fixed address in `memmap.h` (and `VGA_BACKBUF_PHYS_ADDR`, `VGA_LUT_ADDR`, `MW_MM_FIRST_ADDR`, `MM_MAX_TOP`) is `MW_RAM_BASE` plus the number the tables here give: `MW_RAM_BASE` is 0 on a PC and 0x40000000 on AArch64's `virt`
+machine, so the layout is the same, moved. The notes at 0x504, 0x508, 0x9000 and 0x9200 (and `MW_BOOTSECT_COPY`, 0x7C00) are at the same offsets from it. The 64-bit x86 kernel has a 2 MB kernel region (`MW_KERNEL_END` 0xB00000 and the heap
+after it); the AArch64 kernel the same, from 0x40900000.
+
 ## Changing the map
 
 Add the region and its size in `memmap.h`, include an assert next to the others that it fits and does not overlap, use the named

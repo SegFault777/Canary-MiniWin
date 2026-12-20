@@ -41,7 +41,11 @@ void fatal_screen(const char *const *lines, int count) {
             }
         }
     }
+#ifdef MW_AARCH64
+    for (;;) { __asm__ volatile ("msr daifset, #0xf\n wfe"); }
+#else
     for (;;) { __asm__ volatile ("cli; hlt"); }
+#endif
 }
 
 /* A Rust panic (src/kernel/debug/panic.rs) is a kernel bug: stop with a named error screen. `file` is not NUL-terminated. */
@@ -106,15 +110,20 @@ __attribute__((noreturn, used)) void cpu_fault(const u32 *f) {   /* not static: 
 }
 
 /* ---- the interrupt descriptor table: 32 exception gates ---- */
-#if defined(MW_X86_64)
+#ifdef MW_AARCH64
+#elif defined(MW_X86_64)
 extern u64 isr_stub_table[32];
 #else
 extern u32 isr_stub_table[32];
 #endif
 
+#ifndef MW_AARCH64
 idt_gate_t idt_gates[0x81];       /* vectors 0-31: CPU exceptions; 0x80: the system call gate of ring-3 programs (ring3.h); the rest are not present */
 
-#if defined(MW_X86_64)
+#endif
+#ifdef MW_AARCH64
+void idt_init(void) { }                    /* the vectors are installed by kentry.S (a64_vectors_install) */
+#elif defined(MW_X86_64)
 void idt_set64(int vec, void (*handler)(void), u8 type, u8 ist) {
     u64 a = (u64)(unsigned long)handler;
     idt_gates[vec].off_lo = (u16)a; idt_gates[vec].sel = 0x08; idt_gates[vec].ist = ist; idt_gates[vec].type = type;

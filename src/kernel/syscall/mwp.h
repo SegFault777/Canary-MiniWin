@@ -79,9 +79,13 @@
  * would need to move to per-slot storage, but building that speculatively
  * now would just be dead weight. */
 /* (MWP_SYSCALL_TABLE_ADDR itself comes from mwp_abi.h; the assert below proves it equals memmap.h's) */
+#ifndef MW_AARCH64                                           /* (the SDK's constants are x86 addresses; this kernel runs no programs) */
 typedef char mw_assert_mwp_table_addr[(MWP_SYSCALL_TABLE_ADDR == MW_MWP_SYSCALL_ADDR) ? 1 : -1];
+#endif
 typedef char mw_assert_prog_fits_slot[(PROG_MAX_BYTES <= MW_MWP_END - MW_MWP_LOAD_ADDR) ? 1 : -1];     /* a program file never outgrows the loader's slot */
+#ifndef MW_AARCH64
 typedef char mw_assert_mwp_addrs[(MWP_LOAD_ADDR == 0x8F1000u && MWP_SYSCALL_TABLE_ADDR == 0x8F0000u) ? 1 : -1];
+#endif
 
 /* The table's layout lives in sdk/include/mwp_abi.h, shared with the program side -- see the comments there (and the version
  * history: version 2 arrived in 1.1-alpha-10). The fields are filled in by mwp_init() (the drawing and keyboard ones) and

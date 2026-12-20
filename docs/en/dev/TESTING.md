@@ -123,6 +123,13 @@ QEMU keeps running, with a QMP socket at `/tmp/mw_uefi_qmp.sock` that `tools/tes
 What it checks by hand today: the loader's lines, the desktop, a double click opening Notepad, text typed into it, a 32-bit program (HELLO.MWP, in compatibility mode) running with its clock and free RAM, and `lsusb`-style
 lines of the xHCI keyboard and tablet in the log. There is no golden set for the 64-bit kernel yet.
 
+## The AArch64 kernel (1.1-alpha-15-x)
+
+`tools/build_aarch64.sh` (after `./build.sh`; needs `aarch64-linux-gnu-gcc`, clang, lld, mtools -- `tools/check_tools.sh aarch64` lists what is missing) makes `build-aarch64/os-image-uefi.img`;
+`tools/test/qemu_aarch64.sh [disk] [seconds] [qemu args]` boots it on `qemu-system-aarch64` (`virt`, `highmem=off`, a Cortex-A72, AAVMF from `/usr/share/AAVMF`, `ramfb`, an NVMe disk, an e1000 network card, xHCI with a keyboard and a tablet) and leaves
+the serial log in `/tmp/mw_a64_serial.log`, a screenshot in `/tmp/mw_a64_screen.png` and QMP at `/tmp/mw_a64_qmp.sock` (drive it with `tools/test/qmp_input.py`, as for the x86-64 disk). By hand today: the loader's lines, the
+`[BOOT]` and `[USB]` lines, the desktop, a double click opening Notepad, text typed into it, and a double click on an external program (HELLO.MWP) answering with the refusal in the status line instead of crashing.
+
 ## Paging in QEMU (`tools/test/qemu_paging.sh`)
 
 Boots the image, starts `CRASHTST.MWP` (`sdk/examples/crash.c`) in a window and provokes, one fresh boot each, a write to address 0, a read

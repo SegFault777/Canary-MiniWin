@@ -27,7 +27,9 @@
  *
  * Needs: mm.h (page allocation), fatal.h (the IDT: gate 8 is replaced by the task gate), memmap.h (the stack). */
 
-#if defined(MW_X86_64)
+#ifdef MW_AARCH64
+#include "arch/aarch64/mm/paging.h"           /* 1.1-alpha-15-w: the AArch64 kernel has the MMU on but no guard pages or address spaces yet */
+#elif defined(MW_X86_64)
 #include "arch/x86_64/mm/paging.h"           /* 1.1-alpha-15-w: the 64-bit kernel has its own tables, TSS and address spaces */
 #else
 #define PG_P   1u

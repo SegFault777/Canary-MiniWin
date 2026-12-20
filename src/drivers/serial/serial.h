@@ -14,6 +14,13 @@
  * ============================================================ */
 #define COM1 0x3F8
 
+#ifdef MW_AARCH64
+/* 1.1-alpha-15-w: QEMU virt's PL011 UART at 0x09000000 (the firmware has set it up; transmitting needs nothing more) */
+#define A64_UART 0x09000000ul
+static inline void serial_init(void) { }
+static inline int serial_tx_ready(void) { return !(*(volatile u32 *)(A64_UART + 0x18) & 0x20u); }    /* UARTFR.TXFF clear */
+static inline void serial_putc(char c) { while (!serial_tx_ready()) { } *(volatile u32 *)A64_UART = (u32)(u8)c; }
+#else
 static inline void serial_init(void) {
     outb(COM1 + 1, 0x00);    /* disable interrupts */
     outb(COM1 + 3, 0x80);    /* enable DLAB (set baud rate divisor) */
@@ -32,6 +39,7 @@ static inline void serial_putc(char c) {
     while (!serial_tx_ready()) { }
     outb(COM1, (u8)c);
 }
+#endif
 
 static inline void serial_puts(const char *s) {
     while (*s) {

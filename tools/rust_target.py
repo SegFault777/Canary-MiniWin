@@ -30,6 +30,42 @@ def variants(spec):
                 j["features"] = ",".join(feats)
             yield j
 
+BUILTIN = {"aarch64": "aarch64-unknown-none-softfloat", "x86_64": "x86_64-unknown-none"}      # the targets rustc itself ships that are closest to ours: where its own spec says what its LLVM wants
+
+def accepts(path, env):
+    """Does this rustc take the spec, down to generating code for it? (`--print cfg` alone misses a data layout that differs from what LLVM expects: that is only found when code is made.)"""
+    r = subprocess.run(["rustc", "-Zunstable-options", "--print", "cfg", "--target", path], capture_output=True, text=True, env=env)
+    if r.returncode != 0:
+        return False, r.stderr.strip().split("\n")[0]
+    head = '#![feature(no_core, lang_items)]\n#![no_core]\n#![crate_type = "lib"]\n#![allow(internal_features)]\n'
+    sources = (head + '#[lang = "sized"] pub trait Sized {}\n',                                                          # older rustc: one lang item is enough
+               head + '#[lang = "pointee_sized"] pub trait PointeeSized {}\n#[lang = "meta_sized"] pub trait MetaSized: PointeeSized {}\n#[lang = "sized"] pub trait Sized: MetaSized {}\n')   # newer: sizedness has a hierarchy
+    err = ""
+    for src in sources:
+        r = subprocess.run(["rustc", "-Zunstable-options", "--target", path, "--emit=obj", "-o", os.devnull, "-"], input=src, capture_output=True, text=True, env=env)
+        if r.returncode == 0:
+            return True, ""
+        err = next((l for l in r.stderr.split("\n") if l.startswith("error")), r.stderr.strip().split("\n")[0])
+        if "data-layout" in r.stderr or "target specification" in r.stderr: break          # the spec is at fault, not the test source
+    return False, err
+
+def builtin_variants(spec, env):
+    """When no spelling of our own spec is accepted: take from rustc's built-in spec for the architecture the fields that depend on its LLVM -- data layout, features, ABI -- and keep the rest of ours."""
+    ref = BUILTIN.get(spec.get("arch", ""))
+    if not ref:
+        return
+    r = subprocess.run(["rustc", "-Zunstable-options", "--print", "target-spec-json", "--target", ref], capture_output=True, text=True, env=env)
+    if r.returncode != 0:
+        return
+    b = json.loads(r.stdout)
+    for ints in (True, False):
+        j = json.loads(json.dumps(spec))
+        for k in ("data-layout", "features", "abi", "rustc-abi", "max-atomic-width"):
+            if k in b: j[k] = b[k]
+        for k in ("target-pointer-width", "target-c-int-width"):
+            if k in j: j[k] = int(j[k]) if ints else str(j[k])
+        yield j
+
 def main():
     src, dst = sys.argv[1], sys.argv[2]
     spec = json.load(open(src))
@@ -38,10 +74,14 @@ def main():
     last = ""
     for j in variants(spec):
         json.dump(j, open(dst, "w"), indent=2)
-        r = subprocess.run(["rustc", "-Zunstable-options", "--print", "cfg", "--target", dst], capture_output=True, text=True, env=env)
-        if r.returncode == 0:
+        ok, last = accepts(dst, env)
+        if ok:
             return 0
-        last = r.stderr.strip().split("\n")[0]
+    for j in builtin_variants(spec, env):
+        json.dump(j, open(dst, "w"), indent=2)
+        ok, last = accepts(dst, env)
+        if ok:
+            return 0
     print("ERROR: this rustc (%s) refuses every form of %s: %s" % (subprocess.run(["rustc", "--version"], capture_output=True, text=True).stdout.strip(), src, last), file=sys.stderr)
     return 1
 

@@ -6,6 +6,10 @@
 #include "drivers/serial/serial.h"
 #include "kernel/types.h"
 #include "kernel/cpu.h"
+#ifdef MW_AARCH64
+/* 1.1-alpha-15-w: no ACPI tables to walk on QEMU's virt machine: power-off is a PSCI call (SYSTEM_OFF). */
+void acpi_poweroff(void) { mw_psci(0x84000008u); }
+#else
 
 static const u8 *acpi_scan(u32 from, u32 to) {
     for (u32 a = from; a + 20 <= to; a += 16) {
@@ -94,3 +98,4 @@ void acpi_poweroff(void) {
         outw(0x4004, 0x3400);      /* VirtualBox */
     }
 }
+#endif

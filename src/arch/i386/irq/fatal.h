@@ -33,7 +33,10 @@ extern int (*cpu_fault_hook)(const u32 *frame);
 
 __attribute__((noreturn, used)) void cpu_fault(const u32 *f);
 
-#if defined(MW_X86_64)
+#ifdef MW_AARCH64
+typedef struct { u32 unused; } idt_gate_t;                                    /* (no IDT: the exception vector table is in kentry.S) */
+static inline u32 cpu_read_cr2(void) { u64 v; __asm__ volatile ("mrs %0, far_el1" : "=r"(v)); return (u32)v; }       /* the faulting address (FAR_EL1) plays the part of CR2 */
+#elif defined(MW_X86_64)
 typedef struct { u16 off_lo, sel; u8 ist, type; u16 off_mid; u32 off_hi, zero; } __attribute__((packed)) idt_gate_t;     /* 1.1-alpha-15-w: a long-mode gate is 16 bytes */
 void idt_set64(int vec, void (*handler)(void), u8 type, u8 ist);
 static inline u32 cpu_read_cr2(void) { unsigned long v; __asm__ volatile ("mov %%cr2, %0" : "=r"(v)); return (u32)v; }
@@ -41,7 +44,9 @@ static inline u32 cpu_read_cr2(void) { unsigned long v; __asm__ volatile ("mov %
 typedef struct { u32 lo, hi; } idt_gate_t;
 static inline u32 cpu_read_cr2(void) { u32 v; __asm__ volatile ("movl %%cr2, %0" : "=r"(v)); return v; }
 #endif
+#ifndef MW_AARCH64
 extern idt_gate_t idt_gates[0x81];
+#endif
 
 void idt_init(void);
 

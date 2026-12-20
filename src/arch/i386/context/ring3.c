@@ -24,7 +24,9 @@ void mw_syscall_c(u32 *r);
 /* The CPU has switched to the kernel stack (esp0) and pushed ss, esp, eflags, cs, eip. pushal makes the register block mw_syscall_c() reads and
  * writes (edi esi ebp esp ebx edx ecx eax: r[0..7], eip r[8], cs r[9], eflags r[10]); cld because a program may have set the direction flag. The kernel
  * runs with ds = es = 0x10; the ring-3 selectors (0x33) are put back before the iret, or the CPU would zero them on the way out. */
-#if defined(MW_X86_64)
+#ifdef MW_AARCH64
+void r3_init(void) { }                                   /* 1.1-alpha-15-w: programs are x86 code: nothing to set up on AArch64 (apps/progwin.c refuses to start them) */
+#elif defined(MW_X86_64)
 /* 1.1-alpha-15-w: the long-mode gate. A 32-bit program (compatibility mode, CS 0x2B) executes int 0x80; the CPU switches to the kernel stack (TSS.rsp0) and pushes ss, rsp, rflags, cs, rip. The stub keeps the
  * program's registers in the same 32-bit block the i386 code builds with pushal (edi esi ebp esp ebx edx ecx eax = r[0..7], eip r[8], cs r[9], eflags r[10]) so mw_syscall_c() below is the
  * same function: it reads the arguments from, and writes the answer (r[7]) into, that block. The kernel never loads a data segment register, so the program's (0x33) are still in place for the iretq. */
@@ -169,7 +171,9 @@ static int r3_free(u32 p) {
 static void r3_enter(u32 eip, u32 esp) __attribute__((noreturn));
 
 static void r3_enter(u32 eip, u32 esp) {
-#if defined(MW_X86_64)
+#if defined(MW_AARCH64)
+    (void)eip; (void)esp;                                 /* never reached: no program can be started */
+#elif defined(MW_X86_64)
     __asm__ volatile (
         "mov $0x33, %%eax\n mov %%eax, %%ds\n mov %%eax, %%es\n mov %%eax, %%fs\n mov %%eax, %%gs\n"
         "push $0x33\n"                                                 /* ss: user data */

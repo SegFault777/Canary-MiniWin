@@ -10,7 +10,9 @@ u32 sysinfo_boot_s = 0;                            /* wall-clock seconds-of-day 
 
 /* ---- CPUID / TSC ---- */
 static int sysinfo_has_cpuid(void) {
-#if defined(MW_X86_64)
+#if defined(MW_AARCH64)
+    return 0;                                             /* no CPUID on this architecture */
+#elif defined(MW_X86_64)
     return 1;                                             /* every x86-64 CPU has CPUID */
 #else
     u32 f1, f2;                                           /* CPUID exists iff EFLAGS.ID (bit 21) can be flipped (see acpi.h) */

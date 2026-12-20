@@ -29,7 +29,11 @@ static const char *pci_class_name(u8 class_code) {
 void pci_scan(void) {
     pci_device_count = 0;
     serial_puts("[PCI] scanning...\n");
+#ifdef MW_AARCH64
+    const u32 bus_max = 16;      /* the ECAM window of QEMU virt (highmem=off) is 16 MB: 16 buses; beyond it the addresses are RAM */
+#else
     const u32 bus_max = 256;
+#endif
     for (u32 bus = 0; bus < bus_max; bus++) {
         for (u8 slot = 0; slot < 32; slot++) {
             for (u8 func = 0; func < 8; func++) {

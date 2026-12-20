@@ -122,6 +122,10 @@ static int pw_pick(int ring0_slot_user) {
 static const char *pw_pick_error(int r) { return r == -1 ? "A program is already running in a window." : "Too many programs are running (the limit is 4): close one first."; }
 
 const char *pw_launch_args(int slot, const char *name, const char *args) {
+#ifdef MW_AARCH64
+    (void)slot; (void)name; (void)args;
+    return "Programs are x86 code: they cannot run on AArch64 yet.";      /* 1.1-alpha-15-w: refuse up front instead of executing x86 bytes */
+#endif
     { int r = pw_pick(0); if (r < 0) return pw_pick_error(r); }
     mwp_entry_fn entry = mwp_load(slot);
     if (!entry) return mwp_load_error ? mwp_load_error : "Failed to load or run.";

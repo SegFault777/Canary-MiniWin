@@ -18,11 +18,15 @@ extern int mw_timer_on;
 static inline u32 pit_delta(u16 last, u16 now) {          /* ticks elapsed from `last` to `now` (it counts DOWN, and wraps at the reload value) */
     return last >= now ? (u32)(last - now) : (u32)last + pit_reload - now;
 }
+#ifdef MW_AARCH64
+u16 pit_read(void);                            /* 1.1-alpha-15-w: no PIT here: the generic timer's counter, scaled to the PIT's 1,193,182 Hz and made to count down like it (delay.c) */
+#else
 static inline u16 pit_read(void) {
     outb(0x43, 0x00);                          /* latch channel 0's count */
     u16 lo = inb(0x40);
     u16 hi = inb(0x40);
     return (u16)(lo | (hi << 8));
 }
+#endif
 void delay_ms(u32 ms);
 #endif

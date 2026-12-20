@@ -42,7 +42,11 @@
 /* 1.1-alpha-15-w: where RAM starts. On a PC it starts at 0 and every address below is an absolute one, as it always was; on AArch64 (QEMU's virt machine) RAM starts at
  * 0x40000000 and the same layout is placed that far up. Sizes are unaffected. The BIOS loader's notes in "low memory" (the RAM size at +0x9200, the video mode block at
  * +0x9000, the installation's base and id at +0x504/+0x508) are at the same offsets from MW_RAM_BASE: the UEFI loaders leave them there. */
+#ifdef MW_AARCH64
+#define MW_RAM_BASE       0x40000000u
+#else
 #define MW_RAM_BASE       0x00000000u
+#endif
 #define MW_BIOS_RAMKB     (MW_RAM_BASE + 0x9200u)       /* u32: the top of RAM in KB (absolute: RAM_BASE/1024 + its size) */
 #define MW_BIOS_VBE       (MW_RAM_BASE + 0x9000u)       /* the VBE mode info block (vga.c) */
 #define MW_KERNEL_BASE    (MW_RAM_BASE + 0x00900000u)

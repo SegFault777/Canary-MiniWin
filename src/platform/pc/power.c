@@ -14,8 +14,12 @@
  * BIOSes and boot sectors have used this exact trick since long before
  * ACPI existed, and it still works in QEMU and on real hardware alike. */
 void system_restart(void) {
+#ifdef MW_AARCH64
+    mw_psci(0x84000009u);        /* PSCI SYSTEM_RESET: no keyboard controller here */
+#else
     while (inb(0x64) & 0x02) { } /* wait for the input buffer to clear */
     outb(0x64, 0xFE);
+#endif
     for (;;) { mw_cpu_halt(); } /* belt-and-suspenders, in case the pulse didn't take */
 }
 

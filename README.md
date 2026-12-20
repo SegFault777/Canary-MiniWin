@@ -93,6 +93,8 @@ You need `nasm`, a `gcc` that can build 32-bit code (on a 64-bit Debian/Ubuntu: 
 ./build.sh && tools/install_all.sh                 # the second step puts the icons and the demo programs on the image
 ./build.sh && tools/install_all.sh --no-demos      # without GREETER and the SDK examples (an empty /progs)
 THEME=dark ./build.sh && tools/install_all.sh      # another look (src/ui/themes/<name>.h)
+tools/build_x86_64.sh                             # the 64-bit kernel and a UEFI disk (after the build above; needs clang, lld, mtools)
+tools/build_aarch64.sh                            # the AArch64 kernel for QEMU's virt machine and its UEFI disk (also gcc-aarch64-linux-gnu)
 ```
 
 `install_all.sh` makes the two images to hand out: **`build/os-image.iso`** (the default: the whole system as a live disk, at most 5 MB; boot it and

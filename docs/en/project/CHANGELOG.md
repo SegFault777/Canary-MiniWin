@@ -2,6 +2,22 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **MiniWin runs on AArch64** (1.1-alpha-15-x), on QEMU's `virt` machine, booted by UEFI (AAVMF). `tools/build_aarch64.sh` builds the kernel with `aarch64-linux-gnu-gcc` from the same sources
+  (`-DMW_AARCH64`, `src/arch/aarch64/`): `kentry.S` (stack, `.bss`, MMU, exception vectors), `mmu.c` (an identity map in four 1 GB blocks with the right memory types: device, RAM write-back cached, device),
+  `vectors.c` (the fault report through the same `cpu_fault()` screen as the x86 kernels, and a 1 kHz tick from the ARM generic timer through the GICv2), `bootnote.c`, and a `paging` that says "no" honestly
+  (no guard pages, no read-only image and no address spaces yet). The UEFI loader is the one of 15-w with an AArch64 half (`src/arch/aarch64/boot/handoff.c`, `BOOTAA64.EFI`): the firmware's page tables
+  mark the kernel's memory no-execute, so the loader writes the kernel back to memory, switches the MMU and caches off and branches; the kernel makes its own tables. RAM starts at 0x40000000 there, so the fixed
+  memory map of the x86 kernel is placed that far up: `MW_RAM_BASE` (0 on a PC) is added to every fixed address in `memmap.h`, `vga.h` and `mm.h`, and the notes the BIOS loader leaves in low memory (the RAM size,
+  the video mode, the installation's base and id) are read at the same offsets from it (`MW_BIOS_RAMKB`, `MW_BIOS_VBE`). No I/O ports exist on AArch64: `inb`/`outb` read back "nothing there", which is what the drivers
+  for PC-only hardware (the PS/2 controller, IDE, the floppy controller, the PIC) already treat as an absent device; PCI configuration is read through ECAM (0x3F000000, 16 buses), the serial port is the PL011, the
+  clock the PL031, power-off and reset are PSCI calls, and the busy-wait delays run from the generic timer's counter. What works, checked on QEMU: the desktop at 640x480 on the firmware's frame buffer (QEMU's `ramfb`),
+  the NVMe disk with the MiniWin volume, the font pack, the xHCI controller with a USB keyboard and tablet, the clock, Notepad and the other built-in windows, and an e1000 network card (QEMU's `virt` offers virtio-net by default, which this kernel has no driver for: `qemu_aarch64.sh` asks for the e1000) that gets its address by DHCP.
+  **Programs do not run**: `.MWP` files are x86 machine code, so `pw_launch_args()` refuses them with a message instead of executing them. Also new: `tools/check_tools.sh uefi|aarch64` checks the extra tools
+  (clang, lld-link, mtools, the cross compiler) before those builds start, and `tools/rust_target.py` now makes the AArch64 Rust target spec work with rustc 1.75 to 1.97 (it generates code once to see whether the spec's
+  data layout is what that LLVM wants, and takes the fields that depend on it from rustc's own `aarch64-unknown-none-softfloat` when it is not).
+  Not done: programs (an AArch64 SDK or an emulator), guard pages and a read-only kernel, address spaces, USB mass storage and the network not tried, AHCI as the boot disk (the firmware has no driver for it: NVMe or
+  USB), a PCI window above 4 GB (`highmem=off`), the GICv3, real hardware, the Raspberry Pi and other boards, device trees.
+
 * **A stray file removed** (1.1-alpha-15-w.4). 1.1-alpha-15-w.3 committed `rustc-ice-<date>.txt`, a crash report rustc had written into the work tree during a test run on a mismatched toolchain. It is deleted and
   `rustc-ice-*.txt` is in `.gitignore`.
 

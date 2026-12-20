@@ -9,6 +9,7 @@
 #include "kernel/types.h"
 #include "ui/window.h"
 
+#ifndef MW_AARCH64                                  /* (the AArch64 tick is arch/aarch64/irq/vectors.c) */
 #ifdef MW_X86_64
 /* 1.1-alpha-15-w: the long-mode version. The CPU has pushed rip, cs, rflags (and rsp, ss when it came from ring 3). The C handler wants the 32-bit frame layout of the i386 kernel -- only the
  * cs slot (f[11]) is read -- so the stub builds a zeroed one with the real cs in it. 9 registers pushed + 8 bytes already there keeps the stack 16-byte aligned for the call. */
@@ -94,3 +95,4 @@ void timer_irq_init(void) {
     irq_restore(fl);
     __asm__ volatile ("sti" : : : "memory");
 }
+#endif

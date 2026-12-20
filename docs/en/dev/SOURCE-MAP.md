@@ -75,6 +75,13 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/arch/x86_64/entry/kentry.asm` | The 64-bit kernel's first instructions: its own GDT, the stack, `.bss`, `kmain()`; the CPU exception stubs that hand `cpu_fault()` the same 13-word frame the i386 kernel builds. |
 | `src/arch/x86_64/mm/paging.c` | x86-64 paging: the same promises as arch/i386/mm/paging.c over four levels, a program's own PML4, the TSS and the MMIO window for registers above 4 GB. |
 | `src/arch/x86_64/mm/paging.h` | The x86-64 side of arch/i386/mm/paging.h (included by it when MW_X86_64 is defined). |
+| `src/arch/aarch64/boot/bootnote.c` | AArch64: the loader's boot information turned into the notes the drivers read in "low memory" (RAM size, video mode block, installation base and id). |
+| `src/arch/aarch64/boot/handoff.c` | The AArch64 half of the UEFI loader: PL011 debug output, the numbers the kernel is built for, the copy, cache maintenance, MMU off and the branch. |
+| `src/arch/aarch64/entry/kentry.S` | The AArch64 kernel's first instructions and its exception vector table: stack, `.bss`, MMU, vectors, `kmain()`; the fault and IRQ entry stubs. |
+| `src/arch/aarch64/irq/vectors.c` | Vectors installed, the fault report through `cpu_fault()`, and the 1 kHz tick (generic timer + GICv2). |
+| `src/arch/aarch64/mm/mmu.c` | The identity map in 1 GB blocks (device / normal / device) and the MMU switched on. |
+| `src/arch/aarch64/mm/paging.c` | The AArch64 definitions of arch/aarch64/mm/paging.h: no guard pages or address spaces yet. |
+| `src/arch/aarch64/mm/paging.h` | The AArch64 side of arch/i386/mm/paging.h (included by it when MW_AARCH64 is defined). |
 | `src/arch/i386/context/coro.c` | The definitions of arch/i386/context/coro.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/arch/i386/context/coro.h` | One function: switch the CPU from one stack to another. |
 | `src/arch/i386/context/ring3.c` | The definitions of arch/i386/context/ring3.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |

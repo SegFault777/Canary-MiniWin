@@ -3,6 +3,7 @@
 # check_tools.sh -- the build's pre-flight check (1.1-alpha-15-w.2): looks for every tool ./build.sh and tools/install_all.sh need BEFORE the first step runs, and reports ALL that are missing at once
 # with the one command that installs them, instead of letting the build die at the first (nasm in step 1, a 32-bit gcc in step 3, cargo in step 3b, ...). Exit status 0 = everything is there.
 # The packages are Debian/Ubuntu names (also what WSL gives you). Not checked here: what only the tests need (QEMU, xorriso, cryptography, ...); tools/ci/setup.sh installs those too.
+WHAT=("$@")                       # (kept: the version parsing below uses `set --`)
 cd "$(dirname "$0")/.."
 # shellcheck source=tools/rust_path.sh
 . tools/rust_path.sh
@@ -37,8 +38,26 @@ if need_cmd rustc "builds the Rust half of the kernel" rustc; then
     [ -d "$src/library/core" ] || { notes+=("the Rust standard library sources (rust-src) are missing: cargo builds 'core' for MiniWin's own target from them"); add rust-src; }
 fi
 
+# What the UEFI builds add (1.1-alpha-15-w/x): `check_tools.sh uefi` for tools/build_x86_64.sh, `check_tools.sh aarch64` for tools/build_aarch64.sh (which implies uefi): the loader is made by clang + lld-link,
+# the disk by mtools (a FAT system partition without root), the AArch64 kernel by a cross compiler.
+for what in "${WHAT[@]:-}"; do
+    case "$what" in
+        uefi|aarch64)
+            need_cmd clang "compiles the UEFI loader" clang
+            need_cmd lld-link "links the UEFI loader (a PE image)" lld
+            need_cmd mformat "makes the FAT system partition of the UEFI disk" mtools
+            need_cmd mcopy "copies the loader and the kernel into it" mtools
+            need_cmd mmd "makes its directories" mtools;;
+    esac
+    if [ "$what" = aarch64 ]; then
+        need_cmd aarch64-linux-gnu-gcc "compiles the AArch64 kernel (a cross compiler)" gcc-aarch64-linux-gnu
+        need_cmd aarch64-linux-gnu-ld "links it" binutils-aarch64-linux-gnu
+        need_cmd aarch64-linux-gnu-objcopy "makes the flat binary" binutils-aarch64-linux-gnu
+    fi
+done
+
 if [ ${#notes[@]} -eq 0 ]; then exit 0; fi
-echo "ERROR: ./build.sh cannot run yet. What is missing:" >&2
+echo "ERROR: the build cannot run yet. What is missing:" >&2
 for n in "${notes[@]}"; do echo "  - $n" >&2; done
 echo "" >&2
 echo "On Debian, Ubuntu or WSL, one command installs all of it:" >&2

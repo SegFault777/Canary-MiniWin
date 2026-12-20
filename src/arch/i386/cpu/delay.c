@@ -18,6 +18,13 @@ u32 mw_preempts = 0;                        /* times the timer took the CPU from
 
 int mw_timer_on = 0;
 
+#ifdef MW_AARCH64
+u16 pit_read(void) {
+    u64 cnt, frq; __asm__ volatile ("mrs %0, cntvct_el0\n mrs %1, cntfrq_el0" : "=r"(cnt), "=r"(frq));
+    u64 t = (cnt / frq) * 1193182ull + ((cnt % frq) * 1193182ull) / frq;                 /* PIT ticks since the counter started (no 128-bit maths: there is no libgcc here) */
+    return (u16)(pit_reload - 1u - (u32)(t % pit_reload));
+}
+#endif
 void delay_ms(u32 ms) {
     u32 want = ms * 1193u + ms / 5u;           /* ticks: ms * 1193.18 */
     u32 got = 0;

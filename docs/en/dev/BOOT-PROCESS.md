@@ -141,6 +141,15 @@ kernel: it finds the boot disk by the base and id in the MiniWin partition's boo
 first 4 GB again, four levels deep, with 4 KB pages below 1 GB of RAM; registers above 4 GB (a 64-bit BAR) are reached through `pg_map_mmio()`, a window at 0x40000000. **Programs** are 32-bit and run in compatibility mode
 (code selector 0x2B, data 0x33, DPL 3); `int 0x80` is a 64-bit gate whose stub saves the registers in the 32-bit layout `mw_syscall_c()` has always read, so the SDK and the ABI are unchanged.
 Build and try it: `tools/build_x86_64.sh` (after `./build.sh`), then `tools/test/qemu_uefi.sh build-x86_64/os-image-uefi.img` (QEMU with OVMF; the serial log and a screenshot are left in /tmp).
+## UEFI and the AArch64 kernel (1.1-alpha-15-x)
+
+The same loader source (`src/boot/uefi/loader.c`) is built as `BOOTAA64.EFI` (`tools/build_uefi.sh aarch64`) and started from `\\EFI\\BOOT\\BOOTAA64.EFI`. It reads the same `KERNEL.BIN` and `BOOT.CFG` and picks a GOP mode the
+same way, with one difference that matters on `virt`: only a linear frame buffer is any use, and the firmware offers one only for QEMU's `ramfb` (virtio-gpu's modes are "Blt only"). RAM starts at 0x40000000 (`MW_RAM_BASE`), the kernel
+is copied to 0x40900000 and the boot information to 0x40009300. `src/arch/aarch64/boot/handoff.c` then does what x86-64 does not have to: EDK II maps the memory the kernel was copied to as no-execute and leaves its caches on, so the
+loader cleans and invalidates the copied range to the point of coherency, turns the MMU and the data and instruction caches off (SCTLR_EL1 or _EL2) and branches with x0 = the boot information. `kentry.S` sets the stack, clears `.bss`,
+builds the page tables (`mmu.c`) and turns the MMU on, installs the vectors and calls `a64_boot_note()`, which writes the loader's facts to the places the drivers read (the same "BIOS notes", `MW_RAM_BASE` higher), then `kmain()`.
+The boot disk must be one the firmware can read: NVMe (the kernel has a driver for it) or USB; AAVMF has no AHCI driver. `tools/test/qemu_aarch64.sh` starts it (`-machine virt,highmem=off -cpu cortex-a72`, AAVMF, `ramfb`, NVMe, xHCI).
+
 ## Memory the kernel lives in
 
 Kernel image + `.bss` + stack must fit **below `0x9FC00`** (the end of conventional memory) starting at `0x10000`:

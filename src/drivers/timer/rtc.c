@@ -14,6 +14,20 @@ int compute_weekday(int y, int m, int d) {
     return (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7;
 }
 
+#ifdef MW_AARCH64
+/* 1.1-alpha-15-w: QEMU virt's PL031 real-time clock (0x09010000): its data register counts seconds since 1970-01-01 UTC. */
+void rtc_read(rtc_time_t *out) {
+    u32 t = *(volatile u32 *)0x09010000ul;
+    u32 days = t / 86400u, rem = t % 86400u;
+    out->hour = (int)(rem / 3600u); out->minute = (int)(rem % 3600u / 60u); out->second = (int)(rem % 60u);
+    out->weekday = (int)((days + 4u) % 7u);                      /* 1970-01-01 was a Thursday */
+    i32 z = (i32)days + 719468; i32 era = z / 146097; u32 doe = (u32)(z - era * 146097);        /* days -> civil date (Howard Hinnant's algorithm) */
+    u32 yoe = (doe - doe / 1460u + doe / 36524u - doe / 146096u) / 365u;
+    i32 y = (i32)yoe + era * 400; u32 doy = doe - (365u * yoe + yoe / 4u - yoe / 100u), mp = (5u * doy + 2u) / 153u;
+    out->day = (int)(doy - (153u * mp + 2u) / 5u + 1u); out->month = (int)(mp < 10u ? mp + 3u : mp - 9u); out->year = y + (out->month <= 2);
+}
+void rtc_write(const rtc_time_t *t) { (void)t; }                 /* (the PL031 of QEMU is set from the host) */
+#else
 void rtc_read(rtc_time_t *out) {
     /* Wait out any in-progress update so we don't catch the clock
      * mid-tick and read a torn value -- bounded, same busy-wait
@@ -64,6 +78,7 @@ void rtc_read(rtc_time_t *out) {
 /* The clock as the FAT/DOS packed stamp mwfs.h stores in an inode (see "modified time" there). The RTC is read as the
  * hardware has it (no timezone offset): a file's stamp should not change when the user moves the clock setting. 0 means
  * "the RTC is unusable" (a year before 2000 cannot be packed), which MiniFiles shows as a dash. */
+#endif
 u32 rtc_dos_stamp(void) {
     rtc_time_t t;
     rtc_read(&t);
@@ -112,6 +127,7 @@ static rtc_time_t rtc_apply_offset(rtc_time_t t, int offset_hours) {
     return t;
 }
 
+#ifndef MW_AARCH64
 void rtc_write(const rtc_time_t *t) {
     for (u32 i = 0; i < 1000000 && cmos_update_in_progress(); i++) { }
     u8 b = cmos_read(0x0B);
@@ -126,4 +142,5 @@ void rtc_write(const rtc_time_t *t) {
     cmos_write(0x06, wd); cmos_write(0x07, day); cmos_write(0x08, mon); cmos_write(0x09, yr);
     cmos_write(0x0B, (u8)(b & ~0x80));
 }
+#endif
 

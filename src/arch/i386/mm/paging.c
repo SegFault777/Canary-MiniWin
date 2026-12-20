@@ -6,7 +6,7 @@
 #include "kernel/types.h"
 #include "mm/heap/mm.h"
 
-#ifndef MW_X86_64
+#if !defined(MW_X86_64) && !defined(MW_AARCH64)
 extern u8 _kernel_start[];                /* linker/i386/link.ld: where the kernel (unpacked by the boot loader) starts */
 
 extern u8 _ro_end[];                     /* linker/i386/link.ld: end of the kernel's code + constants, page aligned */
