@@ -2,6 +2,7 @@
 /* rtl8139.c -- the definitions of drivers/net/rtl8139.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "drivers/net/rtl8139.h"
 #include "arch/i386/cpu/io.h"
+#include "arch/i386/cpu/delay.h"
 #include "arch/i386/mm/memmap.h"
 #include "drivers/bus/pci/pci.h"
 #include "drivers/net/nic.h"
@@ -38,11 +39,8 @@ static int rtl8139_send(const u8 *frame, u16 len) {
      * stomp a slot that's still in flight. This is a busy-wait like
      * everything else in this kernel, not a real timeout in seconds. */
     u32 tsd = 0;
-    for (u32 i = 0; i < 200000; i++) {
-        tsd = inl(rtl_io_base + RTL_TSD0 + (u16)(slot * 4));
-        if (tsd & 0x8000) return 1;                     /* TOK: the card says it went out */
-        if (tsd & 0x40000000u) break;                   /* TABT: transmit aborted, no point waiting */
-    }
+    (void)MW_WAIT_US(((tsd = inl(rtl_io_base + RTL_TSD0 + (u16)(slot * 4))) & (0x8000u | 0x40000000u)) != 0, 50000);      /* TOK or TABT, within 50 ms (a time limit, not an iteration count: 1.1-alpha-15-y) */
+    if (tsd & 0x8000) return 1;                         /* TOK: the card says it went out */
     /* No TOK: the frame did NOT (verifiably) leave. This used to fall out of the loop and return 1
      * anyway, so TCP booked a lost segment as sent. Report the failure; the slot is simply rewritten
      * from scratch the next time the round-robin comes back to it (TSAD+TSD are set per send). */
@@ -125,9 +123,7 @@ int rtl8139_init(void) {
     outb(rtl_io_base + RTL_CONFIG1, 0x00); /* power on */
 
     outb(rtl_io_base + RTL_CR, RTL_CR_RST); /* software reset */
-    for (u32 i = 0; i < 1000000; i++) {
-        if (!(inb(rtl_io_base + RTL_CR) & RTL_CR_RST)) break;
-    }
+    if (!MW_WAIT_US(!(inb(rtl_io_base + RTL_CR) & RTL_CR_RST), 100000)) serial_puts("[RTL8139] the card did not finish its reset in 100 ms\n");     /* (the datasheet: about 10 ms at most) */
 
     rtl_rx_offset = 0;
     rtl_tx_next = 0;

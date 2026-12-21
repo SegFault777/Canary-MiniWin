@@ -2,6 +2,7 @@
 /* mouse.c -- the definitions of drivers/input/mouse.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "drivers/input/mouse.h"
 #include "arch/i386/cpu/io.h"
+#include "drivers/serial/serial.h"
 #include "kernel/types.h"
 
 int mouse_dx = 0;
@@ -62,6 +63,7 @@ int mouse_abs_y = 0;
 int mouse_abs_valid = 0;
 
 void mouse_init(void) {
+    if (!ps2_present()) { serial_puts("[MOUSE] no PS/2 controller (USB-only machine): skipped\n"); return; }
     /* Tell the PS/2 controller "yes, there is in fact a rodent attached" */
     ps2_write_cmd(0xA8);
 

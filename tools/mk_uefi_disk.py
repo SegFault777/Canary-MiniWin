@@ -42,6 +42,7 @@ def main():
     ap.add_argument("out"); ap.add_argument("--loader", required=True); ap.add_argument("--loader-name", default="BOOTX64.EFI")
     ap.add_argument("--kernel", required=True); ap.add_argument("--volume", required=True)
     ap.add_argument("--esp-mb", type=int, default=8); ap.add_argument("--id", type=int, default=0x55454649)
+    ap.add_argument("--poison", action="store_true", help="BOOT.CFG poison=1: the loader fills the free RAM with 0xA5 first (a test for kernels that assume zeroed memory)")
     a = ap.parse_args()
 
     vol = bytearray(open(a.volume, "rb").read())
@@ -55,7 +56,7 @@ def main():
     total = vol_first + vol_sectors + 2048 + 33                              # room behind the volume, then the backup GPT
     with tempfile.TemporaryDirectory() as td:
         esp = os.path.join(td, "esp.img")
-        make_esp(esp, a.esp_mb, a.loader, a.loader_name, a.kernel, "base=%d id=%d\n" % (vol_first, a.id))
+        make_esp(esp, a.esp_mb, a.loader, a.loader_name, a.kernel, "base=%d id=%d\n" % (vol_first, a.id) + ("poison=1\n" if a.poison else ""))
         esp_data = open(esp, "rb").read()
     disk = bytearray(total * SECTOR)
     disk[esp_first * SECTOR: esp_first * SECTOR + len(esp_data)] = esp_data

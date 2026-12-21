@@ -27,6 +27,7 @@ extern const u64 mw_ram_start;                                        /* arch: t
 static EFI_SYSTEM_TABLE *ST;
 static EFI_BOOT_SERVICES *BS;
 static mw_bootinfo_t bi;
+static int poison_ram;                                                /* BOOT.CFG "poison=1": fill the free RAM with 0xA5 before the kernel starts (see poison_free_ram) */
 static UINT8 memmap_buf[96 * 1024];                                   /* the firmware's memory map (OVMF's is about 10 KB; real machines have a few hundred entries) */
 
 /* ---- tiny helpers (no libc: clang may still emit calls to these) ---- */
@@ -116,8 +117,10 @@ static void load_cfg(void) {                                          /* \MINIWI
         const char *key = 0; u32 *dst = 0;
         if (t[i] == 'b' && t[i + 1] == 'a' && t[i + 2] == 's' && t[i + 3] == 'e' && t[i + 4] == '=') { key = "base"; dst = &bi.vol_base; i += 5; }
         else if (t[i] == 'i' && t[i + 1] == 'd' && t[i + 2] == '=') { key = "id"; dst = &bi.vol_id; i += 3; }
+        else if (t[i] == 'p' && t[i + 1] == 'o' && t[i + 2] == 'i' && t[i + 3] == 's' && t[i + 4] == 'o' && t[i + 5] == 'n' && t[i + 6] == '=') { key = "poison"; dst = &bi.flags; i += 7; }
         if (!key) continue;
         u32 v = 0; while (t[i] >= '0' && t[i] <= '9') v = v * 10u + (u32)(t[i++] - '0');
+        if (dst == &bi.flags) { poison_ram = v != 0; continue; }
         *dst = v;
     }
     say("[MiniWin UEFI] volume at sector "); say_hex(bi.vol_base); say(", install id "); say_hex(bi.vol_id); say("\n");
@@ -169,6 +172,24 @@ static void measure_ram(UINTN total, UINTN dsz, int verbose) {                  
     if (cur - mw_ram_start < mw_ram_min_bytes) die("not enough contiguous RAM for the kernel and its heap");
 }
 
+/* A real machine does not hand the kernel RAM full of zeros; QEMU does, and a kernel tested only there can come to depend on it without anyone noticing. With `poison=1` in BOOT.CFG the loader fills every page the
+ * firmware reports as free (EfiConventionalMemory, inside the range the kernel will own) with 0xA5 -- before the boot services end, so nothing in use is touched. A kernel that works after that does not assume
+ * its memory starts out zero. (Memory the firmware has used, and the kernel's own region, keep what they had: the kernel clears its .bss itself.) */
+static void poison_free_ram(UINTN total, UINTN dsz) {
+    UINT64 filled = 0;
+    for (UINTN off = 0; off + dsz <= total; off += dsz) {
+        const EFI_MEMORY_DESCRIPTOR *d = (const EFI_MEMORY_DESCRIPTOR *)(memmap_buf + off);
+        if (d->Type != EfiConventionalMemory) continue;
+        UINT64 s = d->PhysicalStart, e = s + (d->NumberOfPages << 12);
+        if (s < mw_ram_start) s = mw_ram_start;
+        if (e > bi.ram_top) e = bi.ram_top;
+        for (UINT64 a = s; a + 8 <= e; a += 8) *(volatile UINT64 *)(UINTN)a = 0xA5A5A5A5A5A5A5A5ull;
+        if (e > s) filled += e - s;
+    }
+    bi.flags |= 1;
+    say("[MiniWin UEFI] poison: "); say_hex(filled >> 20); say(" MB of free RAM filled with 0xA5\n");
+}
+
 static void find_acpi(void) {
     for (UINTN i = 0; i < ST->NumberOfTableEntries; i++) {
         const EFI_GUID *g = &ST->ConfigurationTable[i].VendorGuid;
@@ -192,6 +213,7 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
     UINTN key, dsz, total;
     if (EFI_IS_ERR(get_map(&key, &dsz, &total))) die("cannot read the memory map");
     measure_ram(total, dsz, 1);                                        /* (this one talks; the ones below must not: printing can change the map and spoil the key) */
+    if (poison_ram) poison_free_ram(total, dsz);
     say("[MiniWin UEFI] leaving the boot services\n");
     for (int tries = 0; tries < 8; tries++) {                          /* the map changes when the firmware allocates: ask again until ExitBootServices accepts the key */
         if (EFI_IS_ERR(get_map(&key, &dsz, &total))) die("cannot read the memory map");

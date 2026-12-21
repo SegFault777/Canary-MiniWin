@@ -38,6 +38,24 @@
 #include "ui/scroll_targets.h"
 #include "ui/startmenu.h"
 #include "ui/window.h"
+#include "platform/acpi/tables.h"
+#include "kernel/bootinfo.h"
+#ifdef MW_AARCH64
+#include "arch/aarch64/boot/platform.h"
+extern const mw_bootinfo_t *mw_bootinfo;
+#endif
+
+/* Where the firmware put the ACPI root pointer: the UEFI loader's boot information has it (include/kernel/bootinfo.h); a BIOS boot has none (0: acpi_tables_init() scans the BIOS areas). */
+static u64 mw_boot_rsdp(void) {
+#if defined(MW_AARCH64)
+    return mw_bootinfo && mw_bootinfo->magic == MW_BOOTINFO_MAGIC ? mw_bootinfo->acpi_rsdp : 0;
+#elif defined(MW_X86_64)
+    const mw_bootinfo_t *b = (const mw_bootinfo_t *)(unsigned long)MW_BOOTINFO_ADDR;
+    return b->magic == MW_BOOTINFO_MAGIC ? b->acpi_rsdp : 0;
+#else
+    return 0;
+#endif
+}
 
 /* The three biggest tables were static arrays (58 KB of the 125 KB .bss, in the 640 KB of conventional memory the kernel shares with its
  * stack). They live on the heap now, allocated before anything can use them. */
@@ -71,6 +89,12 @@ void kernel_boot(void) {
     /* The PCI bus has to be known before the disk is: the BIOS may have booted us from an AHCI SATA disk (or, later, a SCSI
      * controller), and those are PCI devices the storage layer finds through this list. (It also dumps every device over
      * serial, which is how real hardware IDs get confirmed before a driver is written against them.) */
+    /* ACPI first (1.1-alpha-15-y): what the firmware says about the machine -- where the interrupt controllers, the PCI configuration window and the clocks are -- is read before anything uses a default. */
+    acpi_tables_init(mw_boot_rsdp());
+    mw_timebase_init();          /* a clock from what the tables say the machine has (HPET, PM timer, the ARM counter), checked to count: delays and time limits use it from here on */
+#ifdef MW_AARCH64
+    a64_platform_init();         /* the UART, ECAM window, GIC and timer interrupt the tables describe (platform.c); QEMU virt's values for what they do not */
+#endif
     pci_scan();
 
     /* Where does THIS installation live? The boot loader left two numbers at fixed low addresses (src/arch/i386/boot/boot.asm):

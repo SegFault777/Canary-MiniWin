@@ -100,6 +100,11 @@ static void io_wait(void) {}
 #include "host_crypto_all.h"
 #include "../../src/drivers/timer/rtc.c"
 #include "../../src/drivers/storage/ata.c"
+/* 1.1-alpha-15-y: delay.c keeps a time base (it reads the ACPI tables' facts and masks interrupts while it updates its counter): the test has no interrupts and no ACPI machine */
+u32 irq_save(void) { return 0; }
+void irq_restore(u32 f) { (void)f; }
+#include "platform/acpi/tables.h"
+const acpi_info_t *acpi_info(void) { static acpi_info_t none; return &none; }
 #include "../../src/arch/i386/cpu/delay.c"
 #include "../../src/drivers/bus/pci/pci.c"
 #include "../../src/drivers/storage/atapi.c"

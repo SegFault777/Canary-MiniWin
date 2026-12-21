@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* rtc.c -- the definitions of drivers/timer/rtc.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "platform/acpi/tables.h"
 #include "drivers/timer/rtc.h"
 #include "kernel/types.h"
 
@@ -16,8 +17,22 @@ int compute_weekday(int y, int m, int d) {
 
 #ifdef MW_AARCH64
 /* 1.1-alpha-15-w: QEMU virt's PL031 real-time clock (0x09010000): its data register counts seconds since 1970-01-01 UTC. */
+/* The PL031 sits at QEMU virt's address; a real machine describes its clock in the DSDT, which this kernel does not interpret. So the address is checked before it is trusted: a PrimeCell peripheral
+ * carries its identity in the last registers (PeriphID 0xFE0..0xFEC: part number 0x031, designer ARM; PrimeCellID 0xFF0..0xFFC: 0x0D 0xF0 0x05 0xB1). Anything else there -- other hardware, or nothing
+ * (a read of an unmapped address can be a fatal bus error on real hardware, so the probe is also skipped when the firmware's tables did not describe this machine as QEMU virt) -- means no clock:
+ * 2000-01-01 00:00:00. */
+static int pl031_present(void) {
+    static int known = -1;
+    if (known < 0) {
+        const acpi_info_t *a = acpi_info();
+        if (!(a->ok && a->oem[0] == 'B' && a->oem[1] == 'O' && a->oem[2] == 'C' && a->oem[3] == 'H' && a->oem[4] == 'S')) { known = 0; return 0; }     /* not QEMU's tables: do not touch an address that is only QEMU's */
+        volatile u32 *r = (volatile u32 *)0x09010000ul;
+        known = (r[0xFE0 / 4] & 0xFF) == 0x31 && (r[0xFE4 / 4] & 0xF0) == 0x10 && (r[0xFF0 / 4] & 0xFF) == 0x0D && (r[0xFF4 / 4] & 0xFF) == 0xF0 && (r[0xFF8 / 4] & 0xFF) == 0x05 && (r[0xFFC / 4] & 0xFF) == 0xB1;
+    }
+    return known;
+}
 void rtc_read(rtc_time_t *out) {
-    u32 t = *(volatile u32 *)0x09010000ul;
+    u32 t = pl031_present() ? *(volatile u32 *)0x09010000ul : 946684800u;
     u32 days = t / 86400u, rem = t % 86400u;
     out->hour = (int)(rem / 3600u); out->minute = (int)(rem % 3600u / 60u); out->second = (int)(rem % 60u);
     out->weekday = (int)((days + 4u) % 7u);                      /* 1970-01-01 was a Thursday */

@@ -6,7 +6,7 @@
 DISK=${1:-build-aarch64/os-image-uefi.img}; WAIT=${2:-25}; shift 2 2>/dev/null || shift $#
 CODE=/usr/share/AAVMF/AAVMF_CODE.fd; VARS=/tmp/mw_a64_vars.fd
 cp /usr/share/AAVMF/AAVMF_VARS.fd $VARS; rm -f /tmp/mw_a64_serial.log /tmp/mw_a64_qmp.sock
-qemu-system-aarch64 -machine virt,highmem=off -cpu cortex-a72 -m ${MW_RAM:-512} -display none -serial file:/tmp/mw_a64_serial.log -qmp unix:/tmp/mw_a64_qmp.sock,server,nowait \
+qemu-system-aarch64 -machine virt,highmem=off${MW_GIC:+,gic-version=$MW_GIC} -cpu cortex-a72 -m ${MW_RAM:-512} -display none -serial file:/tmp/mw_a64_serial.log -qmp unix:/tmp/mw_a64_qmp.sock,server,nowait \
     -drive if=pflash,format=raw,readonly=on,file=$CODE -drive if=pflash,format=raw,file=$VARS \
     -device ramfb \
     -drive file=$DISK,format=raw,if=none,id=d0 -device nvme,drive=d0,serial=miniwin \

@@ -116,6 +116,11 @@ static u8 fake_bootsect[512];
 static void *kmalloc(u32 n) { return malloc(n); }
 static int kfree(void *p) { free(p); return 0; }
 static void append_str(char *b, u32 *n, u32 cap, const char *s) { while (*s && *n + 1 < cap) b[(*n)++] = *s++; b[*n] = 0; }
+/* 1.1-alpha-15-y: delay.c keeps a time base (it reads the ACPI tables' facts and masks interrupts while it updates its counter): the test has no interrupts and no ACPI machine */
+u32 irq_save(void) { return 0; }
+void irq_restore(u32 f) { (void)f; }
+#include "platform/acpi/tables.h"
+const acpi_info_t *acpi_info(void) { static acpi_info_t none; return &none; }
 #include "../../src/arch/i386/cpu/delay.c"
 #include "../../src/drivers/timer/rtc.c"
 #include "../../src/drivers/bus/pci/pci.c"

@@ -41,5 +41,5 @@ PY
 echo "  KERNEL.BIN: $(stat -c%s $BUILD/KERNEL.BIN) bytes"
 echo "[5/5] UEFI loader and disk..."
 tools/build_uefi.sh x86_64 $BUILD/BOOTX64.EFI 2>&1 | grep -v 'align specified'
-python3 tools/mk_uefi_disk.py $BUILD/os-image-uefi.img --loader $BUILD/BOOTX64.EFI --kernel $BUILD/KERNEL.BIN --volume build/os-image.img
+python3 tools/mk_uefi_disk.py $BUILD/os-image-uefi.img ${MW_POISON:+--poison} --loader $BUILD/BOOTX64.EFI --kernel $BUILD/KERNEL.BIN --volume build/os-image.img
 echo "Build complete: $BUILD/os-image-uefi.img"

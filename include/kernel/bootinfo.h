@@ -29,7 +29,7 @@ typedef struct {
     u64 acpi_rsdp;                  /* the ACPI RSDP from the UEFI configuration table, 0 = none */
     u64 dtb;                        /* AArch64: the flattened device tree, 0 = none */
     u32 arch;                       /* 1 = x86-64 UEFI, 2 = AArch64 UEFI */
-    u32 pad1;
+    u32 flags;                      /* loader -> kernel: bit 0 = the free RAM was filled with 0xA5 (BOOT.CFG poison=1) */
 } mw_bootinfo_t;
 
 #endif

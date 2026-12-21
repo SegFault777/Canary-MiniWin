@@ -141,6 +141,15 @@ kernel: it finds the boot disk by the base and id in the MiniWin partition's boo
 first 4 GB again, four levels deep, with 4 KB pages below 1 GB of RAM; registers above 4 GB (a 64-bit BAR) are reached through `pg_map_mmio()`, a window at 0x40000000. **Programs** are 32-bit and run in compatibility mode
 (code selector 0x2B, data 0x33, DPL 3); `int 0x80` is a 64-bit gate whose stub saves the registers in the 32-bit layout `mw_syscall_c()` has always read, so the SDK and the ABI are unchanged.
 Build and try it: `tools/build_x86_64.sh` (after `./build.sh`), then `tools/test/qemu_uefi.sh build-x86_64/os-image-uefi.img` (QEMU with OVMF; the serial log and a screenshot are left in /tmp).
+## What the firmware tells the kernel, and how the kernel checks it (1.1-alpha-15-y)
+
+Right after the serial port and the exception table, `kernel_boot()` reads the **ACPI tables** (`platform/acpi/tables.h`): the RSDP address from the UEFI loader's boot information (a BIOS boot scans the EBDA and 0xE0000..0xFFFFF), the
+checksums, the XSDT or RSDT, every table's signature, length and checksum; a table that fails is skipped with a line on the serial port. Then `mw_timebase_init()` picks the clock (ARM counter, HPET, ACPI PM timer, else the PIT) and
+verifies that it counts; on AArch64 `a64_platform_init()` takes the UART, ECAM window, GIC, timer interrupt and PSCI conduit from the tables (platform.c), and PCI is scanned with those. The timer starts later (`timer_irq_init`): on
+x86-64 the local APIC timer, calibrated for 10 ms against the clock, with the 8259s masked and the PIT as the fallback; on AArch64 the generic timer through the GICv2 or GICv3. **Each tick source is then checked for 50 ms** and the serial
+log gets `[TIMER] tick check ...`; the x86-64 kernel also sends the PIT through the I/O APIC for 20 ms (`[APIC] I/O APIC self-check`). The `[ACPI]`, `[TIME]`, `[APIC]`, `[GIC]`, `[PLAT]` and `[TIMER]` lines of a boot are the quickest way
+to see what a machine told the kernel. `BOOT.CFG` can carry `poison=1`: the UEFI loader then fills all the free RAM with 0xA5 before the kernel starts (see TESTING.md).
+
 ## UEFI and the AArch64 kernel (1.1-alpha-15-x)
 
 The same loader source (`src/boot/uefi/loader.c`) is built as `BOOTAA64.EFI` (`tools/build_uefi.sh aarch64`) and started from `\\EFI\\BOOT\\BOOTAA64.EFI`. It reads the same `KERNEL.BIN` and `BOOT.CFG` and picks a GOP mode the

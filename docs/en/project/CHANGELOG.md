@@ -2,6 +2,30 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Strict about the machine, not just the emulator** (1.1-alpha-15-y). QEMU forgives what a real machine does not: RAM full of zeros, a PIT and a PS/2 controller that are always there, devices at addresses the
+  kernel knew by heart, a wait loop that is long enough because the emulator is fast. What changed:
+  * **ACPI tables are read, checked and used** (`src/platform/acpi/tables.c`, not an AML interpreter and not uACPI/ACPICA: those are 20,000 to 100,000 lines for a feature the kernel needs a dozen fields of). The RSDP
+    comes from the UEFI loader (or, on a BIOS boot, from a scan of the BIOS areas), is checksummed, and the RSDT/XSDT is walked with every pointer, length and checksum validated; a table that fails is skipped and
+    reported, never followed. The facts the kernel needs go into one structure: the MADT's interrupt controllers (local APIC, I/O APICs, source overrides; the ARM GIC and its version), the MCFG's PCI window, the SPCR's
+    serial console, the GTDT's timer interrupt, the FADT's power registers, boot flags and "hardware-reduced" bit, the HPET. `tools/test/run_host_acpi.sh` builds tables byte by byte and checks every offset and every
+    rejection (31 checks). The 32-bit BIOS kernel reads only the FADT and the HPET: it has a 512 KB budget.
+  * **AArch64 no longer knows QEMU's addresses by heart** (`src/arch/aarch64/boot/platform.c`): the UART (SPCR), PCI's ECAM window and bus count (MCFG), the GIC distributor and its CPU interface or redistributors
+    (MADT), the timer interrupt (GTDT) and whether PSCI is called by HVC or SMC (FADT) are taken from the tables; what the firmware does not describe keeps the QEMU value and the serial log says so. **GICv3** is
+    supported besides GICv2 (system-register CPU interface, the redistributor found by its affinity and woken with a time limit). The RTC's PL031 address is verified by its PrimeCell ID registers, and not touched
+    at all unless the tables are QEMU's. An MADT GICC field read from the wrong offset was caught by the boot-time tick check described below, not by a person.
+  * **x86-64 gets the APIC** (`src/arch/x86_64/irq/apic.c`): the local APIC (xAPIC in memory and x2APIC in MSRs: firmware on bigger machines leaves the CPU in the second mode) and its timer, calibrated against the ACPI
+    clock, are the tick; the 8259s are masked completely and the PIT is the fallback. The I/O APIC is reset with every input masked and `apic_route_isa()` programs an input honouring the MADT's overrides; the
+    boot-time self-check sends the PIT through it for 20 ms and reports how many interrupts arrived.
+  * **Time is measured in time** (`mw_timebase_init()`, `mw_time_us()`, `mw_delay_us()` and `MW_WAIT_US(cond, us)` in `delay.h`): the clock is the ARM generic counter, the HPET or the ACPI PM timer (the first that counts;
+    otherwise the PIT as before), and nine "wait for the device" loops that counted iterations (the e1000 and RTL8139 reset and transmit waits, the PS/2 controller, the ACPI power-off) now have time limits, with the
+    waits the hardware manuals ask for (5 ms after an e1000 reset). `delay_ms()` uses the same clock. A machine without an 8042 (the FADT says so, or the port reads as empty) skips PS/2 instead of waiting for it.
+  * **Nothing is taken on trust at boot**: after the tick is started the kernel waits 50 ms by the clock and checks that the interrupt arrived about 50 times (GIC, local APIC); a silent timer is reported and,
+    on x86-64, replaced by the PIT. `BOOT.CFG` `poison=1` (`MW_POISON=1 tools/build_x86_64.sh` or `build_aarch64.sh`) makes the UEFI loader fill every free page of RAM with 0xA5 before the kernel starts, to find code that
+    assumes zeroed memory (the kernel's `.bss` is cleared by the kernel itself).
+  Not done: the kernel's fixed memory map is still fixed (it is relocated by `MW_RAM_BASE`, not computed: its DMA buffers, back buffer and arenas are at addresses `memmap.h` lists); cache maintenance for DMA on AArch64
+  (ACPI platforms of the server class are cache-coherent by specification, and a board that is not needs a device tree this kernel does not read); the AML interpreter (the `_S5` package is still found by pattern; a clock or a
+  device that only the DSDT describes is not found); MSI/MSI-X; using the I/O APIC for a driver; SMP; real hardware. The 32-bit BIOS kernel has no APIC (no budget left).
+
 * **MiniWin runs on AArch64** (1.1-alpha-15-x), on QEMU's `virt` machine, booted by UEFI (AAVMF). `tools/build_aarch64.sh` builds the kernel with `aarch64-linux-gnu-gcc` from the same sources
   (`-DMW_AARCH64`, `src/arch/aarch64/`): `kentry.S` (stack, `.bss`, MMU, exception vectors), `mmu.c` (an identity map in four 1 GB blocks with the right memory types: device, RAM write-back cached, device),
   `vectors.c` (the fault report through the same `cpu_fault()` screen as the x86 kernels, and a 1 kHz tick from the ARM generic timer through the GICv2), `bootnote.c`, and a `paging` that says "no" honestly

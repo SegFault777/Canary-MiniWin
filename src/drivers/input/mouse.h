@@ -3,6 +3,8 @@
 #define MOUSE_H
 #include "kernel/types.h"
 #include "arch/i386/cpu/io.h"
+#include "arch/i386/cpu/delay.h"
+#include "platform/acpi/tables.h"
 
 /* mouse.h -- the mouse: initialises the auxiliary device of the i8042 controller and decodes its 3-byte packets into movement
  * and button state, by polling. A USB mouse or tablet (usb/hid.h) reports through mouse_usb_report()/mouse_usb_abs() below
@@ -12,19 +14,33 @@
 #define PS2_STATUS  0x64
 #define PS2_CMD     0x64
 
+/* Is there an 8042 PS/2 controller at all? A machine built to Intel's legacy-free design has none (USB only), and says so in the FADT (IAPC_BOOT_ARCH bit 1, valid from FADT revision 3);
+ * where the tables do not say, an empty I/O bus reads all ones. Nothing here may wait for a controller that is not there: the answer is asked once and every PS/2 routine below asks it first. */
+static inline int ps2_present(void) {
+    static int cached = -1;
+    if (cached < 0) {
+        const acpi_info_t *a = acpi_info();
+#ifdef MW_AARCH64
+        cached = 0;                                          /* no I/O ports at all */
+#else
+        if (a->ok && a->has_fadt && a->fadt_rev >= 3 && !(a->iapc_boot_arch & 2u)) cached = 0;
+        else cached = inb(PS2_STATUS) != 0xFF;
+#endif
+    }
+    return cached;
+}
+
+/* The controller's own timing is a few microseconds; a slow or wedged one is given a fifth of a second, which is far more than Linux's i8042 driver allows per byte (50 us * 10000 polls = 0.5 s for a whole command). */
 static inline void ps2_wait_input_clear(void) {
-    /* Spin until the controller says "yeah okay, go ahead and write."
-     * The timeout exists so we don't sit here forever like an idiot if
-     * the hardware never answers. */
-    int timeout = 100000;
-    while ((inb(PS2_STATUS) & 0x02) && timeout--) { }
+    u8 s = 0;
+    if (!ps2_present()) return;
+    (void)MW_WAIT_US((s = inb(PS2_STATUS)) == 0xFF || !(s & 0x02), 200000);
 }
 
 static inline void ps2_wait_output_full(void) {
-    /* Same deal but for reading: wait for the controller to actually
-     * have something for us before we go grabbing garbage off the bus. */
-    int timeout = 100000;
-    while (!(inb(PS2_STATUS) & 0x01) && timeout--) { }
+    u8 s = 0;
+    if (!ps2_present()) return;
+    (void)MW_WAIT_US((s = inb(PS2_STATUS)) == 0xFF || (s & 0x01), 200000);
 }
 
 static inline void ps2_write_cmd(u8 cmd) {

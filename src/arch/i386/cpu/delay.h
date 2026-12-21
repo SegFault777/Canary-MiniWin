@@ -29,4 +29,26 @@ static inline u16 pit_read(void) {
 }
 #endif
 void delay_ms(u32 ms);
+
+/* 1.1-alpha-15-y: a real clock, and waits that are measured in time -------------------------------------------------------------------------------------------------------------------------------
+ * The PIT above is the 8254 of 1981: the PCs the kernel runs on have it only because a chipset keeps one for compatibility, and a machine that follows Intel's legacy-free design does not. The
+ * firmware tells us what the machine has to measure time with (ACPI: the HPET table, the FADT's power-management timer; the CPU itself on ARM), and mw_timebase_init() -- called once the ACPI tables are
+ * read -- picks the first of: the ARM generic counter, the HPET, the ACPI PM timer, and otherwise stays on the PIT. It checks that the clock it chose really counts, and says which it took on the serial port.
+ *   mw_time_us()   microseconds since mw_timebase_init() (or 0 on the PIT fallback: use the millisecond tick there); must be called at least every few seconds to stay right across the counter's wrap --
+ *                  the timer interrupt does it every millisecond
+ *   mw_delay_us()  wait at least this long (a hardware manual says "at least 10 ms": this is how it is kept)
+ *   MW_WAIT_US(cond, us)   re-evaluate `cond` until it is true (result 1) or `us` microseconds have passed (result 0) -- the form every "wait for the device" loop should take instead of counting iterations,
+ *                          because an iteration count is a speed test of the CPU: three million `pause`s are a few milliseconds on one machine and half a second on another. */
+void mw_timebase_init(void);
+u64 mw_time_us(void);
+void mw_delay_us(u32 us);
+int mw_timebase_ready(void);
+const char *mw_timebase_name(void);
+u32 mw_timebase_hz(void);
+#define MW_WAIT_US(cond, us) ({ int mw_ok_ = 0; u64 mw_t0_ = mw_time_us(); u32 mw_n_ = 0; \
+        for (;;) { if (cond) { mw_ok_ = 1; break; } \
+                   if (mw_timebase_ready() ? (mw_time_us() - mw_t0_ >= (u64)(us)) : (++mw_n_ > (us))) break; \
+                   if (!mw_timebase_ready()) delay_us_pit_(1); } \
+        mw_ok_; })
+void delay_us_pit_(u32 us);       /* (the PIT-only fallback of the above; not for direct use) */
 #endif

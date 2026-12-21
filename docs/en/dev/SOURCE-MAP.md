@@ -71,10 +71,14 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/arch/i386/boot/stage2.asm` | MiniWin Bootloader -- Stage 2 Stage 1 (src/arch/i386/boot/boot.asm) is squeezed into the MBR's unforgiving 512-byte budget and can only just barely load THIS file off disk before running... |
 | `src/boot/uefi/efi.h` | The few UEFI definitions the boot loader needs, written out by hand (no gnu-efi, no EDK II). |
 | `src/boot/uefi/loader.c` | MiniWin's UEFI boot loader: graphics mode, KERNEL.BIN and BOOT.CFG from the system partition, the memory map, ExitBootServices, then the architecture's handoff. |
+| `src/platform/acpi/tables.c` | The ACPI table reader: RSDP, RSDT/XSDT, every checksum and length, and the MADT/MCFG/SPCR/GTDT/FADT/HPET facts in one structure (acpi_info_t). |
+| `src/platform/acpi/tables.h` | Its interface and the rules it follows (what is checked, what is skipped, what it is not). |
 | `src/arch/x86_64/boot/handoff.c` | The x86-64 half of the UEFI loader (1.1-alpha-15-w): the debug serial port, the numbers the 64-bit kernel is built for, and the jump -- an identity map of 4 GB, the BIOS loader's notes in low memory, the kernel copied to its address. |
 | `src/arch/x86_64/entry/kentry.asm` | The 64-bit kernel's first instructions: its own GDT, the stack, `.bss`, `kmain()`; the CPU exception stubs that hand `cpu_fault()` the same 13-word frame the i386 kernel builds. |
 | `src/arch/x86_64/mm/paging.c` | x86-64 paging: the same promises as arch/i386/mm/paging.c over four levels, a program's own PML4, the TSS and the MMIO window for registers above 4 GB. |
 | `src/arch/x86_64/mm/paging.h` | The x86-64 side of arch/i386/mm/paging.h (included by it when MW_X86_64 is defined). |
+| `src/arch/x86_64/irq/apic.c` | The local APIC (xAPIC and x2APIC) and its timer, calibrated against the ACPI clock; the I/O APIC (all inputs masked, `apic_route_isa()` with the MADT's overrides) and its boot self-check. |
+| `src/arch/x86_64/irq/apic.h` | The interface of apic.c; what the APIC is for and what is not done. |
 | `src/arch/aarch64/boot/bootnote.c` | AArch64: the loader's boot information turned into the notes the drivers read in "low memory" (RAM size, video mode block, installation base and id). |
 | `src/arch/aarch64/boot/handoff.c` | The AArch64 half of the UEFI loader: PL011 debug output, the numbers the kernel is built for, the copy, cache maintenance, MMU off and the branch. |
 | `src/arch/aarch64/entry/kentry.S` | The AArch64 kernel's first instructions and its exception vector table: stack, `.bss`, MMU, vectors, `kmain()`; the fault and IRQ entry stubs. |
@@ -82,6 +86,8 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/arch/aarch64/mm/mmu.c` | The identity map in 1 GB blocks (device / normal / device) and the MMU switched on. |
 | `src/arch/aarch64/mm/paging.c` | The AArch64 definitions of arch/aarch64/mm/paging.h: no guard pages or address spaces yet. |
 | `src/arch/aarch64/mm/paging.h` | The AArch64 side of arch/i386/mm/paging.h (included by it when MW_AARCH64 is defined). |
+| `src/arch/aarch64/boot/platform.c` | Where the AArch64 devices are, from the ACPI tables (SPCR, MCFG, MADT, GTDT, FADT), with QEMU virt's values as reported fallbacks. |
+| `src/arch/aarch64/boot/platform.h` | The device addresses a64_platform_init() fills in. |
 | `src/arch/i386/context/coro.c` | The definitions of arch/i386/context/coro.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/arch/i386/context/coro.h` | One function: switch the CPU from one stack to another. |
 | `src/arch/i386/context/ring3.c` | The definitions of arch/i386/context/ring3.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |

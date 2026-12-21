@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* e1000.c -- the definitions of drivers/net/e1000.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "kernel/cpu.h"
+#include "arch/i386/cpu/delay.h"
 #include "drivers/net/e1000.h"
 #include "arch/i386/mm/memmap.h"
 #include "drivers/bus/pci/pci.h"
@@ -52,13 +53,10 @@ static int e1000_send(const u8 *frame, u16 len) {
     /* Poll (bounded) for the card to mark this descriptor done, same
      * "don't trust a promise, wait for the receipt" approach as the
      * RTL8139 driver's send(). */
-    for (u32 i = 0; i < 200000; i++) {
-        /* volatile: the NIC writes this byte behind the compiler's back. Read through a plain lvalue,
-         * the compiler reuses the `status = 0` it stored a few lines up and never looks again -- the
-         * old loop could NEVER see DD, always burned all 200000 iterations, and only "worked" because
-         * it returned success regardless. */
-        if (*(volatile u8 *)&e1000_tx_ring[slot].status & E1000_TXD_STAT_DD) return 1;   /* descriptor done: it went out */
-    }
+    /* volatile: the NIC writes this byte behind the compiler's back. Read through a plain lvalue, the compiler reuses the `status = 0` it stored a few lines up and never looks again -- the old loop
+     * could NEVER see DD, always burned all its iterations, and only "worked" because it returned success regardless. 1.1-alpha-15-y: a time limit (50 ms: a frame is on the wire in microseconds)
+     * instead of 200000 reads, which is a quarter of a second on one machine and 5 ms on another. */
+    if (MW_WAIT_US(*(volatile u8 *)&e1000_tx_ring[slot].status & E1000_TXD_STAT_DD, 50000)) return 1;   /* descriptor done: it went out */
     /* No DD bit: not (verifiably) transmitted. Used to return success regardless, so the layers above
      * recorded a lost frame as sent. The descriptor is rebuilt from scratch on its next use. */
     serial_puts("[E1000] TX not completed, frame reported as failed\n");
@@ -109,9 +107,8 @@ int e1000_init(void) {
      * sequence completes. A bounded busy-wait loop covers this the same
      * way the rest of this kernel waits on hardware. */
     e1000_write32(E1000_REG_CTRL, e1000_read32(E1000_REG_CTRL) | E1000_CTRL_RST);
-    for (u32 i = 0; i < 1000000; i++) {
-        if (!(e1000_read32(E1000_REG_CTRL) & E1000_CTRL_RST)) break;
-    }
+    delay_ms(5);                                  /* the 8254x manual: the reset takes effect within a millisecond or so; Linux waits 5 ms before touching the card again */
+    if (!MW_WAIT_US(!(e1000_read32(E1000_REG_CTRL) & E1000_CTRL_RST), 100000)) serial_puts("[E1000] the card did not finish its reset in 100 ms\n");
 
     /* Disable every interrupt source -- polled driver, same philosophy
      * as RTL8139's. Reading ICR afterward clears any latched causes

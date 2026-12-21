@@ -130,6 +130,15 @@ lines of the xHCI keyboard and tablet in the log. There is no golden set for the
 the serial log in `/tmp/mw_a64_serial.log`, a screenshot in `/tmp/mw_a64_screen.png` and QMP at `/tmp/mw_a64_qmp.sock` (drive it with `tools/test/qmp_input.py`, as for the x86-64 disk). By hand today: the loader's lines, the
 `[BOOT]` and `[USB]` lines, the desktop, a double click opening Notepad, text typed into it, and a double click on an external program (HELLO.MWP) answering with the refusal in the status line instead of crashing.
 
+## Strictness checks (1.1-alpha-15-y)
+
+* `tools/test/run_host_acpi.sh` -- the ACPI reader on tables built byte by byte: every field offset, every rejection (bad checksum, wrong signature, a length past the end, an entry above 4 GB, a thousand bogus entries,
+  an MADT entry that overruns). Add a case here whenever the reader learns a table; a field read from the wrong offset (it happened once: the GICC base) would otherwise only show up on hardware.
+* **Poison**: `MW_POISON=1 tools/build_x86_64.sh` (or `build_aarch64.sh`) makes a disk whose `BOOT.CFG` has `poison=1`: the UEFI loader fills every page the firmware calls free with 0xA5 first. A kernel that boots, runs
+  Notepad and opens MiniFiles from that state does not assume zeroed RAM; anything that goes wrong only there is an uninitialised-memory bug.
+* The boot log's own checks: `[TIMER] tick check` (about 50 interrupts in 50 ms), `[APIC] I/O APIC self-check` (about 20), and the `[TIME] time base:` line. `qemu-system-x86_64 -machine q35,hpet=off` leaves only the ACPI PM timer;
+  `qemu-system-aarch64 ... -machine virt,highmem=off,gic-version=3` (`MW_GIC=3 tools/test/qemu_aarch64.sh`) runs the GICv3 path.
+
 ## Paging in QEMU (`tools/test/qemu_paging.sh`)
 
 Boots the image, starts `CRASHTST.MWP` (`sdk/examples/crash.c`) in a window and provokes, one fresh boot each, a write to address 0, a read

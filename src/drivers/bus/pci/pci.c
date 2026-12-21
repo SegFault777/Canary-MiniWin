@@ -30,7 +30,7 @@ void pci_scan(void) {
     pci_device_count = 0;
     serial_puts("[PCI] scanning...\n");
 #ifdef MW_AARCH64
-    const u32 bus_max = 16;      /* the ECAM window of QEMU virt (highmem=off) is 16 MB: 16 buses; beyond it the addresses are RAM */
+    const u32 bus_max = a64_pci_buses;   /* the buses the ECAM window covers (MCFG; QEMU virt highmem=off: 16); beyond it the addresses are RAM */
 #else
     const u32 bus_max = 256;
 #endif

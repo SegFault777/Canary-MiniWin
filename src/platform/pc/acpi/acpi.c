@@ -2,6 +2,8 @@
 /* acpi.c -- the definitions of platform/pc/acpi/acpi.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "platform/pc/acpi/acpi.h"
 #include "arch/i386/cpu/io.h"
+#include "arch/i386/cpu/delay.h"
+#include "platform/acpi/tables.h"
 #include "arch/i386/mm/paging.h"
 #include "drivers/serial/serial.h"
 #include "kernel/types.h"
@@ -55,39 +57,48 @@ static int acpi_under_hypervisor(void) {
     return (c >> 31) & 1;                                             /* "running under a hypervisor" */
 }
 
-/* Tries to power the machine off. Returns only if every method failed. */
+/* The S5 ("soft off") sequence, once the FADT's registers and the DSDT's _S5 package are known. */
+static int acpi_s5_off(u16 pm1a, u16 pm1b, u16 smi, u8 enable, const u8 *dsdt) {
+    u16 typa, typb;
+    if (!dsdt || !pm1a || !acpi_table_ok(dsdt, "DSDT") || !acpi_find_s5(dsdt, &typa, &typb)) return 0;
+    if (!(inw(pm1a) & 1) && smi && enable) {                      /* not in ACPI mode yet: ask the firmware (SMI) to switch */
+        outb(smi, enable);
+        (void)MW_WAIT_US(inw(pm1a) & 1, 3000000);                 /* the ACPI specification allows the firmware up to 3 seconds to switch modes */
+    }
+    serial_puts("[ACPI] S5 power-off\n");
+    outw(pm1a, (u16)((typa << 10) | (1u << 13)));
+    if (pm1b) outw(pm1b, (u16)((typb << 10) | (1u << 13)));
+    delay_ms(1000);                                               /* give the chipset a moment to cut power */
+    return 1;
+}
+
+/* Tries to power the machine off. Returns only if every method failed. 1.1-alpha-15-y: the registers come from the tables platform/acpi/tables.c has already read and checked (the RSDP was
+ * given by the UEFI loader or found at boot); only if that read found nothing is the old scan of the BIOS areas tried. */
 void acpi_poweroff(void) {
-    /* The BIOS data area (0x40E holds the EBDA segment) is in page 0, which paging.h leaves NOT PRESENT so that a null pointer faults --
-     * reading it straight crashed the kernel with a page fault, so `off` never powered anything off (1.1-alpha-11 regression, caught by
-     * tools/test/qemu_power.py). Open the page for this one read, then close it again. */
-    paging_unguard((void *)0);
-    u16 ebda_seg = *(volatile u16 *)0x40E;
-    paging_guard((void *)0);
-    const u8 *rsdp = 0;
-    if (ebda_seg >= 0x8000u && ebda_seg < 0xA000u) rsdp = acpi_scan((u32)ebda_seg << 4, ((u32)ebda_seg << 4) + 1024);
-    if (!rsdp) rsdp = acpi_scan(0xE0000u, 0x100000u);
-    if (rsdp) {
-        const u8 *rsdt = (const u8 *)acpi_u32(rsdp + 16);
-        if (rsdt && acpi_table_ok(rsdt, "RSDT")) {
-            u32 n = (acpi_u32(rsdt + 4) - 36) / 4;
-            for (u32 i = 0; i < n; i++) {
-                const u8 *fadt = (const u8 *)acpi_u32(rsdt + 36 + 4 * i);
-                if (!fadt || !acpi_table_ok(fadt, "FACP") || acpi_u32(fadt + 4) < 72) continue;
-                u32 dsdt_addr = acpi_u32(fadt + 40);
-                if (dsdt_addr == 0 && acpi_u32(fadt + 4) >= 148 && acpi_u32(fadt + 144) == 0) dsdt_addr = acpi_u32(fadt + 140);   /* X_DSDT */
-                const u8 *dsdt = (const u8 *)dsdt_addr;
-                u16 typa, typb;
-                u16 pm1a = (u16)acpi_u32(fadt + 64), pm1b = (u16)acpi_u32(fadt + 68);
-                if (!dsdt || !pm1a || !acpi_table_ok(dsdt, "DSDT") || !acpi_find_s5(dsdt, &typa, &typb)) continue;
-                u16 smi = (u16)acpi_u32(fadt + 48); u8 enable = fadt[52];
-                if (!(inw(pm1a) & 1) && smi && enable) {              /* not in ACPI mode yet: ask the firmware (SMI) to switch */
-                    outb(smi, enable);
-                    for (u32 w = 0; w < 3000000u && !(inw(pm1a) & 1); w++) { }
+    const acpi_info_t *ai = acpi_info();
+    if (ai->ok && ai->has_fadt && !ai->hw_reduced && ai->dsdt && ai->dsdt < 0xFFFFF000ull)
+        (void)acpi_s5_off((u16)ai->pm1a_cnt, (u16)ai->pm1b_cnt, (u16)ai->smi_cmd, ai->acpi_enable, (const u8 *)(unsigned long)ai->dsdt);
+    else {
+        /* The BIOS data area (0x40E holds the EBDA segment) is in page 0, which paging.h leaves NOT PRESENT so that a null pointer faults --
+         * reading it straight crashed the kernel with a page fault, so `off` never powered anything off (1.1-alpha-11 regression, caught by
+         * tools/test/qemu_power.py). Open the page for this one read, then close it again. */
+        paging_unguard((void *)0);
+        u16 ebda_seg = *(volatile u16 *)0x40E;
+        paging_guard((void *)0);
+        const u8 *rsdp = 0;
+        if (ebda_seg >= 0x8000u && ebda_seg < 0xA000u) rsdp = acpi_scan((u32)ebda_seg << 4, ((u32)ebda_seg << 4) + 1024);
+        if (!rsdp) rsdp = acpi_scan(0xE0000u, 0x100000u);
+        if (rsdp) {
+            const u8 *rsdt = (const u8 *)acpi_u32(rsdp + 16);
+            if (rsdt && acpi_table_ok(rsdt, "RSDT")) {
+                u32 n = (acpi_u32(rsdt + 4) - 36) / 4;
+                for (u32 i = 0; i < n; i++) {
+                    const u8 *fadt = (const u8 *)acpi_u32(rsdt + 36 + 4 * i);
+                    if (!fadt || !acpi_table_ok(fadt, "FACP") || acpi_u32(fadt + 4) < 72) continue;
+                    u32 dsdt_addr = acpi_u32(fadt + 40);
+                    if (dsdt_addr == 0 && acpi_u32(fadt + 4) >= 148 && acpi_u32(fadt + 144) == 0) dsdt_addr = acpi_u32(fadt + 140);   /* X_DSDT */
+                    (void)acpi_s5_off((u16)acpi_u32(fadt + 64), (u16)acpi_u32(fadt + 68), (u16)acpi_u32(fadt + 48), fadt[52], (const u8 *)dsdt_addr);
                 }
-                serial_puts("[ACPI] S5 power-off\n");
-                outw(pm1a, (u16)((typa << 10) | (1u << 13)));
-                if (pm1b) outw(pm1b, (u16)((typb << 10) | (1u << 13)));
-                for (u32 w = 0; w < 3000000u; w++) { __asm__ volatile ("pause"); }   /* give the chipset a moment to cut power */
             }
         }
     }

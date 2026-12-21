@@ -16,7 +16,12 @@ static inline void mw_cpu_relax(void) { __asm__ volatile ("yield"); }
 static inline void mw_cpu_halt(void) { __asm__ volatile ("wfe"); }
 static inline void mw_irq_disable(void) { __asm__ volatile ("msr daifset, #2" : : : "memory"); }
 /* PSCI (the firmware interface for power): function id in x0; QEMU's virt reaches it with HVC when the CPU runs at EL1 */
-static inline void mw_psci(u32 fn) { register u64 x0 __asm__("x0") = fn; __asm__ volatile ("hvc #0" : "+r"(x0) : : "x1", "x2", "x3", "memory"); }
+extern int a64_psci_hvc;                        /* from the FADT (arch/aarch64/boot/platform.c): 1 = HVC, 0 = SMC */
+static inline void mw_psci(u32 fn) {
+    register u64 x0 __asm__("x0") = fn;
+    if (a64_psci_hvc) __asm__ volatile ("hvc #0" : "+r"(x0) : : "x1", "x2", "x3", "memory");
+    else __asm__ volatile ("smc #0" : "+r"(x0) : : "x1", "x2", "x3", "memory");
+}
 #else
 static inline void mw_rdtsc(u32 *lo, u32 *hi) { __asm__ volatile ("rdtsc" : "=a"(*lo), "=d"(*hi)); }
 static inline void mw_cpuid(u32 leaf, u32 sub, u32 *a, u32 *b, u32 *c, u32 *d) { __asm__ volatile ("cpuid" : "=a"(*a), "=b"(*b), "=c"(*c), "=d"(*d) : "0"(leaf), "2"(sub)); }

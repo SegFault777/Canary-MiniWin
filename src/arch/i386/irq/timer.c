@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* timer.c -- the definitions of arch/i386/irq/timer.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#ifdef MW_X86_64
+#include "arch/x86_64/irq/apic.h"
+#include "drivers/serial/serial.h"
+#endif
 #include "arch/i386/irq/timer.h"
 #include "apps/progwin.h"
 #include "arch/i386/cpu/delay.h"
@@ -62,8 +66,12 @@ __asm__ (
 
 /* The tick. Not static: the stub above calls it. */
 __attribute__((used)) void mw_timer_irq_c(u32 *f) {
+#ifdef MW_X86_64
+    if (apic_on) apic_eoi(); else
+#endif
     outb(0x20, 0x20);                              /* end of interrupt FIRST: if we switch away below, the PIC must not stay blocked */
     mw_irq_ticks++;
+    (void)mw_time_us();                            /* (keeps the time base's 32-bit counter deltas from wrapping unseen) */
     int expired = mwrs_sched_tick();
     if (expired && (f[11] & 3u) == 3u && pw_cur && pw.sid >= 0 && !pw.fullscreen) {      /* ring 3 was running and its quantum is used up */
         mw_preempts++;
@@ -73,7 +81,7 @@ __attribute__((used)) void mw_timer_irq_c(u32 *f) {
 
 void timer_irq_init(void) {
 #ifdef MW_X86_64
-    idt_set64(0x20, mw_isr_timer, 0x8E, 0); idt_set64(0x27, mw_isr_spurious, 0x8E, 0); idt_set64(0x2F, mw_isr_spurious, 0x8E, 0);
+    idt_set64(0x20, mw_isr_timer, 0x8E, 0); idt_set64(0x27, mw_isr_spurious, 0x8E, 0); idt_set64(0x2F, mw_isr_spurious, 0x8E, 0); idt_set64(0xFF, mw_isr_spurious, 0x8E, 0);
 #else
     u32 cs;
     __asm__ volatile ("movl %%cs, %0" : "=r"(cs));
@@ -88,11 +96,28 @@ void timer_irq_init(void) {
     outb(0x21, 0x04); outb(0xA1, 0x02);            /* ... ICW3: the slave sits on IRQ2 */
     outb(0x21, 0x01); outb(0xA1, 0x01);            /* ... ICW4: 8086 mode */
     outb(0x21, 0xFE); outb(0xA1, 0xFF);            /* every line masked except IRQ0: the keyboard, mouse and disks are polled */
+#ifdef MW_X86_64
+    /* 1.1-alpha-15-y: the local APIC's timer is the tick when there is one and it counts; the 8259s are then masked completely. (The PIT is programmed below either way: it is the fallback, and
+     * the time base falls back to it too.) */
+    apic_ioapic_init();
+    if (apic_init() && apic_timer_start(1000u)) { outb(0x21, 0xFF); apic_on = 1; }
+#endif
     outb(0x43, 0x34);                              /* channel 0, lobyte/hibyte, mode 2 (rate generator) */
     outb(0x40, (u8)(MW_TIMER_RELOAD & 0xFFu)); outb(0x40, (u8)(MW_TIMER_RELOAD >> 8));
     pit_reload = MW_TIMER_RELOAD;
     mw_timer_on = 1;
     irq_restore(fl);
     __asm__ volatile ("sti" : : : "memory");
+#ifdef MW_X86_64
+    /* Verify, do not assume: 50 ms by the time base, and the tick must have come about that many times. If the APIC timer is silent, go back to the PIT. */
+    u32 t0 = mw_irq_ticks; mw_delay_us(50000);
+    u32 n = mw_irq_ticks - t0;
+    serial_puts("[TIMER] tick check ("); serial_puts(apic_on ? "local APIC" : "PIT"); serial_puts("): "); serial_put_dec(n); serial_puts(" interrupts in 50 ms\n");
+    if (apic_on && n < 25u) {
+        serial_puts("[TIMER] the APIC timer is silent: back to the PIT\n");
+        apic_timer_stop(); apic_on = 0; outb(0x21, 0xFE);
+    }
+    if (apic_on) apic_ioapic_selftest();
+#endif
 }
 #endif
