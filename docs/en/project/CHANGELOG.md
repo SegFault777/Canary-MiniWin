@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **The build works again for an ordinary user** (1.1-alpha-15-y.1). `./build.sh` stopped at step 3b with "this rustc refuses every form of config/arch/i686-miniwin.json: couldn't create a temp dir: Permission
+  denied ... /dev/rmeta...". `tools/rust_target.py` checked each candidate spec by compiling to `/dev/null`, and rustc creates a temporary directory beside its output: only root can do that in `/dev`. The
+  probe now writes into its own temporary directory, the error shows the first and the last attempt instead of the last alone, and `tools/test/run_host_rust_target.sh` runs the tool as an ordinary user.
+
 * **Strict about the machine, not just the emulator** (1.1-alpha-15-y). QEMU forgives what a real machine does not: RAM full of zeros, a PIT and a PS/2 controller that are always there, devices at addresses the
   kernel knew by heart, a wait loop that is long enough because the emulator is fast. What changed:
   * **ACPI tables are read, checked and used** (`src/platform/acpi/tables.c`, not an AML interpreter and not uACPI/ACPICA: those are 20,000 to 100,000 lines for a feature the kernel needs a dozen fields of). The RSDP

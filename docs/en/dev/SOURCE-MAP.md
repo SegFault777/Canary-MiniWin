@@ -500,6 +500,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_prompt.sh` | Src/apps/shell_prompt.c (the text of MiniShell's user@pc:directory$ prompt, 1.1-alpha-15-r) on the real kernel code. |
 | `tools/test/run_host_quic.sh` | End-to-end QUIC / HTTP/3 test on the build host: src/net/quic/quic.h + h3.h + tls.h (QUIC mode) <-> tools/test/quic_server.py over loopback UDP, no QEMU. Covers: a plain GET (RSA and... |
 | `tools/test/run_host_rust.sh` | The Rust half on the build host: its unit tests (the scheduler policy, the bitmap) and the check that include/kernel/rust.h, the Rust sources and the C definitions agree (the check... |
+| `tools/test/run_host_rust_target.sh` | tools/rust_target.py must work for an ordinary user (1.1-alpha-15-y.1). |
 | `tools/test/run_host_sdk_libc.sh` | Sdk/include/mw_libc.h (the program-side C library: heap, rand, strtol, qsort ...), built 32-bit like a program is, with the sanitizers on. |
 | `tools/test/run_host_storage.sh` | Src/drivers/storage/storage.h (+ the generalized ata.h) against a fake four-position IDE controller. |
 | `tools/test/run_host_textfield.sh` | Src/ui/textfield.h (the shared one-line text field) on the real kernel code, font and screen stubbed. |

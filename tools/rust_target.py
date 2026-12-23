@@ -7,7 +7,7 @@ The JSON format of a custom target changes between rustc releases, and a spec wr
   * newer rustc refuses the `+soft-float` target feature on x86 ("incompatible with the ABI") unless the spec also says `"rustc-abi": "x86-softfloat"`; AArch64 says `"abi": "softfloat"`.
 Rather than know which release changed what, this tries the combinations (old/new numbers x no / added / added-and-stripped floating-point ABI key), asks the installed rustc (`rustc --print cfg --target`) whether it
 accepts each, and writes the first one it does. The files under config/arch/ stay in the oldest form, the one rustc 1.75 (Ubuntu 24.04) reads."""
-import json, os, subprocess, sys
+import json, os, subprocess, sys, tempfile
 
 def variants(spec):
     arch = spec.get("arch", "")
@@ -42,7 +42,8 @@ def accepts(path, env):
                head + '#[lang = "pointee_sized"] pub trait PointeeSized {}\n#[lang = "meta_sized"] pub trait MetaSized: PointeeSized {}\n#[lang = "sized"] pub trait Sized: MetaSized {}\n')   # newer: sizedness has a hierarchy
     err = ""
     for src in sources:
-        r = subprocess.run(["rustc", "-Zunstable-options", "--target", path, "--emit=obj", "-o", os.devnull, "-"], input=src, capture_output=True, text=True, env=env)
+        with tempfile.TemporaryDirectory() as td:      # rustc makes a temp dir NEXT TO its output, so "-o /dev/null" only ever worked for root (15-y.1)
+            r = subprocess.run(["rustc", "-Zunstable-options", "--target", path, "--emit=obj", "-o", os.path.join(td, "probe.o"), "-"], input=src, capture_output=True, text=True, env=env)
         if r.returncode == 0:
             return True, ""
         err = next((l for l in r.stderr.split("\n") if l.startswith("error")), r.stderr.strip().split("\n")[0])
@@ -71,18 +72,16 @@ def main():
     spec = json.load(open(src))
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     env = dict(os.environ, RUSTC_BOOTSTRAP="1")
-    last = ""
-    for j in variants(spec):
-        json.dump(j, open(dst, "w"), indent=2)
-        ok, last = accepts(dst, env)
-        if ok:
-            return 0
-    for j in builtin_variants(spec, env):
-        json.dump(j, open(dst, "w"), indent=2)
-        ok, last = accepts(dst, env)
-        if ok:
-            return 0
-    print("ERROR: this rustc (%s) refuses every form of %s: %s" % (subprocess.run(["rustc", "--version"], capture_output=True, text=True).stdout.strip(), src, last), file=sys.stderr)
+    errors = []
+    for candidates in (variants(spec), builtin_variants(spec, env)):
+        for j in candidates:
+            with open(dst, "w") as f:                      # closed before rustc reads it
+                json.dump(j, f, indent=2)
+            ok, err = accepts(dst, env)
+            if ok:
+                return 0
+            errors.append(err)
+    print("ERROR: this rustc (%s) refuses every form of %s\n  first try: %s\n  last try:  %s" % (subprocess.run(["rustc", "--version"], capture_output=True, text=True).stdout.strip(), src, errors[0], errors[-1]), file=sys.stderr)
     return 1
 
 sys.exit(main())
