@@ -76,13 +76,17 @@ IPv4만, CPU 하나에 프로그램 창용 첫 선점형 스케줄러만(커널 
 
 ## 빌드
 
-`nasm`, 32비트를 만들 수 있는 `gcc`(64비트 데비안/우분투라면 `gcc-multilib`), `ld`, Pillow가 있는 `python3`(`python3-pil`), 그리고 커널의 Rust 부분을 위한 `cargo`, `rustc`(1.75 이상), `rust-src`가 필요합니다. 데비안·우분투·WSL에서는 `sudo apt install nasm gcc-multilib python3-pil rustc cargo rust-src`입니다. `./build.sh`가 맨 처음 실행하는 `tools/check_tools.sh`가 빠진 것을 한꺼번에 알려 줍니다.
+`nasm`, 32비트를 만들 수 있는 `gcc`(64비트 데비안/우분투라면 `gcc-multilib`), `ld`, Pillow가 있는 `python3`(`python3-pil`), 그리고 커널의 Rust 부분을 위한 `cargo`, `rustc`(1.75 이상), `rust-src`가 필요합니다. 데비안·우분투·WSL에서는 `sudo apt install nasm gcc-multilib python3-pil xorriso rustc cargo rust-src`입니다. `./build.sh`가 맨 처음 실행하는 `tools/check_tools.sh`가 빠진 것을 한꺼번에 알려 줍니다.
 
 ```bash
 ./build.sh && tools/install_all.sh                 # 두 번째 단계가 아이콘과 데모 프로그램을 이미지에 넣습니다
 ./build.sh && tools/install_all.sh --no-demos      # GREETER와 SDK 예제 없이(빈 /progs)
 THEME=dark ./build.sh && tools/install_all.sh      # 다른 모양(src/ui/themes/<이름>.h)
 ```
+
+**Windows에서는** 소스 폴더에서 `build.bat`을 실행합니다(명령 프롬프트나 PowerShell). 빌드는 WSL 안에서 이뤄지므로 WSL이 필요합니다: `wsl --install -d Ubuntu`를 한 뒤 `build.bat setup`을 한 번 실행해 도구를 설치합니다. `build.bat help`로 대상(`x86_64`, `aarch64`, `run`, `clean`)을 볼 수 있습니다.
+
+**CMake**(3.16 이상, Windows에서는 역시 WSL 사용): `cmake -S . -B build-cmake` 다음 `cmake --build build-cmake`(또는 `--target x86_64`, `aarch64`, `check`, `host_tests`, `run`, `distclean`). 둘 다 `build.sh`를 실행하며 이미지는 평소처럼 `build/`에 생깁니다.
 
 `install_all.sh`는 배포용 이미지 둘을 만듭니다. **`build/os-image.iso`**(기본값: 라이브 디스크로 쓰는 전체 시스템, 최대 5 MB; 부팅해서 오른쪽 아래 INSTALL을 더블클릭하면
 디스크에 설치됩니다)와 **`build/os-image-floppy.img`**(1.44 MB 플로피 이미지에 담은 최소 시스템; VMware / VirtualBox의 "플로피 이미지 파일"용). `build/os-image.img`

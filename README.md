@@ -87,7 +87,7 @@ is in [ROADMAP.md](docs/en/project/ROADMAP.md).
 
 ## Building
 
-You need `nasm`, a `gcc` that can build 32-bit code (on a 64-bit Debian/Ubuntu: `gcc-multilib`), `ld`, `python3` with Pillow (`python3-pil`), and, for the kernel's Rust half, `cargo`, `rustc` (1.75 or newer) and `rust-src`. On Debian, Ubuntu and WSL: `sudo apt install nasm gcc-multilib python3-pil rustc cargo rust-src`. `tools/check_tools.sh` (which `./build.sh` runs first) lists everything that is missing, all at once.
+You need `nasm`, a `gcc` that can build 32-bit code (on a 64-bit Debian/Ubuntu: `gcc-multilib`), `ld`, `python3` with Pillow (`python3-pil`), and, for the kernel's Rust half, `cargo`, `rustc` (1.75 or newer) and `rust-src`. On Debian, Ubuntu and WSL: `sudo apt install nasm gcc-multilib python3-pil xorriso rustc cargo rust-src`. `tools/check_tools.sh` (which `./build.sh` runs first) lists everything that is missing, all at once.
 
 ```bash
 ./build.sh && tools/install_all.sh                 # the second step puts the icons and the demo programs on the image
@@ -96,6 +96,10 @@ THEME=dark ./build.sh && tools/install_all.sh      # another look (src/ui/themes
 tools/build_x86_64.sh                             # the 64-bit kernel and a UEFI disk (after the build above; needs clang, lld, mtools)
 tools/build_aarch64.sh                            # the AArch64 kernel for QEMU's virt machine and its UEFI disk (also gcc-aarch64-linux-gnu)
 ```
+
+**On Windows** run `build.bat` (from a Command Prompt or PowerShell, in the source folder). It builds inside WSL, so WSL has to be there: `wsl --install -d Ubuntu`, then `build.bat setup` once to install the tools. `build.bat help` lists the targets (`x86_64`, `aarch64`, `run`, `clean`).
+
+**With CMake** (3.16 or newer; on Windows it goes through WSL too): `cmake -S . -B build-cmake`, then `cmake --build build-cmake` (or add `--target x86_64`, `aarch64`, `check`, `host_tests`, `run`, `distclean`). Both run `build.sh`, and the images appear in `build/` as usual.
 
 `install_all.sh` makes the two images to hand out: **`build/os-image.iso`** (the default: the whole system as a live disk, at most 5 MB; boot it and
 double-click INSTALL at the bottom right to put it on a disk) and **`build/os-image-floppy.img`** (the minimal system on a 1.44 MB floppy image, for the

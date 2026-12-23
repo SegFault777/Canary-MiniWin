@@ -16,6 +16,7 @@ need_cmd python3 "generates headers, packs the kernel, builds the disk image" py
 need_cmd gcc "compiles the kernel" gcc
 need_cmd ld "links the kernel" binutils
 need_cmd objcopy "makes the flat binaries" binutils
+need_cmd xorriso "makes the live ISO (tools/install_all.sh)" xorriso
 if command -v gcc >/dev/null 2>&1; then
     echo 'int main(void) { return 0; }' | gcc -m32 -ffreestanding -nostdlib -fno-pie -x c - -c -o /dev/null 2>/dev/null || { notes+=("gcc cannot build 32-bit code (the 32-bit headers and libraries are missing)"); add gcc-multilib; }
 fi

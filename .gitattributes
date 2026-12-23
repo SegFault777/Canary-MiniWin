@@ -1,0 +1,5 @@
+# Line endings. The build runs in a Unix shell (WSL on Windows), where a script with CRLF does not start: everything is checked out with LF even when
+# git is set to core.autocrlf=true. build.bat is the other way round: cmd.exe wants CRLF (with LF it can miss its own labels).
+* text=auto eol=lf
+*.bat text eol=crlf
+third_party/** -text

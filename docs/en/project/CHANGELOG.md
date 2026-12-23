@@ -2,6 +2,11 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Build from Windows or CMake, and CI on every push** (1.1-alpha-15-z). `build.bat` in the root runs the build inside WSL (targets `all`, `x86_64`, `aarch64`, `run`, `setup`, `clean`); `CMakeLists.txt` is a
+  front end with the same targets and more (`check`, `host_tests`). Neither is a second build: both run `build.sh`. `.gitattributes` keeps the shell scripts LF and `build.bat` CRLF, whatever git's
+  `core.autocrlf` says. `.github/workflows/ci.yml` builds and tests every push (see TESTING). `xorriso` was missing from `tools/check_tools.sh` and from the README's package list although
+  `tools/install_all.sh` needs it; both name it now.
+
 * **The build works again for an ordinary user** (1.1-alpha-15-y.1). `./build.sh` stopped at step 3b with "this rustc refuses every form of config/arch/i686-miniwin.json: couldn't create a temp dir: Permission
   denied ... /dev/rmeta...". `tools/rust_target.py` checked each candidate spec by compiling to `/dev/null`, and rustc creates a temporary directory beside its output: only root can do that in `/dev`. The
   probe now writes into its own temporary directory, the error shows the first and the last attempt instead of the last alone, and `tools/test/run_host_rust_target.sh` runs the tool as an ordinary user.

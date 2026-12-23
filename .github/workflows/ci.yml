@@ -1,0 +1,218 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# MiniWin's CI (1.1-alpha-15-z): every push and pull request builds the OS and runs the tests in QEMU. tools/ci/setup.sh is the one list of what a machine needs.
+# The main jobs use Ubuntu 24.04's own gcc 13 and rustc 1.75 (/usr/bin first on PATH: the runner's rustup toolchain has no rust-src). "new-toolchain" and
+# "windows" are there to catch what people build with: a newer gcc and rustc, and build.bat through WSL.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and static checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: tools/ci/setup.sh
+      - name: Build (the strict GCC 14 error flags on)
+        env:
+          EXTRA_CFLAGS: -Werror=implicit-function-declaration -Werror=implicit-int -Werror=int-conversion -Werror=incompatible-pointer-types
+        run: ./build.sh && tools/install_all.sh
+      - name: Static checks
+        run: |
+          bash tools/test/check_headers.sh
+          python3 tools/test/check_docs.py
+          bash tools/test/check_version.sh
+          python3 tools/test/check_rust_abi.py
+      - name: Kernel size in the job summary
+        run: |
+          ./build.sh | grep -E "packed|headroom" >> "$GITHUB_STEP_SUMMARY"
+          tools/install_all.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: images
+          retention-days: 14
+          path: |
+            build/os-image.img
+            build/os-image.iso
+            build/os-image-floppy.img
+
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: tools/ci/setup.sh
+      - run: ./build.sh && tools/install_all.sh
+      - run: bash tools/test/run_host_all.sh
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: host-logs
+          path: /tmp/run_host_*.log
+
+  golden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: classic,   cmd: "tools/test/ui_golden.sh check" }
+          - { set: dark,      cmd: "tools/test/ui_golden.sh check dark" }
+          - { set: files,     cmd: "tools/test/ui_golden_files.sh check" }
+          - { set: setting,   cmd: "tools/test/ui_golden_setting.sh check" }
+          - { set: startmenu, cmd: "tools/test/ui_golden_startmenu.sh check" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: tools/ci/setup.sh
+      - run: ./build.sh && tools/install_all.sh
+      - run: tools/ci/retry.sh 2 bash ${{ matrix.cmd }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-${{ matrix.set }}
+          path: /tmp/ui_*/
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { test: usb-xhci, cmd: "tools/test/qemu_usb_storage.sh xhci" }
+          - { test: usb-ehci, cmd: "tools/test/qemu_usb_storage.sh ehci" }
+          - { test: usb-ohci, cmd: "tools/test/qemu_usb_storage.sh ohci" }
+          - { test: live-iso, cmd: "tools/test/qemu_iso.sh" }
+          - { test: web,      cmd: "tools/ci/http_smoke.sh" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: tools/ci/setup.sh
+      - run: ./build.sh && tools/install_all.sh
+      - run: tools/ci/retry.sh 2 bash ${{ matrix.cmd }}
+        env:
+          SKIP_BUILD: "1"
+
+  screens:
+    name: Screenshots of the multi-window tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: tools/ci/setup.sh
+      - run: ./build.sh && tools/install_all.sh
+      - run: |
+          bash tools/test/qemu_terminals.sh
+          bash tools/test/qemu_files.sh
+          mkdir -p /tmp/www && (cd /tmp/www && setsid python3 "$GITHUB_WORKSPACE/tools/test/webserver.py" --port 80 >/tmp/http80.log 2>&1 &)
+          bash tools/test/qemu_web.sh
+      - if: always()
+        run: |
+          mkdir -p /tmp/screens
+          python3 -c 'import glob,os; from PIL import Image; [Image.open(f).save("/tmp/screens/"+os.path.basename(f)[:-4]+".png") for f in glob.glob("/tmp/*.ppm")]'
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: multi-window-screens
+          path: /tmp/screens/
+
+  uefi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64,  boot: qemu_uefi.sh,    log: /tmp/mw_uefi_serial.log, shot: /tmp/mw_uefi_screen.png, wait: 60 }
+          - { arch: aarch64, boot: qemu_aarch64.sh, log: /tmp/mw_a64_serial.log,  shot: /tmp/mw_a64_screen.png,  wait: 90 }
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: tools/ci/setup.sh
+      - run: ./build.sh && tools/install_all.sh
+      - run: BUILD=build-${{ matrix.arch }} tools/build_${{ matrix.arch }}.sh
+      - name: Boot it, and look for the lines a good boot prints
+        run: |
+          bash tools/test/${{ matrix.boot }} build-${{ matrix.arch }}/os-image-uefi.img ${{ matrix.wait }}
+          cat ${{ matrix.log }}
+          grep -a "tick check" ${{ matrix.log }}
+          grep -a "DHCP.*bound" ${{ matrix.log }} || test ${{ matrix.arch }} = x86_64
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: uefi-${{ matrix.arch }}
+          path: |
+            ${{ matrix.log }}
+            ${{ matrix.shot }}
+
+  new-toolchain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: tools/ci/setup.sh
+      - name: gcc 14 and the newest stable rustc
+        run: |
+          sudo apt-get install -y --no-install-recommends gcc-14 gcc-14-multilib
+          mkdir -p "$HOME/gcc14" && ln -s /usr/bin/gcc-14 "$HOME/gcc14/gcc"
+          echo "$HOME/gcc14" >> "$GITHUB_PATH"
+          rustup toolchain install stable --profile minimal --component rust-src
+          rustup default stable
+      - run: gcc --version | head -1; rustc --version
+      - run: ./build.sh && tools/install_all.sh
+
+  cmake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: tools/ci/setup.sh
+      - run: cmake -S . -B build-cmake
+      - run: cmake --build build-cmake
+      - run: cmake --build build-cmake --target check
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Vampire/setup-wsl@v7
+        with:
+          distribution: Ubuntu-24.04
+          set-as-default: true
+          additional-packages: nasm gcc gcc-multilib binutils python3 python3-pil rustc cargo rust-src xorriso
+      - name: build.bat
+        shell: cmd
+        run: build.bat
+      - name: CMake on Windows
+        shell: cmd
+        run: |
+          cmake -S . -B build-cmake
+          if errorlevel 1 exit /b 1
+          cmake --build build-cmake
+
+  result:
+    name: All checks
+    if: always()
+    needs: [build, host, golden, e2e, uefi, new-toolchain, cmake, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = false
