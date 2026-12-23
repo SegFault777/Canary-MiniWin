@@ -4,6 +4,7 @@
 
 The JSON format of a custom target changes between rustc releases, and a spec written for one is refused by another:
   * `target-pointer-width` and `target-c-int-width` were strings ("32") and are numbers (32) in newer rustc;
+  * that value was renamed to "softfloat" later (rustc 1.100 refuses "x86-softfloat"; seen 15-z.3);
   * newer rustc refuses the `+soft-float` target feature on x86 ("incompatible with the ABI") unless the spec also says `"rustc-abi": "x86-softfloat"`; AArch64 says `"abi": "softfloat"`.
 Rather than know which release changed what, this tries the combinations (old/new numbers x no / added / added-and-stripped floating-point ABI key), asks the installed rustc (`rustc --print cfg --target`) whether it
 accepts each, and writes the first one it does. The files under config/arch/ stay in the oldest form, the one rustc 1.75 (Ubuntu 24.04) reads."""
@@ -12,7 +13,9 @@ import json, os, subprocess, sys, tempfile
 def variants(spec):
     arch = spec.get("arch", "")
     for ints in (False, True):
-        for mode in ("none", "add", "addstrip"):
+        x86 = arch in ("x86", "x86_64")
+        abis = ("x86-softfloat", "softfloat") if x86 else ("softfloat",)          # x86's spelling changed again
+        for mode, abi in [("none", None)] + [(m, a) for a in abis for m in ("add", "addstrip")]:
             j = json.loads(json.dumps(spec))
             if ints:
                 for k in ("target-pointer-width", "target-c-int-width"):
@@ -20,7 +23,7 @@ def variants(spec):
             feats = [f for f in j.get("features", "").split(",") if f]
             if mode != "none":
                 if arch in ("x86", "x86_64"):
-                    j["rustc-abi"] = "x86-softfloat"                          # the feature list keeps its +soft-float: the ABI key is what tells rustc that is on purpose
+                    j["rustc-abi"] = abi                                      # the feature list keeps its +soft-float: the ABI key is what tells rustc that is on purpose
                     if mode == "addstrip": feats = [f for f in feats if f != "+soft-float"]
                 elif arch == "aarch64":
                     j["abi"] = "softfloat"

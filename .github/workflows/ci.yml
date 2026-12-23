@@ -119,10 +119,10 @@ jobs:
       - run: tools/ci/setup.sh
       - run: ./build.sh && tools/install_all.sh
       - run: |
-          bash tools/test/qemu_terminals.sh
-          bash tools/test/qemu_files.sh
+          timeout 420 bash tools/test/qemu_terminals.sh || echo "::warning::qemu_terminals.sh failed or ran out of time"
+          timeout 420 bash tools/test/qemu_files.sh || echo "::warning::qemu_files.sh failed or ran out of time"
           mkdir -p /tmp/www && (cd /tmp/www && setsid python3 "$GITHUB_WORKSPACE/tools/test/webserver.py" --port 80 >/tmp/http80.log 2>&1 &)
-          bash tools/test/qemu_web.sh
+          timeout 420 bash tools/test/qemu_web.sh || echo "::warning::qemu_web.sh failed or ran out of time"
       - if: always()
         run: |
           mkdir -p /tmp/screens

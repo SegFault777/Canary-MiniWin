@@ -9,6 +9,8 @@
   * 15-z.1: the first CI run failed in `tools/ci/setup.sh`: Ubuntu's `gcc-multilib` conflicts with the AArch64 cross compiler. It installs the versioned `gcc-13-multilib` (and the `/usr/include/asm` link)
     instead, and `tools/check_tools.sh` no longer advises a pair that removes one another. The Windows job uses WSL 1: its setup under WSL 2 ran into the 45 minute limit.
   * 15-z.2: a failed test in CI names its failing lines on the run's page (`tools/ci/retry.sh` repeats them as annotations).
+  * 15-z.3: rustc 1.100, the current stable, refused `config/arch/i686-miniwin.json` in every form `tools/rust_target.py` knew: the ABI value `x86-softfloat` is now `softfloat`. Both are tried. Anyone who kept
+    rustup up to date could not build; CI's new-toolchain job found it.
 
 * **The build works again for an ordinary user** (1.1-alpha-15-y.1). `./build.sh` stopped at step 3b with "this rustc refuses every form of config/arch/i686-miniwin.json: couldn't create a temp dir: Permission
   denied ... /dev/rmeta...". `tools/rust_target.py` checked each candidate spec by compiling to `/dev/null`, and rustc creates a temporary directory beside its output: only root can do that in `/dev`. The
