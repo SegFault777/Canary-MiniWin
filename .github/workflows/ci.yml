@@ -175,8 +175,8 @@ jobs:
           echo "$HOME/gcc14" >> "$GITHUB_PATH"
           rustup toolchain install stable --profile minimal --component rust-src
           rustup default stable
-      - run: gcc --version | head -1; rustc --version
-      - run: ./build.sh && tools/install_all.sh
+      - run: echo "::notice::$(gcc --version | head -1); $(rustc --version)"
+      - run: tools/ci/retry.sh 1 bash -c "./build.sh && tools/install_all.sh"
 
   cmake:
     runs-on: ubuntu-24.04
