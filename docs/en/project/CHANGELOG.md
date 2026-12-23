@@ -6,6 +6,8 @@
   front end with the same targets and more (`check`, `host_tests`). Neither is a second build: both run `build.sh`. `.gitattributes` keeps the shell scripts LF and `build.bat` CRLF, whatever git's
   `core.autocrlf` says. `.github/workflows/ci.yml` builds and tests every push (see TESTING). `xorriso` was missing from `tools/check_tools.sh` and from the README's package list although
   `tools/install_all.sh` needs it; both name it now.
+  * 15-z.1: the first CI run failed in `tools/ci/setup.sh`: Ubuntu's `gcc-multilib` conflicts with the AArch64 cross compiler. It installs the versioned `gcc-13-multilib` (and the `/usr/include/asm` link)
+    instead, and `tools/check_tools.sh` no longer advises a pair that removes one another. The Windows job uses WSL 1: its setup under WSL 2 ran into the 45 minute limit.
 
 * **The build works again for an ordinary user** (1.1-alpha-15-y.1). `./build.sh` stopped at step 3b with "this rustc refuses every form of config/arch/i686-miniwin.json: couldn't create a temp dir: Permission
   denied ... /dev/rmeta...". `tools/rust_target.py` checked each candidate spec by compiling to `/dev/null`, and rustc creates a temporary directory beside its output: only root can do that in `/dev`. The

@@ -94,7 +94,7 @@ You need `nasm`, a `gcc` that can build 32-bit code (on a 64-bit Debian/Ubuntu: 
 ./build.sh && tools/install_all.sh --no-demos      # without GREETER and the SDK examples (an empty /progs)
 THEME=dark ./build.sh && tools/install_all.sh      # another look (src/ui/themes/<name>.h)
 tools/build_x86_64.sh                             # the 64-bit kernel and a UEFI disk (after the build above; needs clang, lld, mtools)
-tools/build_aarch64.sh                            # the AArch64 kernel for QEMU's virt machine and its UEFI disk (also gcc-aarch64-linux-gnu)
+tools/build_aarch64.sh                            # the AArch64 kernel for QEMU's virt machine and its UEFI disk (also gcc-aarch64-linux-gnu; it conflicts with gcc-multilib: use gcc-13-multilib, as tools/ci/setup.sh does)
 ```
 
 **On Windows** run `build.bat` (from a Command Prompt or PowerShell, in the source folder). It builds inside WSL, so WSL has to be there: `wsl --install -d Ubuntu`, then `build.bat setup` once to install the tools. `build.bat help` lists the targets (`x86_64`, `aarch64`, `run`, `clean`).

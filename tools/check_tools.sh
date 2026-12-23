@@ -18,7 +18,7 @@ need_cmd ld "links the kernel" binutils
 need_cmd objcopy "makes the flat binaries" binutils
 need_cmd xorriso "makes the live ISO (tools/install_all.sh)" xorriso
 if command -v gcc >/dev/null 2>&1; then
-    echo 'int main(void) { return 0; }' | gcc -m32 -ffreestanding -nostdlib -fno-pie -x c - -c -o /dev/null 2>/dev/null || { notes+=("gcc cannot build 32-bit code (the 32-bit headers and libraries are missing)"); add gcc-multilib; }
+    echo 'int main(void) { return 0; }' | gcc -m32 -ffreestanding -nostdlib -fno-pie -x c - -c -o /dev/null 2>/dev/null || { notes+=("gcc cannot build 32-bit code (the 32-bit headers and libraries are missing)"); if command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then add "gcc-$(gcc -dumpversion | cut -d. -f1)-multilib"; else add gcc-multilib; fi; }
 fi
 if command -v ld >/dev/null 2>&1; then
     ld -V 2>/dev/null | grep -q elf_i386 || { notes+=("ld has no 32-bit x86 (elf_i386) emulation"); add binutils; }
@@ -51,7 +51,9 @@ for what in "${WHAT[@]:-}"; do
             need_cmd mmd "makes its directories" mtools;;
     esac
     if [ "$what" = aarch64 ]; then
-        need_cmd aarch64-linux-gnu-gcc "compiles the AArch64 kernel (a cross compiler)" gcc-aarch64-linux-gnu
+        if ! need_cmd aarch64-linux-gnu-gcc "compiles the AArch64 kernel (a cross compiler)" gcc-aarch64-linux-gnu && dpkg -s gcc-multilib >/dev/null 2>&1; then
+            add "gcc-$(gcc -dumpversion | cut -d. -f1)-multilib"    # apt removes gcc-multilib for the cross compiler: this one stays
+        fi
         need_cmd aarch64-linux-gnu-ld "links it" binutils-aarch64-linux-gnu
         need_cmd aarch64-linux-gnu-objcopy "makes the flat binary" binutils-aarch64-linux-gnu
     fi

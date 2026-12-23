@@ -194,11 +194,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      # WSL 1: with WSL 2 the setup step never came back on the hosted runner. The build only compiles 32-bit code, it never runs it, so WSL 1 is enough.
       - uses: Vampire/setup-wsl@v7
+        timeout-minutes: 10
         with:
           distribution: Ubuntu-24.04
+          wsl-version: 1
           set-as-default: true
-          additional-packages: nasm gcc gcc-multilib binutils python3 python3-pil rustc cargo rust-src xorriso
+      - name: The tools, inside WSL
+        timeout-minutes: 20
+        shell: cmd
+        run: wsl.exe -u root -e bash -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends nasm gcc gcc-multilib binutils python3 python3-pil rustc cargo rust-src xorriso"
       - name: build.bat
         shell: cmd
         run: build.bat
