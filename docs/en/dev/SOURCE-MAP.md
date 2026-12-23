@@ -410,6 +410,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/mkiso.py` | SeaBIOS (and others) take the geometry LITERALLY from the END CHS of partition 0: sectors per track = its sector field, heads = its head + 1, cylinders = its cylinder + 1. |
 | `tools/mwfs.py` | The offline twin of src/fs/mwfs/mwfs.h: format an MWFS volume inside an image file and put files in it. |
 | `tools/mwp_pack.py` | Append the optional metadata trailer to a .mwp: the program's own icon (16x16 and 32x32), a title, and the oldest ABI version it needs. |
+| `tools/lz4opt.py` | An LZ4 block compressor with an optimal parse (1.1-alpha-15-aa), for the kernel image. |
 | `tools/pack_kernel.py` | Packs kernel.bin for the disk (1.1-alpha-14): an 8-byte header + one LZ4 block. |
 | `tools/split_batches.py` |  |
 | `tools/split_modules.py` | Turns "implementation-heavy .h files included in one big translation unit" into real modules (1.1-alpha-15). |
@@ -475,6 +476,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/qemu_r3bench.sh` | What a ring-3 system call costs: installs sdk/examples/r3bench.c into a COPY of the image, boots it in QEMU, runs it from MiniShell and prints the line the program writes to the serial... |
 | `tools/test/qemu_shot.sh` | Boots the OS in QEMU with the autotest URL pointing at a page served from /tmp/www, runs a monitor script (waits, key presses, mouse clicks, screenshots) and prints the serial log's... |
 | `tools/test/qemu_storage.py` | Boots the OS in QEMU on every disk topology the storage layer is meant to handle, and checks the serial log. |
+| `tools/test/qemu_kill.sh` | `kill <id>` on a program that never gives the CPU back (1.1-alpha-15-aa). |
 | `tools/test/qemu_terminals.sh` | MiniShell open more than once (1.1-alpha-15-q): in a COPY of the image, boots, opens MiniShell from the desktop icon four times (a fifth must be refused with a sentence), `go /progs` in... |
 | `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci` or `ohci`, on its EHCI or OHCI model). |
 | `tools/test/qemu_web.sh` | MiniWeb open more than once (1.1-alpha-15-u): in a COPY of the image, boots, opens MiniWeb from the Start menu, loads /chunked in the first window and /evil1 in the second... |

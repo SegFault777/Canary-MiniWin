@@ -10,13 +10,14 @@
 
 src/arch/i386/boot/stage2.asm reads this to 0x10000 (low memory, only a staging area now), switches to protected mode and unpacks it to 0x900000, where
 linker/i386/link.ld links the kernel. Why: below 1 MB there is room for ~560 KB of kernel including .bss; up there it only has to fit in the
-512 KB the disk reserves for it *packed* (see src/arch/i386/mm/memmap.h MW_KERNEL_BASE/END). Uses the LZ4 compressor of tools/gen_hangul_font.py."""
+512 KB the disk reserves for it *packed* (see src/arch/i386/mm/memmap.h MW_KERNEL_BASE/END). Compresses with tools/lz4opt.py; the round trip is checked with the reference decoder of tools/gen_hangul_font.py."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_hangul_font as ghf
+import lz4opt
 
-def pack(raw, chain=24):
-    packed = ghf.lz4_compress(raw, chain=chain)
+def pack(raw, chain=96):
+    packed = lz4opt.compress(raw, chain=chain)                 # an optimal parse: ~13 KB smaller than the greedy one (1.1-alpha-15-aa)
     assert ghf.lz4_decompress(packed, len(raw)) == raw, "LZ4 round trip failed"
     return struct.pack("<II", len(packed), len(raw)) + packed
 

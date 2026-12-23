@@ -310,6 +310,7 @@ static void term_cmd_help(void) {
     term_print("del <n>    - delete document n");
     term_print("apps       - list installed programs");
     term_print("ps         - the running programs (scheduler)");
+    term_print("kill <id>  - end a running program");
     term_print_wrapped("run <nm> [args] - run a program in a window (-f: full screen)", 0);
     term_print("tick       - show the time and date");
     term_print("fetch      - show system information");
@@ -389,6 +390,16 @@ static void term_cmd_del(const char *arg) {
 
 /* apps -- lists the four loadable-program slots (src/kernel/syscall/mwp.h /
  * src/fs/mwfs/fs.h's PROG_* constants). */
+static void term_cmd_kill(const char *a) {
+    u32 id = 0; int i = 0;
+    while (a[i] >= '0' && a[i] <= '9' && i < 6) id = id * 10 + (u32)(a[i++] - '0');
+    if (!i || a[i]) { term_print("  usage: kill <id>   (ps shows the ids)"); return; }
+    char name[24]; const char *why = pw_kill(id, name, sizeof name);
+    char v[TERM_COLS + 1]; u32 l = 0;
+    if (why) { term_print(why); return; }
+    append_str(v, &l, sizeof(v), "ended "); append_str(v, &l, sizeof(v), name); term_print(v);
+}
+
 static void term_cmd_apps(void) {
     int any = 0;
     for (int i = 0; i < PROG_MAX_SLOTS; i++) {
@@ -959,6 +970,8 @@ static void term_run_input_inner(void) {
         term_cmd_apps();
     } else if (term_streq(tokens[0], "ps")) {
         term_cmd_ps();
+    } else if (term_streq(tokens[0], "kill")) {
+        term_cmd_kill(n > 1 ? tokens[1] : "");
     } else if (term_streq(tokens[0], "run")) {
         term_cmd_run(n > 1 ? tokens[1] : "", n > 2 ? tokens[2] : "", n > 3 ? tokens[3] : "", n > 4 ? tokens[4] : "");
     } else if (term_streq(tokens[0], "part")) {

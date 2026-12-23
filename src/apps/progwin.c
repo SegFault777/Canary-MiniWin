@@ -334,6 +334,21 @@ void term_cmd_ps(void) {
     term_print(v);
 }
 
+/* `kill <id>` (1.1-alpha-15-aa): ends the program with that `ps` id, exactly as its close button would (memory, stack, surface, task, sound and window all
+ * go back). Returns 0 and the program's name, or a sentence saying why not. A window that runs a part of MiniWin itself (pw_launch_fn: INSTALL, START MENU)
+ * is refused: ending an installation half way leaves a disk that does not boot. */
+const char *pw_kill(u32 id, char *name, u32 cap) {
+    for (int i = 0; i < PW_MAX; i++) {
+        if (!pws[i].used || pws[i].sid < 0 || (u32)pws[i].sid != id) continue;
+        if (pws[i].slot < 0) return "kill: that window is part of MiniWin: close it instead";
+        u32 n = 0; while (n + 1 < cap && pws[i].name[n]) { name[n] = pws[i].name[n]; n++; }
+        name[n] = 0;
+        int keep = pw_sel; pw_sel = i; pw_close(); pw_sel = keep;
+        return pws[i].used ? "kill: it could not be ended" : 0;
+    }
+    return "kill: no program has that id (see ps)";
+}
+
 /* `run -f` with memory protection (1.1-alpha-14): the program runs in ring 3 exactly like one in a window -- its own address space, int 0x80 -- but owns the
  * whole screen, keyboard and mouse and has no window; this returns when it ends (it never yields: present() just shows the frame). 0 = it could not
  * start (mwp_load_error says why). *notice = a sentence if it was stopped by a fault. */

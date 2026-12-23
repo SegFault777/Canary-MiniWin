@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **`kill <id>`, and room in the BIOS kernel** (1.1-alpha-15-aa). MiniShell ends a running program by the id `ps` shows, as its close button would; a window that runs a part of MiniWin itself (INSTALL,
+  START MENU) is refused. (A program's heap was already limited to 4 MB in 64 blocks.) The kernel image is compressed with an optimal LZ4 parse (`tools/lz4opt.py`, the same block format, so the boot
+  code is unchanged): the packed 32-bit kernel went from 521,648 to 508,852 bytes with gcc 13 and rustc 1.75, where newer compilers had left less than 800 bytes of the 512 KB.
+
 * **Build from Windows or CMake, and CI on every push** (1.1-alpha-15-z). `build.bat` in the root runs the build inside WSL (targets `all`, `x86_64`, `aarch64`, `run`, `setup`, `clean`); `CMakeLists.txt` is a
   front end with the same targets and more (`check`, `host_tests`). Neither is a second build: both run `build.sh`. `.gitattributes` keeps the shell scripts LF and `build.bat` CRLF, whatever git's
   `core.autocrlf` says. `.github/workflows/ci.yml` builds and tests every push (see TESTING). `xorriso` was missing from `tools/check_tools.sh` and from the README's package list although
