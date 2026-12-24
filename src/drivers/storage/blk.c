@@ -19,8 +19,12 @@ u32 blk_ram_sectors = 0;
 
 int st_scanned = 0;
 
+/* Called before any sector of a real or RAM disk moves (1.1-alpha-15-ac: a program preempted in the middle of a file call is finished first). 0 = nobody. */
+void (*blk_guard)(void) = 0;
+
 /* Absolute-LBA sector I/O on device d. 1 = worked, 0 = failed (bad device, error, timeout). */
 int blk_read(int d, u32 lba, void *buf) {
+    if (blk_guard) blk_guard();
     if (d == BLK_RAM_DEV) {
         if (!blk_ram || lba >= blk_ram_sectors) return 0;
         const u32 *src = (const u32 *)(blk_ram + (u32)lba * 512u); u32 *dst = (u32 *)buf;
@@ -38,6 +42,7 @@ int blk_read(int d, u32 lba, void *buf) {
 }
 
 int blk_write(int d, u32 lba, const void *buf) {
+    if (blk_guard) blk_guard();
     if (d == BLK_RAM_DEV) {                                   /* the live system's disk: RAM, so writing works -- until the next reboot */
         if (!blk_ram || lba >= blk_ram_sectors) return 0;
         const u32 *src = (const u32 *)buf; u32 *dst = (u32 *)(blk_ram + (u32)lba * 512u);

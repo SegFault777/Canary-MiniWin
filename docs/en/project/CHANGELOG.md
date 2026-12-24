@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **File calls can be preempted** (1.1-alpha-15-ac). A program's file read or write is now interrupted between two data sectors, so a long transfer no longer holds the whole machine. The call holds a file
+  lock: another program's file call waits for it, and the desktop, before it touches a disk (also `kill`, unmount, restart and shutdown), runs that program until it has let go. `ps` shows how many
+  file calls were preempted and how often something waited.
+
 * **Kernel preemption, first stage** (1.1-alpha-15-ab). The timer now takes a program off the CPU while it is inside the kernel too, in sections that touch only that program's memory: filling and
   drawing rectangles, bevels, and zeroing a new heap block. The rest of the kernel (files and disks, the allocator, fonts, clipboard) is still not preempted: it needs locks first. `ps` shows how many
   preemptions happened in the kernel; `spin.mwp` now draws in its endless loop, so nearly all of its are.

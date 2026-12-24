@@ -75,6 +75,7 @@ void st_scan(void);
 extern int blk_boot_dev;
 extern u32 blk_boot_base;
 
+extern void (*blk_guard)(void);                        /* see blk.c */
 static inline int ata_read_sector(u32 lba, void *buf) { return blk_read(blk_boot_dev, blk_boot_base + lba, buf); }
 static inline int ata_write_sector(u32 lba, const void *buf) { return blk_write(blk_boot_dev, blk_boot_base + lba, buf); }
 

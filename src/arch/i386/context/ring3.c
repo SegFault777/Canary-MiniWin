@@ -310,22 +310,24 @@ __attribute__((used)) void mw_syscall_c(u32 *r) {
     case MW_SYS_MEM_FREE_KB: ret = (int)mwp_sys_mem_free_kb(); break;
     case MW_SYS_FILE_SIZE: case MW_SYS_FILE_DELETE: case MW_SYS_DIR_MAKE:
         if (r3_str(A0, R3_STR_MAX) < 0) { ret = -MWFS_E_NAME; break; }
+        pw_file_lock(0, 0);                                                   /* no data: waits for a holder, is not preempted */
         if (n == MW_SYS_FILE_SIZE) ret = mwp_sys_file_size((const char *)(unsigned long)A0);
         else if (n == MW_SYS_FILE_DELETE) ret = mwp_sys_file_delete((const char *)(unsigned long)A0);
         else ret = mwp_sys_dir_make((const char *)(unsigned long)A0);
+        pw_file_unlock();
         break;
     case MW_SYS_FILE_READ:
         if (r3_str(A0, R3_STR_MAX) < 0 || !pg_user_ok(A1, A2, 1)) { ret = -MWFS_E_NAME; break; }
-        ret = mwp_sys_file_read((const char *)(unsigned long)A0, (void *)(unsigned long)A1, A2);
+        pw_file_lock((void *)(unsigned long)A1, A2); ret = mwp_sys_file_read((const char *)(unsigned long)A0, (void *)(unsigned long)A1, A2); pw_file_unlock();
         break;
     case MW_SYS_FILE_WRITE:
         if (r3_str(A0, R3_STR_MAX) < 0 || !pg_user_ok(A1, A2, 0)) { ret = -MWFS_E_NAME; break; }
-        ret = mwp_sys_file_write((const char *)(unsigned long)A0, (const void *)(unsigned long)A1, A2);
+        pw_file_lock((const void *)(unsigned long)A1, A2); ret = mwp_sys_file_write((const char *)(unsigned long)A0, (const void *)(unsigned long)A1, A2); pw_file_unlock();
         break;
     case MW_SYS_DIR_LIST: {                                            /* (path, buf, size): the records of r3_ls_cb(); returns the entry count */
         if (r3_str(A0, R3_STR_MAX) < 0 || !pg_user_ok(A1, A2, 1)) { ret = -MWFS_E_NAME; break; }
         r3_ls_t x; x.buf = (u8 *)(unsigned long)A1; x.size = A2; x.used = 0; x.count = 0;
-        int e = mwp_sys_dir_list((const char *)(unsigned long)A0, r3_ls_cb, &x);
+        pw_file_lock(0, 0); int e = mwp_sys_dir_list((const char *)(unsigned long)A0, r3_ls_cb, &x); pw_file_unlock();
         ret = e < 0 ? e : x.count;
         break; }
     case MW_SYS_ERR_TEXT:  ret = r3_copy_out(A1, A2, mwp_sys_err_text((int)A0)); break;

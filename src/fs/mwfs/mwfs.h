@@ -112,6 +112,8 @@ static inline void mwfs_strcpy(char *dst, const char *src, u32 n) {
     for (; i < n; i++) dst[i] = 0;
 }
 
+extern void (*mwfs_between_sectors)(const void *p);     /* see mwfs.c */
+
 static inline int mwfs_rd(mwfs_vol_t *v, u32 lba, void *buf) { return lba < v->sectors && blk_read(v->dev, v->base + lba, buf); }
 static inline int mwfs_wr(mwfs_vol_t *v, u32 lba, const void *buf) { return lba < v->sectors && blk_write(v->dev, v->base + lba, buf); }
 

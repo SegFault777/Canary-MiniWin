@@ -139,6 +139,8 @@ const char *pw_step(int mx, int my, int left, int right);
  * when the feedback rule moved it), the CPU time it has used and how many turns it has had. A task that burns its whole quantum every turn drops a
  * level; one that gives the CPU back early climbs again. */
 void term_cmd_ps(void);
+void pw_file_lock(const void *buf, u32 len);          /* around a program's file call; buf/len: its data, where it may be preempted (progwin.c) */
+void pw_file_unlock(void);
 const char *pw_kill(u32 id, char *name, u32 cap);   /* `kill <id>`: 0 = ended (its name in `name`), else why not */
 
 /* `run -f` with memory protection (1.1-alpha-14): the program runs in ring 3 exactly like one in a window -- its own address space, int 0x80 -- but owns the

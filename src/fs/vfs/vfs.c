@@ -219,7 +219,10 @@ int vfs_mount_region(const char *id, int dev, u32 base, u32 region, int *slot_ou
     return MWFS_OK;
 }
 
+void (*vfs_before_unmount)(void) = 0;                    /* the kernel's file lock (apps/progwin.c); 0 = nobody */
+
 int vfs_unmount(const char *id) {
+    if (vfs_before_unmount) vfs_before_unmount();        /* no program may be half way through a file of the volume that goes */
     mwfs_vol_t *m = vfs_find_mount(id);
     if (!m) return MWFS_E_NOENT;
     char pre[VFS_PATH_MAX];                                      /* never leave the terminal standing inside a volume that vanishes */

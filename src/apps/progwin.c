@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* progwin.c -- the definitions of apps/progwin.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "fs/mwfs/mwfs.h"
+#include "drivers/storage/blk.h"
+#include "arch/i386/irq/timer.h"
 #include "kernel/cpu.h"
 #include "apps/progwin.h"
 #include "apps/notepad/windows.h"
@@ -86,6 +89,10 @@ static void pw_trampoline(void) {
     for (;;) mw_coro_switch(&pw.sp, pw.caller_sp);   /* never resumed again: pw_step() closes the window */
 }
 
+static void fs_drain(void);
+static void fs_ps_line(void);
+extern void (*vfs_before_unmount)(void);
+static int fs_owner;                                   /* who holds the file lock: see below (-1 = nobody) */
 static void pw_free_run(void) {                /* give back everything this run owns */
     if (pw.ring3) { r3_release(); pw.ring3 = 0; }
     inst_gui_owns = 0;                         /* the INSTALL window (apps/installer.h) is the only thing that sets it, and it is the program window */
@@ -99,6 +106,7 @@ static void pw_free_run(void) {                /* give back everything this run 
 static int pw_task_new(void) { u32 fl = irq_save(); int id = mwrs_sched_create(PW_PRIO, PW_QUANTUM, (u32)pw_sel); irq_restore(fl); return id; }
 
 void pw_close(void) {
+    if (fs_owner == pw_sel && !pw_cur) fs_drain();          /* `kill` or the close button: its file call is completed first */
     if (!pw.used) return;
     if (pw_cur) return;                        /* never from inside the program itself */
     pw_free_run();
@@ -218,6 +226,71 @@ static int pw_is_front(void) {
     return 0;
 }
 
+/* Puts the program window pw_sel on the CPU until it gives it back. */
+static void pw_switch_in(void) {
+    u32 *saved = mw_bb_ptr;
+    if (!pw.fullscreen) mw_bb_ptr = pw.surface;                         /* (a full-screen program draws on the real screen buffer) */
+    pw_cur = &pw; mwp_mem = &pw.mem;
+    if (pw.ring3) {                            /* a ring-3 program runs in its own address space; int 0x80 and every fault land on ITS kernel stack */
+        pg_set_kstack((u32)(unsigned long)pw.stack + PW_STACK_BYTES - 4096u);
+        as_enter(&pw.as);
+    }
+    mw_coro_switch(&pw.caller_sp, pw.sp);      /* ... the program runs here, until it calls present / key_poll / sleep_ms or returns -- or the timer takes it off the CPU (ring 3) */
+    mw_irq_enable();   /* (it gave the CPU back from inside an interrupt gate: a system call or the timer) */
+    if (pw.ring3) { as_leave(); r3_kernel_segs(); }     /* the desktop's own directory again; a fault or an exit left ds/es at the program's selectors */
+    mw_bb_ptr = saved; pw_cur = 0; mwp_mem = &mwp_mem_legacy;
+    if (!pw.ring3) { mwp_syscalls.screen_w = VGA_WIDTH; mwp_syscalls.screen_h = VGA_HEIGHT; mwp_syscalls.run_flags = 0; mwp_syscalls.args = ""; }
+}
+
+/* THE FILE LOCK (1.1-alpha-15-ac). A program's FILE_READ / FILE_WRITE can be preempted between two sectors of its data, so it is in the middle of the file
+ * system while other code runs. It holds this lock for the call. Another program's file call waits for it at its start; anything else that is about to touch
+ * a disk (the desktop, or vfs_unmount) goes through blk_guard, which runs the holder -- and only the holder -- until it lets go. So the file system is never
+ * entered twice, and drivers are never stopped in the middle of a transfer. */
+static int fs_owner = -1, fs_draining = 0;
+static const u8 *fs_buf = 0; static u32 fs_len = 0;
+static u32 fs_preempted = 0, fs_waits = 0;           /* file calls preempted / times something had to wait for the holder (`ps`) */
+
+static void fs_ps_line(void) {
+    if (!fs_preempted && !fs_waits) return;
+    char v[TERM_COLS + 1]; u32 l = 0;
+    append_str(v, &l, sizeof(v), "file calls preempted "); append_uint(v, &l, sizeof(v), fs_preempted);
+    append_str(v, &l, sizeof(v), "x, waited for "); append_uint(v, &l, sizeof(v), fs_waits); append_str(v, &l, sizeof(v), "x");
+    term_print(v);
+}
+
+static void fs_drain(void) {
+    if (fs_owner < 0) return;
+    if (pw_cur) {                                        /* a program (not the holder itself) waits, the desktop runs the holder meanwhile */
+        if (fs_owner != pw_sel) { fs_waits++; while (fs_owner >= 0) pw_yield(); }
+        return;
+    }
+    int keep = pw_sel; fs_draining++; fs_waits++;
+    while (fs_owner >= 0 && pws[fs_owner].used && !pws[fs_owner].finished) { pw_sel = fs_owner; pw_switch_in(); }
+    fs_draining--; pw_sel = keep;
+}
+
+static void fs_point(const void *p) {
+    if (!pw_cur || fs_owner != pw_sel || fs_draining || !fs_buf || (u32)((const u8 *)p - fs_buf) >= fs_len) return;
+    u32 before = mw_kpreempts;
+    mw_kpreempt_begin();                                 /* a tick that is waiting is taken here, and may switch away */
+    __asm__ volatile ("nop");
+    mw_kpreempt_end();
+    if (mw_kpreempts != before) fs_preempted++;
+}
+
+void pw_file_lock(const void *buf, u32 len) {
+    if (!pw_cur || pw.sid < 0 || pw.fullscreen) return;
+    while (fs_owner >= 0) pw_yield();
+    fs_owner = pw_sel; fs_buf = (const u8 *)buf; fs_len = len;
+    blk_guard = fs_drain; vfs_before_unmount = fs_drain; mwfs_between_sectors = fs_point;
+}
+
+void pw_file_unlock(void) {
+    if (fs_owner != pw_sel) return;
+    fs_owner = -1; fs_buf = 0;
+    if (fs_draining) pw_yield();                         /* the desktop was waiting for exactly this: go back to it */
+}
+
 /* Once per main-loop pass: let the program run until it yields. (mx,my) is the pointer on the screen. */
 static char pw_notice[72];
 
@@ -239,18 +312,7 @@ static const char *pw_step_one(int mx, int my, int left, int right) {
         mwp_syscalls.screen_w = (u32)pw_cw(); mwp_syscalls.screen_h = (u32)pw_ch();
         mwp_syscalls.run_flags = MW_RUN_WINDOWED; mwp_syscalls.args = pw.args;
     }
-    u32 *saved = mw_bb_ptr;
-    if (!pw.fullscreen) mw_bb_ptr = pw.surface;                         /* (a full-screen program draws on the real screen buffer) */
-    pw_cur = &pw; mwp_mem = &pw.mem;
-    if (pw.ring3) {                            /* a ring-3 program runs in its own address space; int 0x80 and every fault land on ITS kernel stack */
-        pg_set_kstack((u32)(unsigned long)pw.stack + PW_STACK_BYTES - 4096u);
-        as_enter(&pw.as);
-    }
-    mw_coro_switch(&pw.caller_sp, pw.sp);      /* ... the program runs here, until it calls present / key_poll / sleep_ms or returns -- or the timer takes it off the CPU (ring 3) */
-    mw_irq_enable();   /* (it gave the CPU back from inside an interrupt gate: a system call or the timer) */
-    if (pw.ring3) { as_leave(); r3_kernel_segs(); }     /* the desktop's own directory again; a fault or an exit left ds/es at the program's selectors */
-    mw_bb_ptr = saved; pw_cur = 0; mwp_mem = &mwp_mem_legacy;
-    if (!pw.ring3) { mwp_syscalls.screen_w = VGA_WIDTH; mwp_syscalls.screen_h = VGA_HEIGHT; mwp_syscalls.run_flags = 0; mwp_syscalls.args = ""; }
+    pw_switch_in();
     const char *notice = 0;
     if (pw.finished && pw.abort_code) {                   /* the program stopped itself (the stack protector, or a bad free) */
         static const char *const why[3] = { "ABORTED", "STACK SMASHING DETECTED (A BUFFER OVERFLOW)", "INVALID FREE (A POINTER IT WAS NOT GIVEN)" };
@@ -333,6 +395,7 @@ void term_cmd_ps(void) {
     append_str(v, &l, sizeof(v), "  preempted "); append_uint(v, &l, sizeof(v), mw_preempts); append_str(v, &l, sizeof(v), "x, kernel ");
     append_uint(v, &l, sizeof(v), mw_kpreempts); append_str(v, &l, sizeof(v), "x");
     term_print(v);
+    fs_ps_line();
 }
 
 /* `kill <id>` (1.1-alpha-15-aa): ends the program with that `ps` id, exactly as its close button would (memory, stack, surface, task, sound and window all

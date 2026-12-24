@@ -148,6 +148,9 @@ static inline int mwfs_bmap(mwfs_vol_t *v, mwfs_ino_t *ino, u32 idx, int create,
     return MWFS_OK;
 }
 
+/* Called between two data sectors, with the address about to be filled or read (1.1-alpha-15-ac: the kernel may preempt a program's file call there). 0 = nobody (the host tests). */
+void (*mwfs_between_sectors)(const void *p) = 0;
+
 /* Reads up to len bytes at off; returns the number of bytes read (0 at/after the end), or -1 on an I/O error. */
 int mwfs_pread(mwfs_vol_t *v, mwfs_ino_t *ino, u32 off, u8 *buf, u32 len) {
     if (off >= ino->size) return 0;
@@ -162,6 +165,7 @@ int mwfs_pread(mwfs_vol_t *v, mwfs_ino_t *ino, u32 off, u8 *buf, u32 len) {
         if (lba) { if (!mwfs_rd(v, lba, b)) return -1; } else mwfs_zero(b, 512);
         mwfs_copy(buf + done, b + in, n);
         done += n;
+        if (mwfs_between_sectors) mwfs_between_sectors(buf + done - 1);
     }
     return (int)done;
 }
@@ -181,6 +185,7 @@ static inline int mwfs_pwrite(mwfs_vol_t *v, mwfs_ino_t *ino, u32 off, const u8 
         if (!mwfs_wr(v, lba, b)) return MWFS_E_IO;
         done += n;
         if (pos + n > ino->size) ino->size = pos + n;
+        if (mwfs_between_sectors) mwfs_between_sectors(data + done - 1);
     }
     return MWFS_OK;
 }
