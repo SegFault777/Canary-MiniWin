@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Kernel preemption, first stage** (1.1-alpha-15-ab). The timer now takes a program off the CPU while it is inside the kernel too, in sections that touch only that program's memory: filling and
+  drawing rectangles, bevels, and zeroing a new heap block. The rest of the kernel (files and disks, the allocator, fonts, clipboard) is still not preempted: it needs locks first. `ps` shows how many
+  preemptions happened in the kernel; `spin.mwp` now draws in its endless loop, so nearly all of its are.
+
 * **`kill <id>`, and room in the BIOS kernel** (1.1-alpha-15-aa). MiniShell ends a running program by the id `ps` shows, as its close button would; a window that runs a part of MiniWin itself (INSTALL,
   START MENU) is refused. (A program's heap was already limited to 4 MB in 64 blocks.) The kernel image is compressed with an optimal LZ4 parse (`tools/lz4opt.py`, the same block format, so the boot
   code is unchanged): the packed 32-bit kernel went from 521,648 to 508,852 bytes with gcc 13 and rustc 1.75, where newer compilers had left less than 800 bytes of the 512 KB.

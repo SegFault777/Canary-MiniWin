@@ -4,6 +4,7 @@
 #include "apps/progwin.h"
 #include "arch/i386/context/coro.h"
 #include "arch/i386/irq/fatal.h"
+#include "arch/i386/irq/timer.h"
 #include "arch/i386/mm/memmap.h"
 #include "arch/i386/mm/paging.h"
 #include "compat_rt_blob.h"
@@ -140,13 +141,16 @@ static void *r3_alloc(u32 n) {
     if (pw.ubytes + pages * MM_PAGE > R3_HEAP_CAP) return 0;
     for (int i = 0; i < MWP_ALLOC_MAX; i++) {
         if (pw.ublk[i].p) continue;
-        u8 *base = (u8 *)mm_pages_alloc_zo(pages + 1, 1, PW_OWNER());                  /* the last page is the guard */
+        u8 *base = (u8 *)mm_pages_alloc_zo(pages + 1, 0, PW_OWNER());                  /* the last page is the guard; zeroed below */
         if (!base) return 0;
         u32 b = (u32)(unsigned long)base;
         if (!as_user_range(&pw.as, b, pages * MM_PAGE, 1)) { mm_pages_free_o(base, pages + 1, PW_OWNER()); return 0; }
         as_unmap(&pw.as, b + pages * MM_PAGE);
         pw.ublk[i].p = b; pw.ublk[i].pages = pages + 1; pw.ublk[i].user = b + pages * MM_PAGE - sz; pw.ubytes += pages * MM_PAGE;
         r3_flush();
+        mw_kpreempt_begin();                                                    /* up to 4 MB: the block is recorded already, so ending the program here frees it */
+        for (u32 *w = (u32 *)(unsigned long)b, *e = w + pages * (MM_PAGE / 4u); w < e; w++) *w = 0;
+        mw_kpreempt_end();
         return (void *)(unsigned long)pw.ublk[i].user;
     }
     return 0;
@@ -255,8 +259,8 @@ __attribute__((used)) void mw_syscall_c(u32 *r) {
     case MW_SYS_PRESENT:   mwp_sys_present(); break;
     case MW_SYS_KEY_POLL:  ret = mwp_sys_key_poll(); break;
     case MW_SYS_PUT_PIXEL: bb_putpixel((int)A0, (int)A1, A2); break;
-    case MW_SYS_FILL_RECT: bb_fillrect((int)A0, (int)A1, (int)A2, (int)A3, A4); break;
-    case MW_SYS_DRAW_RECT: bb_rect((int)A0, (int)A1, (int)A2, (int)A3, A4); break;
+    case MW_SYS_FILL_RECT: mw_kpreempt_begin(); bb_fillrect((int)A0, (int)A1, (int)A2, (int)A3, A4); mw_kpreempt_end(); break;     /* draws on this program's surface only */
+    case MW_SYS_DRAW_RECT: mw_kpreempt_begin(); bb_rect((int)A0, (int)A1, (int)A2, (int)A3, A4); mw_kpreempt_end(); break;
     case MW_SYS_DRAW_STRING: case MW_SYS_DRAW_STRING_KO:
         if (r3_str(A2, R3_STR_MAX) < 0) { ret = R3_BAD; break; }
         if (n == MW_SYS_DRAW_STRING) font_draw_string((int)A0, (int)A1, (const char *)(unsigned long)A2, A3);
@@ -279,7 +283,7 @@ __attribute__((used)) void mw_syscall_c(u32 *r) {
     case MW_SYS_RAND32:    ret = (int)mwp_sys_rand32(); break;
     case MW_SYS_THEME_COLOR: ret = (int)mwp_sys_theme_color((int)A0); break;
     case MW_SYS_TEXT_WIDTH: if (r3_str(A0, R3_STR_MAX) < 0) ret = R3_BAD; else ret = mwp_sys_text_width((const char *)(unsigned long)A0); break;
-    case MW_SYS_BEVEL:     mwp_sys_bevel((int)A0, (int)A1, (int)A2, (int)A3, (int)A4); break;
+    case MW_SYS_BEVEL:     mw_kpreempt_begin(); mwp_sys_bevel((int)A0, (int)A1, (int)A2, (int)A3, (int)A4); mw_kpreempt_end(); break;
     case MW_SYS_BUTTON: {                                              /* (int a[6]): x, y, w, h, label, pressed */
         if (!pg_user_ok(A0, 24, 0)) { ret = R3_BAD; break; }
         const int *a = (const int *)(unsigned long)A0;

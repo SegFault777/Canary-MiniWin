@@ -17,7 +17,9 @@ u32 pit_reload = 65536u;
 
 volatile u32 mw_irq_ticks = 0;
 
-u32 mw_preempts = 0;                        /* times the timer took the CPU from a ring-3 program (shown by `ps`) */
+u32 mw_preempts = 0;                        /* times the timer took the CPU from a program (shown by `ps`) */
+u32 mw_kpreempts = 0;                       /* ... of those, times it was running kernel code for a system call (1.1-alpha-15-ab) */
+volatile int mw_kpreempt_ok = 0;            /* 1 inside a preemptible section (arch/i386/irq/timer.h) */
 
 int mw_timer_on = 0;
 

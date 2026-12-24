@@ -14,6 +14,8 @@
 extern u32 pit_reload;
 extern volatile u32 mw_irq_ticks;
 extern u32 mw_preempts;
+extern u32 mw_kpreempts;
+extern volatile int mw_kpreempt_ok;
 extern int mw_timer_on;
 static inline u32 pit_delta(u16 last, u16 now) {          /* ticks elapsed from `last` to `now` (it counts DOWN, and wraps at the reload value) */
     return last >= now ? (u32)(last - now) : (u32)last + pit_reload - now;

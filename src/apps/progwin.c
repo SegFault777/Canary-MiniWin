@@ -330,7 +330,8 @@ void term_cmd_ps(void) {
     }
     if (!shown) term_print("(no program is running)");
     l = 0; append_str(v, &l, sizeof(v), "ticks "); append_uint(v, &l, sizeof(v), mw_irq_ticks);
-    append_str(v, &l, sizeof(v), "  preempted "); append_uint(v, &l, sizeof(v), mw_preempts); append_str(v, &l, sizeof(v), "x");
+    append_str(v, &l, sizeof(v), "  preempted "); append_uint(v, &l, sizeof(v), mw_preempts); append_str(v, &l, sizeof(v), "x, kernel ");
+    append_uint(v, &l, sizeof(v), mw_kpreempts); append_str(v, &l, sizeof(v), "x");
     term_print(v);
 }
 

@@ -92,7 +92,7 @@ tests grow with the feature, the docs and the changelog say what is true, and no
 | JSON / XML API | JavaScript has `JSON.parse` / `JSON.stringify` (`js.h`); there is no XML parser (`DOMParser`), no `fetch` / `XMLHttpRequest` for scripts, and no JSON or XML parser a native program can call |
 | SSH / Telnet | none |
 | SMP | one CPU; the others are never started |
-| Scheduler | a preemptive priority scheduler for the programs in windows (1.1-alpha-15: PIT tick, four levels, `ps`); the kernel itself is not preemptible and nothing blocks on a lock or a device yet |
+| Scheduler | a preemptive priority scheduler for the programs in windows (1.1-alpha-15: PIT tick, four levels, `ps`); since 15-ab the kernel is preempted too in marked sections of system calls (drawing, zeroing heap blocks); elsewhere it is not, and nothing blocks on a lock or a device yet |
 | General synchronization primitives | none (a single thread of control needs none yet) |
 | IPC | none |
 | Copy-on-write | none |

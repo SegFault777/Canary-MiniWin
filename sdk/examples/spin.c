@@ -15,5 +15,8 @@ void mwp_entry(void) {
     mw_text(10, 46, "close this window to stop me.", mw_ui_color(MW_TH_TEXT));
     sys.present();
     volatile u32 n = 0;
-    for (;;) n++;
+    for (;;) {                                       /* the same grey again and again: most of the time is now inside a system call (kernel preemption) */
+        sys.fill_rect(10, 80, 420, 260, mw_ui_color(MW_TH_FACE));
+        n++;
+    }
 }

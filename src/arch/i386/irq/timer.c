@@ -73,9 +73,13 @@ __attribute__((used)) void mw_timer_irq_c(u32 *f) {
     mw_irq_ticks++;
     (void)mw_time_us();                            /* (keeps the time base's 32-bit counter deltas from wrapping unseen) */
     int expired = mwrs_sched_tick();
-    if (expired && (f[11] & 3u) == 3u && pw_cur && pw.sid >= 0 && !pw.fullscreen) {      /* ring 3 was running and its quantum is used up */
+    int user = (f[11] & 3u) == 3u;
+    if (expired && (user || mw_kpreempt_ok) && pw_cur && pw.sid >= 0 && !pw.fullscreen) {   /* a program's code, or a preemptible section of its system call */
         mw_preempts++;
+        if (!user) mw_kpreempts++;
+        int section = mw_kpreempt_ok; mw_kpreempt_ok = 0;                                  /* the flag is this program's: not on while others run */
         pw_yield();                                /* back to the desktop; the program continues from here, on its own stack, when it is next resumed */
+        mw_kpreempt_ok = section;
     }
 }
 
