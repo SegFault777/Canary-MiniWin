@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* page.c -- the definitions of apps/web/page.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "apps/mwpm.h"
 #include "apps/web/page.h"
 #include "apps/notepad/file_menu.h"
 #include "apps/web/address.h"
@@ -189,6 +190,7 @@ static void web_page_complete(void) {
 
 void web_poll(void) {
     js_dom_tick();                                      /* setTimeout/setInterval callbacks */
+    if (mwpm_busy()) return;                            /* the response being received is not a page */
     if (js_alert_new) { status = js_alert_text; js_alert_new = 0; }     /* alert()/confirm() text goes to the status line */
     if (web_waiting_net) {
         if (!net_cfg.ready) return;            /* still no lease; dhcp_poll() keeps retrying in the background */

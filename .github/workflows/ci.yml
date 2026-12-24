@@ -227,6 +227,19 @@ jobs:
           if errorlevel 1 exit /b 1
           cmake --build build-cmake
 
+  mwpm:
+    name: mwpm against the real package repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo /usr/bin >> "$GITHUB_PATH"
+      - run: tools/ci/setup.sh
+        timeout-minutes: 15
+      - run: ./build.sh && tools/install_all.sh
+      # not in "All checks": it needs GitHub to answer a guest inside QEMU, which is not this tree's doing
+      - run: tools/ci/retry.sh 2 bash tools/test/qemu_mwpm.sh
+
   result:
     name: All checks
     if: always()

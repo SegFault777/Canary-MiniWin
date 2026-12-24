@@ -80,6 +80,18 @@ A summary like the "fastfetch" tool on Linux, one fact per line:
 
 Where the machine does not say something (no CPUID name, no video memory figure), `fetch` prints it as unknown rather than guessing.
 
+## `mwpm`
+
+The MiniWin Package Manager. Packages come from [MiniWin-Packages](https://github.com/SegFault777/MiniWin-Packages).
+
+| command | does |
+|---|---|
+| `mwpm update` | downloads the package list into `/var/lib/mwpm` (needs root and a network) |
+| `mwpm search [word]` | lists the packages whose name, title, description or keywords contain the word (all of them without one) |
+| `mwpm info <name>` | version, description, author, licence and size of one package |
+
+`install`, `remove` and `upgrade` are not in yet. On a Live CD the list is in RAM: it is gone after a restart.
+
 ## `part`
 
 Look at, format, mount, check and edit partitions. `<id>` is the same id `os-inst` uses: `ide101`, `sata200` (`00` = the whole

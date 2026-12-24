@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **mwpm, the MiniWin Package Manager: looking things up** (1.1-alpha-15-ad). In MiniShell, `mwpm update` (root) downloads the index of
+  [MiniWin-Packages](https://github.com/SegFault777/MiniWin-Packages) over HTTPS into `/var/lib/mwpm`, `mwpm search [word]` and `mwpm info <name>` read it. Installing comes next. On a Live CD the list
+  is in RAM and gone after a restart.
+
 * **CI cannot sit in its setup any more** (1.1-alpha-15-ac.1). One job spent its whole 30 minute limit installing tools, twice. Every download step of `tools/ci/setup.sh` now has a time limit and two more
   tries, and reports its duration on the run's page; the workflow limits the step to 15 minutes. The multi-window screenshot job, which judges nothing and took longest, runs only when started by hand.
 

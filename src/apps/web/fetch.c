@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* fetch.c -- the definitions of apps/web/fetch.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "apps/web/fetch.h"
+#include "apps/mwpm.h"
 #include "apps/notepad/file_menu.h"
 #include "apps/web/address.h"
 #include "apps/web/state.h"
@@ -82,6 +83,7 @@ static void web_hist_push(int https, const char *host, u16 port, const char *pat
 
 /* The ONE place a page load starts -- from the URL bar, a bookmark, a clicked link, or a redirect. */
 void web_start_fetch(int https, const char *host, u16 port, const char *path) {
+    mwpm_abort();                                       /* one request at a time: the page wins */
     web_hist_push(https, host, port ? port : (u16)(https ? 443 : 80), path);
     web_stopped = 0;
     web_dns_failed = 0;

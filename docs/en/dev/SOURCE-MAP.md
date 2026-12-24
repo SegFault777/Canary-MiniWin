@@ -478,6 +478,13 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/qemu_storage.py` | Boots the OS in QEMU on every disk topology the storage layer is meant to handle, and checks the serial log. |
 | `tools/test/programs/fsload.c` | The test program of qemu_fslock.sh: writes and reads back a file for ever (1.1-alpha-15-ac). |
 | `tools/test/qemu_fslock.sh` | The file lock: file calls preempted while the desktop uses the same volume. |
+| `src/apps/mwpm.c` | `mwpm` in MiniShell: update, search, info (1.1-alpha-15-ad). |
+| `src/apps/mwpm.h` | Declarations of mwpm. |
+| `src/apps/mwpm_index.c` | Reads the package repository's index.json; pure code. |
+| `src/apps/mwpm_index.h` | The package record and the reader. |
+| `tools/test/host_mwpm_test.c` | Host test of the index reader. |
+| `tools/test/run_host_mwpm.sh` | Runs it with ASan + UBSan. |
+| `tools/test/qemu_mwpm.sh` | mwpm against the real repository. |
 | `tools/test/qemu_kill.sh` | `kill <id>` on a program that never gives the CPU back (1.1-alpha-15-aa). |
 | `tools/test/qemu_terminals.sh` | MiniShell open more than once (1.1-alpha-15-q): in a COPY of the image, boots, opens MiniShell from the desktop icon four times (a fifth must be refused with a sentence), `go /progs` in... |
 | `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci` or `ohci`, on its EHCI or OHCI model). |

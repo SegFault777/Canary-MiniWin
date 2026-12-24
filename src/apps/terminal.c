@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* terminal.c -- the definitions of apps/terminal.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
 #include "apps/terminal.h"
+#include "apps/mwpm.h"
 #include "apps/notepad/file_menu.h"
 #include "apps/notepad/windows.h"
 #include "apps/progwin.h"
@@ -311,6 +312,7 @@ static void term_cmd_help(void) {
     term_print("apps       - list installed programs");
     term_print("ps         - the running programs (scheduler)");
     term_print("kill <id>  - end a running program");
+    term_print("mwpm       - the package manager");
     term_print_wrapped("run <nm> [args] - run a program in a window (-f: full screen)", 0);
     term_print("tick       - show the time and date");
     term_print("fetch      - show system information");
@@ -970,6 +972,8 @@ static void term_run_input_inner(void) {
         term_cmd_apps();
     } else if (term_streq(tokens[0], "ps")) {
         term_cmd_ps();
+    } else if (term_streq(tokens[0], "mwpm")) {
+        term_cmd_mwpm(n > 1 ? tokens[1] : "", n > 2 ? tokens[2] : "");
     } else if (term_streq(tokens[0], "kill")) {
         term_cmd_kill(n > 1 ? tokens[1] : "");
     } else if (term_streq(tokens[0], "run")) {

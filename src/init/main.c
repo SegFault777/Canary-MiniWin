@@ -19,6 +19,7 @@
 #include "ui/compose.h"                         /* render_frame() */
 #include "drivers/bus/usb/core.h"               /* usb_poll() */
 #include "net/core/net_stack.h"                 /* net_stack_poll() */
+#include "apps/mwpm.h"                          /* mwpm_poll() */
 #include "apps/terminal.h"                      /* term_install_poll() */
 #include "apps/web/page.h"                      /* web_poll() */
 #include "apps/progwin.h"                       /* pw_step() */
@@ -40,6 +41,7 @@ void kmain(void) {
         handle_keyboard();
         net_stack_poll();                          /* drains and dispatches any received frames: ARP, IP/ICMP/UDP/TCP, DHCP */
         term_install_poll();                       /* advances a running `os-inst` a few sectors (src/drivers/storage/os_inst.h) */
+        mwpm_poll();                               /* the download of `mwpm update` */
         web_poll();                                /* whatever MiniWeb has outstanding: a DNS lookup, an HTTP fetch, or nothing */
         { const char *pn = pw_step(mx, my, mouse_left, mouse_right);    /* the program in the window, if any, runs until it yields (apps/progwin.h) */
           if (pn) status = pn; }
