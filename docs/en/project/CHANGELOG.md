@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **CI cannot sit in its setup any more** (1.1-alpha-15-ac.1). One job spent its whole 30 minute limit installing tools, twice. Every download step of `tools/ci/setup.sh` now has a time limit and two more
+  tries, and reports its duration on the run's page; the workflow limits the step to 15 minutes. The multi-window screenshot job, which judges nothing and took longest, runs only when started by hand.
+
 * **File calls can be preempted** (1.1-alpha-15-ac). A program's file read or write is now interrupted between two data sectors, so a long transfer no longer holds the whole machine. The call holds a file
   lock: another program's file call waits for it, and the desktop, before it touches a disk (also `kill`, unmount, restart and shutdown), runs that program until it has let go. `ps` shows how many
   file calls were preempted and how often something waited.
