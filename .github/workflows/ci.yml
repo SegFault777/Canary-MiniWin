@@ -239,6 +239,11 @@ jobs:
       - run: ./build.sh && tools/install_all.sh
       # not in "All checks": it needs GitHub to answer a guest inside QEMU, which is not this tree's doing
       - run: tools/ci/retry.sh 2 bash tools/test/qemu_mwpm.sh
+      - name: The certificate chain the server really sends (for tools/test/run_host_chain.sh when the handshake fails)
+        if: failure()
+        run: |
+          chain=$(echo | openssl s_client -showcerts -connect raw.githubusercontent.com:443 -servername raw.githubusercontent.com 2>/dev/null | sed -n '/BEGIN CERT/,/END CERT/p' | base64 -w0)
+          echo "::notice::chain $chain"
 
   result:
     name: All checks
