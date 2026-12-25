@@ -6,7 +6,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 SRC=${1:-build/os-image.img}; IMG=/tmp/mwpm_$$.img; cp "$SRC" "$IMG"
-IMG="$IMG" tools/test/qemu_plain.sh "wait 26" "move 50 202" "click" "click" "wait 4" "move 300 307" "click" "type mwtestpw" "key ret" "wait 1" "type mwtestpw" "key ret" "wait 2" \
+# the guest needs TODAY's date: certificates are checked against its clock, and the screen tests' fixed date is older than the server's certificate
+QEMU_RTC="base=utc" IMG="$IMG" tools/test/qemu_plain.sh "wait 26" "move 50 202" "click" "click" "wait 4" "move 300 307" "click" "type mwtestpw" "key ret" "wait 1" "type mwtestpw" "key ret" "wait 2" \
     "type mwpm search" "key ret" "wait 2" "type mwpm update" "key ret" "wait 20" "shot /tmp/mwpm_1.ppm" "type mwpm search hello" "key ret" "wait 2" "type mwpm info hello" "key ret" "wait 3" "shot /tmp/mwpm_2.ppm" >/dev/null 2>&1
 rm -f "$IMG"
 grep -a "\[MWPM\]" /tmp/serial_plain.log | tr -d '\r'
