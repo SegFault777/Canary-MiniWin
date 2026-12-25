@@ -99,7 +99,7 @@ tools/build_aarch64.sh                            # the AArch64 kernel for QEMU'
 
 **On Windows** run `build.bat` (from a Command Prompt or PowerShell, in the source folder). It builds inside WSL, so WSL has to be there: `wsl --install -d Ubuntu`, then `build.bat setup` once to install the tools. `build.bat help` lists the targets (`x86_64`, `aarch64`, `run`, `clean`).
 
-**Packages.** In MiniShell: `mwpm update` (as root), then `mwpm search` and `mwpm info <name>`. Installing is not in yet; packages live in [MiniWin-Packages](https://github.com/SegFault777/MiniWin-Packages).
+**Packages.** In MiniShell: `mwpm update` (as root), then `mwpm search`, `mwpm info <name>`, `mwpm install <name>` and `mwpm remove <name>`; packages live in [MiniWin-Packages](https://github.com/SegFault777/MiniWin-Packages).
 
 **With CMake** (3.16 or newer; on Windows it goes through WSL too): `cmake -S . -B build-cmake`, then `cmake --build build-cmake` (or add `--target x86_64`, `aarch64`, `check`, `host_tests`, `run`, `distclean`). Both run `build.sh`, and the images appear in `build/` as usual.
 

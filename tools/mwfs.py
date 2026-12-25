@@ -259,7 +259,7 @@ DEFAULT_DIRS = "boot,dev,etc,bin,lib,sys,proc,mnt,tmp,var,home,home/docs,home/dw
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["format", "put", "ls"])
+    ap.add_argument("cmd", choices=["format", "put", "get", "ls"])
     ap.add_argument("image")
     ap.add_argument("file", nargs="?")
     ap.add_argument("--lba", type=int, required=True)
@@ -281,6 +281,10 @@ def main():
             data = open(a.file, "rb").read()
             v.put(a.path, data, a.aux)
             print(f"mwfs.py: {a.path} <- {a.file} ({len(data)} bytes)")
+        elif a.cmd == "get":                        # get IMAGE OUTFILE --path /file/in/the/volume
+            ino = v.get_ino(v.walk(a.path))
+            data = b"".join(v.rd(v.block(ino, i)) for i in range((ino["size"] + 511) // 512))[:ino["size"]]
+            open(a.file, "wb").write(data)
         else:
             for n, ino, typ in v.entries(v.walk(a.path)):
                 print(("d " if typ == T_DIR else "f ") + n)

@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **mwpm installs and removes packages** (1.1-alpha-15-ae). `mwpm install <name>` downloads the program, writes it to `/progs/<name>/` only when its size and SHA-256 match the package list, and `run <name>`
+  or the desktop icon starts it. `mwpm remove <name>` takes it away. `/progs/<name>/` is listed as the program `<name>`, so it does not collide with the built-in `HELLO.MWP`.
+
 * **The mwpm test runs with today's date** (1.1-alpha-15-ad.3). Its handshake with GitHub failed in CI because the screen tests' fixed guest date (2026-01-02) is before the server's certificate begins:
   MiniWin was right to refuse it. `tools/test/qemu_plain.sh` takes `QEMU_RTC` now.
   * 15-ad.4: the usage lines of `mwpm` fit the shell's window.

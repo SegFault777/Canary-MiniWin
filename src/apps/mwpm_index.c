@@ -66,6 +66,14 @@ int mwpm_name_ok(const char *s) {
     return n >= 1 && n <= 31;
 }
 
+int mwpm_file_ok(const char *s) {
+    u32 n = 0;
+    while (s[n]) n++;
+    if (n < 5 || n > 30 || s[n - 4] != '.' || s[n - 3] != 'M' || s[n - 2] != 'W' || s[n - 1] != 'P') return 0;
+    for (u32 i = 0; i + 4 < n; i++) if (!((s[i] >= 'A' && s[i] <= 'Z') || (s[i] >= '0' && s[i] <= '9') || s[i] == '_' || s[i] == '-')) return 0;
+    return 1;
+}
+
 /* "dist/<...>": relative, no "..", nothing that a URL or a path would read differently */
 static int path_ok(const char *s) {
     if (!(s[0] == 'd' && s[1] == 'i' && s[2] == 's' && s[3] == 't' && s[4] == '/')) return 0;
@@ -86,7 +94,7 @@ static void package(rd_t *r, mwpm_pkg_t *k) {
         if (!str(r, key, sizeof key, 0) || !eat(r, ':')) { r->bad = 1; return; }
 #define FIELD(f) else if (same(key, #f)) str(r, k->f, sizeof k->f, 0)
         if (same(key, "size")) k->size = number(r);
-        FIELD(name); FIELD(version); FIELD(title); FIELD(description); FIELD(author); FIELD(license); FIELD(path); FIELD(sha256);
+        FIELD(name); FIELD(version); FIELD(title); FIELD(description); FIELD(author); FIELD(license); FIELD(path); FIELD(sha256); FIELD(file);
         else if (same(key, "keywords") && eat(r, '[')) {
             u32 at = 0;
             if (!eat(r, ']')) {

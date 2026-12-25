@@ -48,6 +48,8 @@ int main(void) {
         if (r > 2 + 1) { CHECK(0); break; }
     }
     CHECK(mwpm_name_ok("a-1") && !mwpm_name_ok("") && !mwpm_name_ok("-a") && !mwpm_name_ok("A") && !mwpm_name_ok("abcdefghijklmnopqrstuvwxyzabcdef"));
+    CHECK(mwpm_file_ok("HELLO.MWP") && mwpm_file_ok("A_1-B.MWP") && !mwpm_file_ok(".MWP") && !mwpm_file_ok("a.MWP") && !mwpm_file_ok("../X.MWP") && !mwpm_file_ok("X.MWPx") && !mwpm_file_ok("X/Y.MWP"));
+    ngot = 0; CHECK(RUN(GOOD) == 2 && !strcmp(got[0].file, "HELLO.MWP"));
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

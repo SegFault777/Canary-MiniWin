@@ -8,23 +8,35 @@
 #include "apps/web/state.h"
 #include "ui/clock.h"                      /* append_str(), append_uint() */
 #include "drivers/serial/serial.h"
+#include "apps/minifiles.h"                  /* fx_resync_desktop() */
+#include "fs/mwfs/fs.h"                     /* fs_rescan_progs() */
 #include "fs/vfs/vfs.h"
 #include "lib/string/util.h"
 #include "mm/heap/mm.h"
 #include "net/core/net.h"
+#include "net/http/http.h"
 #include "net/http/httpresp.h"
 #include "net/http/https.h"
 #include "net/udp/dns.h"
+#include "security/crypto/sha256.h"
 
 #define MWPM_HOST  "raw.githubusercontent.com"
-#define MWPM_PATH  "/SegFault777/MiniWin-Packages/main/index.json"
+#define MWPM_BASE  "/SegFault777/MiniWin-Packages/main/"
 #define MWPM_DIR   "/var/lib/mwpm"
 #define MWPM_INDEX MWPM_DIR "/index.json"
+#define MWPM_DB    MWPM_DIR "/db"                  /* one file per installed package: "version\nfile\n" */
+#define MWPM_NAME_MAX 24u                          /* a package is listed as a program under its name: PROG_NAME_MAXLEN */
+#define MWPM_PKG_MAX  61440u                       /* PROG_MAX_BYTES */
 #define MWPM_WAIT_SECONDS 30u
 
 static enum { MP_IDLE, MP_DNS, MP_GET } mp = MP_IDLE;
 static int mp_owner = 0;
 static u32 mp_start = 0;
+static int mp_installing = 0;                      /* 0: the request is for the index, 1: for `want`'s program */
+static mwpm_pkg_t want;
+#ifndef MWPM_TEST_PORT
+static const char *mp_path = "";
+#endif
 
 static void say(const char *a, const char *b, const char *c) {
     char v[TERM_COLS + 1]; u32 l = 0; v[0] = 0;
@@ -41,7 +53,7 @@ int mwpm_busy(void) { return mp != MP_IDLE; }
 
 /* Ends the download with a line in the shell that asked for it (nothing if that shell has been closed). */
 static void finish(const char *a, const char *b) {
-    if (mp == MP_GET) https_client.state = HTTPS_IDLE;             /* MiniWeb must not take our answer for its page */
+    if (mp == MP_GET) { https_client.state = HTTPS_IDLE; http_client.state = HTTP_IDLE; }   /* MiniWeb must not take our answer for its page */
     mp = MP_IDLE;
     serial_puts("[MWPM] "); serial_puts(a); serial_puts(b); serial_puts("\n");
     int keep = term_sel; term_sel = mp_owner;
@@ -49,47 +61,165 @@ static void finish(const char *a, const char *b) {
     term_sel = keep;
 }
 
-void mwpm_abort(void) { if (mp != MP_IDLE) finish("mwpm: update stopped, the network is needed elsewhere", ""); }
+void mwpm_abort(void) { if (mp != MP_IDLE) finish("mwpm: stopped, MiniWeb needs the net", ""); }
 
-static void save(void) {
-    if (hr.status != 200 || hr.encoded || hr.truncated) { finish("mwpm: the repository did not send the index", ""); return; }
-    const u8 *body = HR_BUF + hr.body_start;
-    int n = mwpm_index_each((const char *)body, hr.body_len, 0, 0);
-    if (n < 0) { finish("mwpm: what came back is not a package index", ""); return; }
+/* "/var/lib/mwpm/db/<name>" or "/progs/<name>[/<file>]" */
+static void path3(char *out, u32 cap, const char *a, const char *b, const char *c) {
+    u32 l = 0; out[0] = 0;
+    append_str(out, &l, cap, a); append_str(out, &l, cap, b); append_str(out, &l, cap, c);
+}
+
+/* The installed record of a package: its version and file name. 0 when it is not installed. */
+static int installed(const char *name, char *version, char *file) {
+    char path[64], rec[64]; u32 len = 0, i = 0, n = 0;
+    path3(path, sizeof path, MWPM_DB, "/", name);
+    if (vfs_read(path, (u8 *)rec, sizeof rec - 1, &len, 0) != 0) return 0;
+    while (i < len && rec[i] != '\n' && n < 15) version[n++] = rec[i++];
+    version[n] = 0; n = 0; i++;
+    while (i < len && rec[i] != '\n' && n < 31) file[n++] = rec[i++];
+    file[n] = 0;
+    return mwpm_file_ok(file);
+}
+
+/* The desktop and `run` see what is in /progs now. */
+static void refresh_programs(void) { fs_rescan_progs(); fx_resync_desktop(); }
+
+static void save_index(const u8 *body, u32 len) {
+    int n = mwpm_index_each((const char *)body, len, 0, 0);
+    if (n < 0) { finish("mwpm: that is not a package list", ""); return; }
     int was = vfs_priv; vfs_priv = 1;                              /* /var is a system directory; `update` was allowed only to root */
     vfs_mkdir("/var/lib"); vfs_mkdir(MWPM_DIR);
-    int e = vfs_write(MWPM_INDEX, body, hr.body_len, 0);
+    int e = vfs_write(MWPM_INDEX, body, len, 0);
     vfs_priv = was;
-    if (e) { finish("mwpm: the index could not be saved (disk full or read-only)", ""); return; }
+    if (e) { finish("mwpm: cannot save the list (disk full?)", ""); return; }
     char v[64]; u32 l = 0; v[0] = 0;
     append_uint(v, &l, sizeof v, (u32)n); append_str(v, &l, sizeof v, n == 1 ? " package in the index" : " packages in the index");
     finish("mwpm: updated, ", v);
 }
 
+/* The program that was downloaded: written only if it is, byte for byte, the one the index describes. */
+static void save_package(const u8 *body, u32 len) {
+    static const char hex[] = "0123456789abcdef";
+    u8 d[32]; char got[65];
+    sha256(body, len, d);
+    for (int i = 0; i < 32; i++) { got[2 * i] = hex[d[i] >> 4]; got[2 * i + 1] = hex[d[i] & 15]; }
+    got[64] = 0;
+    if (len != want.size || !term_streq(got, want.sha256)) { finish("mwpm: bad download, not installed", ""); return; }
+    char dir[64], file[96], rec[64], recpath[64]; u32 l = 0;
+    path3(dir, sizeof dir, "/progs/", want.name, ""); path3(file, sizeof file, dir, "/", want.file);
+    path3(recpath, sizeof recpath, MWPM_DB, "/", want.name);
+    rec[0] = 0; append_str(rec, &l, sizeof rec, want.version); append_str(rec, &l, sizeof rec, "\n"); append_str(rec, &l, sizeof rec, want.file); append_str(rec, &l, sizeof rec, "\n");
+    int was = vfs_priv; vfs_priv = 1;
+    vfs_mkdir(dir); vfs_mkdir(MWPM_DB);
+    int e = vfs_write(file, body, len, 0);
+    if (!e) e = vfs_write(recpath, (const u8 *)rec, l, 0);
+    if (e) { vfs_rm(file); vfs_rm(dir); }                          /* no half-installed package */
+    vfs_priv = was;
+    if (e) { finish("mwpm: cannot write it (disk full?)", ""); return; }
+    refresh_programs();
+    finish("mwpm: installed. run ", want.name);
+}
+
+static void received(void) {
+    if (hr.status != 200 || hr.encoded || hr.truncated) { finish("mwpm: the server did not send it", ""); return; }
+    if (mp_installing) save_package(HR_BUF + hr.body_start, hr.body_len);
+    else save_index(HR_BUF + hr.body_start, hr.body_len);
+}
+
+/* Starts the download of MWPM_BASE + rel. A test build (-DMWPM_TEST_PORT=n, never a release) takes it from plain HTTP on the gateway, i.e. the machine
+ * that runs QEMU: tools/test/qemu_mwpm_install.sh. */
+static void fetch(const char *rel) {
+    static char url[160];
+    mp_owner = term_sel; mp_start = net_wall_seconds();
+#ifdef MWPM_TEST_PORT
+    path3(url, sizeof url, "/", rel, "");
+    mp = MP_GET;
+    http_get(net_cfg.gateway_ip, MWPM_TEST_PORT, "10.0.2.2", url);
+#else
+    path3(url, sizeof url, MWPM_BASE, rel, "");
+    mp_path = url; mp = MP_DNS;
+    dns_resolve(MWPM_HOST);
+#endif
+}
+
 void mwpm_poll(void) {
     if (mp == MP_IDLE) return;
-    if (net_wall_seconds() - mp_start > MWPM_WAIT_SECONDS && net_wall_seconds() >= mp_start) { finish("mwpm: no answer from ", MWPM_HOST); return; }
+    if (net_wall_seconds() >= mp_start && net_wall_seconds() - mp_start > MWPM_WAIT_SECONDS) { finish("mwpm: no answer from ", MWPM_HOST); return; }
+#ifdef MWPM_TEST_PORT
+    http_state_t h = http_poll();
+    if (h == HTTP_DONE) received();
+    else if (h == HTTP_FAILED) finish("mwpm: the test server did not answer", "");
+#else
     if (mp == MP_DNS) {
         if (dns_client.state == DNS_FAILED) { finish("mwpm: cannot find ", MWPM_HOST); return; }
         if (dns_client.state != DNS_RESOLVED) return;
         u8 seed[16]; web_make_entropy_seed(seed);
         mp = MP_GET;
-        https_get(dns_client.result_ip, 443, MWPM_HOST, MWPM_PATH, seed);
+        https_get(dns_client.result_ip, 443, MWPM_HOST, mp_path, seed);
         return;
     }
     if (https_client.state != HTTPS_DONE && https_client.state != HTTPS_FAILED && https_client.state != HTTPS_IDLE) https_poll(web_now_packed());
-    if (https_client.state == HTTPS_DONE) save();
+    if (https_client.state == HTTPS_DONE) received();
     else if (https_client.state != HTTPS_CONNECTING && https_client.state != HTTPS_SENDING_REQUEST && https_client.state != HTTPS_AWAITING_RESPONSE)
-        finish("mwpm: the secure connection to the repository failed", "");
+        finish("mwpm: secure connection failed", "");
+#endif
+}
+
+/* May a command that changes the system and downloads start now? Says why not. */
+static int ready(const char *op) {
+    if (!term_is_root) { say("mwpm: ", op, " needs root (type root first)"); return 0; }
+    if (mp != MP_IDLE || web_busy()) { term_print("mwpm: network busy, try again"); return 0; }
+    if (!net_cfg.ready) { term_print("mwpm: no network yet"); return 0; }
+    return 1;
 }
 
 static void update(void) {
-    if (!term_is_root) { term_print("mwpm: update needs root (type root first)"); return; }
-    if (mp != MP_IDLE || web_busy()) { term_print("mwpm: the network is busy, try again in a moment"); return; }
-    if (!net_cfg.ready) { term_print("mwpm: no network yet"); return; }
-    mp = MP_DNS; mp_owner = term_sel; mp_start = net_wall_seconds();
-    say("mwpm: fetching the index from ", MWPM_HOST, " ...");
-    dns_resolve(MWPM_HOST);
+    if (!ready("update")) return;
+    mp_installing = 0;
+    term_print("mwpm: fetching the list ...");
+    fetch("index.json");
+}
+
+static void pick(const mwpm_pkg_t *p, void *ctx) { if (term_streq(p->name, want.name)) { want = *p; *(int *)ctx = 1; } }
+
+/* The saved index, in a kmalloc block the caller frees; 0 (and a line why) when there is none. */
+static u8 *load_index(u32 *len) {
+    u8 *buf = kmalloc(MWPM_INDEX_MAX);
+    if (!buf) { term_print("mwpm: not enough memory"); return 0; }
+    if (vfs_read(MWPM_INDEX, buf, MWPM_INDEX_MAX, len, 0) != 0) { term_print("mwpm: no list yet: mwpm update"); kfree(buf); return 0; }
+    return buf;
+}
+
+static void install(const char *name) {
+    if (!ready("install")) return;
+    u32 len = 0, n = 0; int found = 0;
+    while (name[n]) n++;
+    if (!mwpm_name_ok(name) || n > MWPM_NAME_MAX) { say("mwpm: not a package name: ", name, ""); return; }
+    u8 *buf = load_index(&len);
+    if (!buf) return;
+    for (u32 i = 0; i <= n; i++) want.name[i] = name[i];
+    mwpm_index_each((const char *)buf, len, pick, &found);
+    kfree(buf);
+    char version[16], file[32];
+    if (!found) { say("mwpm: no package called ", name, ""); return; }
+    if (installed(name, version, file) && term_streq(version, want.version)) { say("mwpm: ", name, " is installed already"); return; }
+    if (!mwpm_file_ok(want.file) || !want.size || want.size > MWPM_PKG_MAX) { say("mwpm: the index entry of ", name, " is not usable"); return; }
+    mp_installing = 1;
+    say("mwpm: downloading ", name, " ...");
+    fetch(want.path);
+}
+
+static void remove_package(const char *name) {
+    char version[16], file[32], dir[64], path[96], rec[64];
+    if (!term_is_root) { term_print("mwpm: remove needs root (type root first)"); return; }
+    if (!mwpm_name_ok(name) || !installed(name, version, file)) { say("mwpm: not installed: ", name, ""); return; }
+    path3(dir, sizeof dir, "/progs/", name, ""); path3(path, sizeof path, dir, "/", file); path3(rec, sizeof rec, MWPM_DB, "/", name);
+    int was = vfs_priv; vfs_priv = 1;
+    vfs_rm(path); vfs_rm(dir);                                     /* the folder stays if something else was put there */
+    int e = vfs_rm(rec);
+    vfs_priv = was;
+    refresh_programs();
+    say(e ? "mwpm: could not remove " : "mwpm: removed ", name, "");
 }
 
 typedef struct { const char *word; u32 found; int info; } ask_t;
@@ -113,15 +243,12 @@ static void show(const mwpm_pkg_t *p, void *ctx) {
 }
 
 static void query(const char *word, int info) {
-    u8 *buf = kmalloc(MWPM_INDEX_MAX);
-    if (!buf) { term_print("mwpm: not enough memory"); return; }
     u32 len = 0;
-    if (vfs_read(MWPM_INDEX, buf, MWPM_INDEX_MAX, &len, 0) != 0) term_print("mwpm: no package list yet: run mwpm update (as root)");
-    else {
-        ask_t a = { word, 0, info };
-        if (mwpm_index_each((const char *)buf, len, show, &a) < 0) term_print("mwpm: the saved list is damaged: run mwpm update");
-        else if (!a.found) say("mwpm: ", info ? "no package called " : "nothing matches ", word);
-    }
+    u8 *buf = load_index(&len);
+    if (!buf) return;
+    ask_t a = { word, 0, info };
+    if (mwpm_index_each((const char *)buf, len, show, &a) < 0) term_print("mwpm: damaged list: mwpm update");
+    else if (!a.found) say("mwpm: ", info ? "no package called " : "nothing matches ", word);
     kfree(buf);
 }
 
@@ -129,10 +256,14 @@ void term_cmd_mwpm(const char *op, const char *arg) {
     if (term_streq(op, "update")) update();
     else if (term_streq(op, "search")) query(arg, 0);
     else if (term_streq(op, "info") && arg[0]) query(arg, 1);
-    else if (term_streq(op, "install") || term_streq(op, "remove") || term_streq(op, "upgrade")) say("mwpm: ", op, " is not in this version yet");
+    else if (term_streq(op, "install") && arg[0]) install(arg);
+    else if (term_streq(op, "remove") && arg[0]) remove_package(arg);
+    else if (term_streq(op, "upgrade")) term_print("mwpm: upgrade is not in this version yet");
     else {
         term_print("mwpm update       - get the list (root)");   /* short: the shell's window is narrow */
         term_print("mwpm search [word]");
         term_print("mwpm info <name>");
+        term_print("mwpm install <name>   (root)");
+        term_print("mwpm remove <name>    (root)");
     }
 }

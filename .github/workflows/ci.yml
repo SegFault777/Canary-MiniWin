@@ -103,6 +103,7 @@ jobs:
           - { test: live-iso, cmd: "tools/test/qemu_iso.sh" }
           - { test: web,      cmd: "tools/ci/http_smoke.sh" }
           - { test: file-lock, cmd: "tools/test/qemu_fslock.sh" }
+          - { test: mwpm-install, cmd: "tools/test/qemu_mwpm_install.sh" }
     steps:
       - uses: actions/checkout@v7
       - run: echo /usr/bin >> "$GITHUB_PATH"

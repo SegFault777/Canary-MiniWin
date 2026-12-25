@@ -89,8 +89,10 @@ The MiniWin Package Manager. Packages come from [MiniWin-Packages](https://githu
 | `mwpm update` | downloads the package list into `/var/lib/mwpm` (needs root and a network) |
 | `mwpm search [word]` | lists the packages whose name, title, description or keywords contain the word (all of them without one) |
 | `mwpm info <name>` | version, description, author, licence and size of one package |
+| `mwpm install <name>` | downloads the program, checks its size and SHA-256 against the list, puts it in `/progs/<name>/` (root) |
+| `mwpm remove <name>` | removes a package that mwpm installed (root) |
 
-`install`, `remove` and `upgrade` are not in yet. On a Live CD the list is in RAM: it is gone after a restart.
+Start an installed package with `run <name>`; it has a desktop icon too. `upgrade` is not in yet.
 
 ## `part`
 

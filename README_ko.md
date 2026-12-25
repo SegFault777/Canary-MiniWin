@@ -86,7 +86,7 @@ THEME=dark ./build.sh && tools/install_all.sh      # 다른 모양(src/ui/themes
 
 **Windows에서는** 소스 폴더에서 `build.bat`을 실행합니다(명령 프롬프트나 PowerShell). 빌드는 WSL 안에서 이뤄지므로 WSL이 필요합니다: `wsl --install -d Ubuntu`를 한 뒤 `build.bat setup`을 한 번 실행해 도구를 설치합니다. `build.bat help`로 대상(`x86_64`, `aarch64`, `run`, `clean`)을 볼 수 있습니다.
 
-**패키지.** MiniShell에서 `mwpm update`(root) 후 `mwpm search`, `mwpm info <이름>`을 쓸 수 있습니다. 설치는 아직 지원하지 않으며, 패키지는 [MiniWin-Packages](https://github.com/SegFault777/MiniWin-Packages)에서 관리합니다.
+**패키지.** MiniShell에서 `mwpm update`(root) 후 `mwpm search`, `mwpm info <이름>`, `mwpm install <이름>`, `mwpm remove <이름>`을 쓸 수 있습니다. 패키지는 [MiniWin-Packages](https://github.com/SegFault777/MiniWin-Packages)에서 관리합니다.
 
 **CMake**(3.16 이상, Windows에서는 역시 WSL 사용): `cmake -S . -B build-cmake` 다음 `cmake --build build-cmake`(또는 `--target x86_64`, `aarch64`, `check`, `host_tests`, `run`, `distclean`). 둘 다 `build.sh`를 실행하며 이미지는 평소처럼 `build/`에 생깁니다.
 

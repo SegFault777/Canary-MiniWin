@@ -484,6 +484,7 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/apps/mwpm_index.h` | The package record and the reader. |
 | `tools/test/host_mwpm_test.c` | Host test of the index reader. |
 | `tools/test/run_host_mwpm.sh` | Runs it with ASan + UBSan. |
+| `tools/test/qemu_mwpm_install.sh` | mwpm install and remove end to end, offline. |
 | `tools/test/qemu_mwpm.sh` | mwpm against the real repository. |
 | `tools/test/qemu_kill.sh` | `kill <id>` on a program that never gives the CPU back (1.1-alpha-15-aa). |
 | `tools/test/qemu_terminals.sh` | MiniShell open more than once (1.1-alpha-15-q): in a COPY of the image, boots, opens MiniShell from the desktop icon four times (a fifth must be refused with a sentence), `go /progs` in... |

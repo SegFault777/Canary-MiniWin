@@ -81,26 +81,37 @@ prog_tab_s prog_tab[PROG_MAX_SLOTS];
 
 char prog_names[PROG_MAX_SLOTS][PROG_NAME_MAXLEN + 1];
 
+/* Puts the program file `ino` into the slot table under `name` (the slot it had, else a free one). */
+static void prog_list(mwfs_vol_t *v, const char *name, u32 ino, u8 *seen) {
+    int n = 0; while (name[n]) n++;
+    if (n > PROG_NAME_MAXLEN) return;
+    int slot = -1;
+    for (int i = 0; i < PROG_MAX_SLOTS; i++) if (prog_names[i][0] && mwfs_name_eq(prog_names[i], name)) { slot = i; break; }
+    if (slot < 0) for (int i = 0; i < PROG_MAX_SLOTS; i++) if (!prog_names[i][0]) { slot = i; break; }
+    if (slot < 0) return;
+    mwfs_ino_t t;
+    if (!mwfs_ino_get(v, ino, &t)) return;
+    fs_strcpy_fixed(prog_names[slot], name, sizeof prog_names[slot]);
+    prog_tab[slot].used = 1; prog_tab[slot].ino = ino; prog_tab[slot].len = t.size; prog_tab[slot].entry = t.aux;
+    seen[slot] = 1;
+}
+
+/* /progs/X.MWP is the program "X.MWP"; a folder /progs/<package>/ made by mwpm is the program "<package>", its first .MWP file (1.1-alpha-15-ae). */
 void fs_rescan_progs(void) {
     mwfs_vol_t *v = fs_root();
     u8 seen[PROG_MAX_SLOTS];
     for (int i = 0; i < PROG_MAX_SLOTS; i++) seen[i] = 0;
     u32 dino;
     if (v && fs_dir_ino("progs", &dino)) {
-        mwfs_dirent_t e;
+        mwfs_dirent_t e, f;
         for (u32 idx = 0; mwfs_dir_nth(v, dino, idx, &e) == 1; idx++) {
-            if (e.type != MWFS_T_FILE) continue;
-            int n = 0; while (e.name[n]) n++;
-            if (n > PROG_NAME_MAXLEN) continue;
-            int slot = -1;
-            for (int i = 0; i < PROG_MAX_SLOTS; i++) if (prog_names[i][0] && mwfs_name_eq(prog_names[i], e.name)) { slot = i; break; }
-            if (slot < 0) for (int i = 0; i < PROG_MAX_SLOTS; i++) if (!prog_names[i][0]) { slot = i; break; }
-            if (slot < 0) continue;
-            mwfs_ino_t t;
-            if (!mwfs_ino_get(v, e.ino, &t)) continue;
-            fs_strcpy_fixed(prog_names[slot], e.name, sizeof prog_names[slot]);
-            prog_tab[slot].used = 1; prog_tab[slot].ino = e.ino; prog_tab[slot].len = t.size; prog_tab[slot].entry = t.aux;
-            seen[slot] = 1;
+            if (e.type == MWFS_T_FILE) prog_list(v, e.name, e.ino, seen);
+            else if (e.type == MWFS_T_DIR) {
+                for (u32 k = 0; mwfs_dir_nth(v, e.ino, k, &f) == 1; k++) {
+                    int n = 0; while (f.name[n]) n++;
+                    if (f.type == MWFS_T_FILE && n > 4 && mwfs_name_eq(f.name + n - 4, ".MWP")) { prog_list(v, e.name, f.ino, seen); break; }
+                }
+            }
         }
     }
     for (int i = 0; i < PROG_MAX_SLOTS; i++) if (prog_tab[i].used && !seen[i]) { prog_tab[i].used = 0; prog_names[i][0] = 0; }
