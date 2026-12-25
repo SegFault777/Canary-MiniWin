@@ -131,8 +131,8 @@ void term_cmd_mwpm(const char *op, const char *arg) {
     else if (term_streq(op, "info") && arg[0]) query(arg, 1);
     else if (term_streq(op, "install") || term_streq(op, "remove") || term_streq(op, "upgrade")) say("mwpm: ", op, " is not in this version yet");
     else {
-        term_print("usage: mwpm update          fetch the package list (root)");
-        term_print("       mwpm search [word]   look for packages");
-        term_print("       mwpm info <name>     about one package");
+        term_print("mwpm update       - get the list (root)");   /* short: the shell's window is narrow */
+        term_print("mwpm search [word]");
+        term_print("mwpm info <name>");
     }
 }

@@ -4,6 +4,7 @@
 
 * **The mwpm test runs with today's date** (1.1-alpha-15-ad.3). Its handshake with GitHub failed in CI because the screen tests' fixed guest date (2026-01-02) is before the server's certificate begins:
   MiniWin was right to refuse it. `tools/test/qemu_plain.sh` takes `QEMU_RTC` now.
+  * 15-ad.4: the usage lines of `mwpm` fit the shell's window.
 
 * **mwpm, the MiniWin Package Manager: looking things up** (1.1-alpha-15-ad). In MiniShell, `mwpm update` (root) downloads the index of
   [MiniWin-Packages](https://github.com/SegFault777/MiniWin-Packages) over HTTPS into `/var/lib/mwpm`, `mwpm search [word]` and `mwpm info <name>` read it. Installing comes next. On a Live CD the list
