@@ -50,7 +50,7 @@ typedef struct {
     u8  *stack, *stack_alloc;                  /* stack_alloc = the pages as allocated: the lowest one is the guard page under the stack */
     int  faulted; u32 fault_vec, fault_err, fault_eip, fault_cr2;   /* the CPU exception that stopped the program, if one did */
     u32  sp, caller_sp;                        /* saved stack pointers of the program and of the kernel while the other runs */
-    u8   keyq[PW_KEYQ]; int kh, kt;            /* keys typed while the window had focus */
+    short keyq[PW_KEYQ]; int kh, kt;           /* keys typed while the window had focus: bytes, and the negative KEY_UP .. KEY_DEL */
     int  cursor;                               /* the pointer shape the program asked for (MW_CURSOR_*), used while the pointer is over its window */
     int  mx, my, mb, mchg, capture;            /* the pointer in client coordinates; capture = a drag that began inside */
     int  spin;                                 /* key_poll calls since the program last yielded */

@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Programs in windows get the arrow keys** (1.1-alpha-15-ag). Arrows, Home, End and Delete are negative key numbers, and the queue of a window dropped everything that was not positive: a program in a window
+  never saw them (only `run -f` did), so TETRIS could not be steered with the arrows. Found while writing the Text Editor+ package.
+
 * **mwpm: dependencies and upgrade** (1.1-alpha-15-af). `mwpm install` installs what a package depends on first, `mwpm remove` refuses a package another one needs, and `mwpm upgrade [name]` brings
   installed packages to the newer version of the list. A failed upgrade keeps the old installation. Tested: an installed drive keeps packages across restarts; the Live CD keeps nothing and does not write
   the machine's disk.

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* progwin.c -- the definitions of apps/progwin.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "drivers/input/keyboard.h"              /* KEY_DEL: the lowest of the keys that are not a byte */
 #include "fs/mwfs/mwfs.h"
 #include "drivers/storage/blk.h"
 #include "arch/i386/irq/timer.h"
@@ -70,10 +71,10 @@ void mwp_sys_set_cursor(int kind) { if (pw_cur && kind >= 0 && kind < MW_CURSOR_
 void pw_yield(void) { pw.spin = 0; mw_coro_switch(&pw.sp, pw.caller_sp); }
 
 void pw_push_key(int k) {
-    if (!pw.used || k <= 0 || k > 255) return;
+    if (!pw.used || !k || k < KEY_DEL || k > 255) return;   /* arrows, Home, End, Delete are negative: they were dropped here until 1.1-alpha-15-ag */
     int next = (pw.kt + 1) % PW_KEYQ;
     if (next == pw.kh) return;                 /* full: drop the newest, as a keyboard buffer does */
-    pw.keyq[pw.kt] = (u8)k; pw.kt = next;
+    pw.keyq[pw.kt] = (short)k; pw.kt = next;
 }
 
 int pw_pop_key(void) {
