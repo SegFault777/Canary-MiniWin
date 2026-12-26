@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Room in the BIOS kernel** (1.1-alpha-15-ah). The packer now turns the relative targets of call and jmp instructions into absolute ones before compressing, and stage 2 turns them back after unpacking.
+  The packed 32-bit kernel went from about 516 KB (of 512 KiB) to 497,832 bytes (gcc 13, rustc 1.75).
+
 * **Programs in windows get the arrow keys** (1.1-alpha-15-ag). Arrows, Home, End and Delete are negative key numbers, and the queue of a window dropped everything that was not positive: a program in a window
   never saw them (only `run -f` did), so TETRIS could not be steered with the arrows. Found while writing the Text Editor+ package.
 

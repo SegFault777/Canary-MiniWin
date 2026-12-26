@@ -16,9 +16,32 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_hangul_font as ghf
 import lz4opt
 
+def branch_filter(data, forward):
+    """Before compressing, the 32-bit operand of every byte that may be a call or jmp (E8/E9) is turned from relative into absolute: calls to one function
+    then repeat, and LZ4 finds them (~18 KB of the kernel, 1.1-alpha-15-ah). Reversible for any bytes; src/arch/i386/boot/stage2.asm undoes it."""
+    d = bytearray(data)
+    n, i = len(d), 0
+    while i + 5 <= n:
+        if d[i] not in (0xE8, 0xE9):
+            i += 1
+            continue
+        v = struct.unpack_from("<i", d, i + 1)[0]
+        a = i + 5
+        if forward:
+            if -a <= v < n - a: v += a
+            elif n - a <= v < n: v -= n
+        else:
+            if 0 <= v < n: v -= a
+            elif -a <= v < 0: v += n
+        struct.pack_into("<i", d, i + 1, v)
+        i += 5
+    return bytes(d)
+
 def pack(raw, chain=96):
-    packed = lz4opt.compress(raw, chain=chain)                 # an optimal parse: ~13 KB smaller than the greedy one (1.1-alpha-15-aa)
-    assert ghf.lz4_decompress(packed, len(raw)) == raw, "LZ4 round trip failed"
+    filtered = branch_filter(raw, True)
+    assert branch_filter(filtered, False) == raw, "branch filter round trip failed"
+    packed = lz4opt.compress(filtered, chain=chain)            # an optimal parse: ~13 KB smaller than the greedy one (1.1-alpha-15-aa)
+    assert ghf.lz4_decompress(packed, len(raw)) == filtered, "LZ4 round trip failed"
     return struct.pack("<II", len(packed), len(raw)) + packed
 
 if __name__ == "__main__":

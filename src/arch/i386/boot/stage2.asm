@@ -790,6 +790,38 @@ protected_mode_entry:
     jmp .token
 .unpacked:
 
+    ; Undo the branch filter of tools/pack_kernel.py: behind every E8/E9 byte the four bytes hold an absolute target v; make them relative again.
+    ; EBX = the unpacked length n, EDX = i, EAX = i + 5. 0 <= v < n: v - (i+5). -(i+5) <= v < 0: v + n. Anything else was not changed.
+    mov ebx, [0x10004]
+    xor edx, edx
+.branches:
+    lea eax, [edx + 5]
+    cmp eax, ebx
+    ja .filtered
+    mov cl, [KERNEL_RUN_ADDR + edx]
+    and cl, 0xFE
+    cmp cl, 0xE8
+    je .branch
+    inc edx
+    jmp .branches
+.branch:
+    mov ecx, [KERNEL_RUN_ADDR + edx + 1]
+    cmp ecx, ebx
+    jb .was_inside
+    mov ebp, ecx
+    add ebp, eax                       ; carries exactly when -(i+5) <= v < 0
+    jnc .next_branch
+    add ecx, ebx
+    jmp .store_branch
+.was_inside:
+    sub ecx, eax
+.store_branch:
+    mov [KERNEL_RUN_ADDR + edx + 1], ecx
+.next_branch:
+    mov edx, eax
+    jmp .branches
+.filtered:
+
     ; Off we go into the C kernel, now at KERNEL_RUN_ADDR. This bootloader's
     ; entire job is now done. It was a good run.
     jmp CODE_SEG:KERNEL_RUN_ADDR
