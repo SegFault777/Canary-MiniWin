@@ -90,9 +90,10 @@ The MiniWin Package Manager. Packages come from [MiniWin-Packages](https://githu
 | `mwpm search [word]` | lists the packages whose name, title, description or keywords contain the word (all of them without one) |
 | `mwpm info <name>` | version, description, author, licence and size of one package |
 | `mwpm install <name>` | downloads the program, checks its size and SHA-256 against the list, puts it in `/progs/<name>/` (root) |
-| `mwpm remove <name>` | removes a package that mwpm installed (root) |
+| `mwpm remove <name>` | removes a package that mwpm installed, unless another installed package needs it (root) |
+| `mwpm upgrade [name]` | replaces installed packages (or one) with a newer version from the list; run `mwpm update` first (root) |
 
-Start an installed package with `run <name>`; it has a desktop icon too. `upgrade` is not in yet.
+Start an installed package with `run <name>`; it has a desktop icon too. `install` also installs the packages a package depends on. On an installed drive packages stay; on the Live CD everything mwpm wrote is in RAM and is gone after a restart.
 
 ## `part`
 

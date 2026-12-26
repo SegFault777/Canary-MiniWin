@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **mwpm: dependencies and upgrade** (1.1-alpha-15-af). `mwpm install` installs what a package depends on first, `mwpm remove` refuses a package another one needs, and `mwpm upgrade [name]` brings
+  installed packages to the newer version of the list. A failed upgrade keeps the old installation. Tested: an installed drive keeps packages across restarts; the Live CD keeps nothing and does not write
+  the machine's disk.
+
 * **mwpm installs and removes packages** (1.1-alpha-15-ae). `mwpm install <name>` downloads the program, writes it to `/progs/<name>/` only when its size and SHA-256 match the package list, and `run <name>`
   or the desktop icon starts it. `mwpm remove <name>` takes it away. `/progs/<name>/` is listed as the program `<name>`, so it does not collide with the built-in `HELLO.MWP`.
 

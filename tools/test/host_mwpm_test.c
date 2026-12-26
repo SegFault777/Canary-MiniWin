@@ -50,6 +50,9 @@ int main(void) {
     CHECK(mwpm_name_ok("a-1") && !mwpm_name_ok("") && !mwpm_name_ok("-a") && !mwpm_name_ok("A") && !mwpm_name_ok("abcdefghijklmnopqrstuvwxyzabcdef"));
     CHECK(mwpm_file_ok("HELLO.MWP") && mwpm_file_ok("A_1-B.MWP") && !mwpm_file_ok(".MWP") && !mwpm_file_ok("a.MWP") && !mwpm_file_ok("../X.MWP") && !mwpm_file_ok("X.MWPx") && !mwpm_file_ok("X/Y.MWP"));
     ngot = 0; CHECK(RUN(GOOD) == 2 && !strcmp(got[0].file, "HELLO.MWP"));
+    CHECK(mwpm_newer("1.0.1", "1.0.0") && mwpm_newer("1.10.0", "1.9.9") && mwpm_newer("2.0.0", "1.99.99"));
+    CHECK(!mwpm_newer("1.0.0", "1.0.0") && !mwpm_newer("1.0.0", "1.0.1") && !mwpm_newer("", "") && !mwpm_newer("x", "1.0.0"));
+    ngot = 0; CHECK(RUN("{\"schema\":1,\"packages\":[{\"name\":\"a\",\"version\":\"1\",\"path\":\"dist/a\",\"dependencies\":[\"b\",\"c\"]}]}") == 1 && !strcmp(got[0].deps, "b c"));
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

@@ -34,6 +34,10 @@ static int mp_owner = 0;
 static u32 mp_start = 0;
 static int mp_installing = 0;                      /* 0: the request is for the index, 1: for `want`'s program */
 static mwpm_pkg_t want;
+#define MWPM_QUEUE 8
+static char queue[MWPM_QUEUE][MWPM_NAME_MAX + 1];  /* what is still to be installed, dependencies first */
+static int queued = 0, at = 0;
+static void next(void);
 #ifndef MWPM_TEST_PORT
 static const char *mp_path = "";
 #endif
@@ -110,14 +114,19 @@ static void save_package(const u8 *body, u32 len) {
     path3(recpath, sizeof recpath, MWPM_DB, "/", want.name);
     rec[0] = 0; append_str(rec, &l, sizeof rec, want.version); append_str(rec, &l, sizeof rec, "\n"); append_str(rec, &l, sizeof rec, want.file); append_str(rec, &l, sizeof rec, "\n");
     int was = vfs_priv; vfs_priv = 1;
+    char oldv[16], oldf[32], oldpath[96];
+    int had = installed(want.name, oldv, oldf);
     vfs_mkdir(dir); vfs_mkdir(MWPM_DB);
-    int e = vfs_write(file, body, len, 0);
+    int e = vfs_write(file, body, len, 0);                         /* a failed write leaves the old file as it was */
     if (!e) e = vfs_write(recpath, (const u8 *)rec, l, 0);
-    if (e) { vfs_rm(file); vfs_rm(dir); }                          /* no half-installed package */
+    if (e && !had) { vfs_rm(file); vfs_rm(dir); }                  /* no half-installed package */
+    if (!e && had && !term_streq(oldf, want.file)) { path3(oldpath, sizeof oldpath, dir, "/", oldf); vfs_rm(oldpath); }
     vfs_priv = was;
     if (e) { finish("mwpm: cannot write it (disk full?)", ""); return; }
     refresh_programs();
     finish("mwpm: installed. run ", want.name);
+    at++;
+    next();
 }
 
 static void received(void) {
@@ -190,29 +199,114 @@ static u8 *load_index(u32 *len) {
     return buf;
 }
 
-static void install(const char *name) {
-    if (!ready("install")) return;
-    u32 len = 0, n = 0; int found = 0;
-    while (name[n]) n++;
-    if (!mwpm_name_ok(name) || n > MWPM_NAME_MAX) { say("mwpm: not a package name: ", name, ""); return; }
+/* The entry of package `name` in the saved index. */
+static int find(const char *name, mwpm_pkg_t *out) {
+    u32 len = 0, i = 0; int found = 0;
     u8 *buf = load_index(&len);
-    if (!buf) return;
-    for (u32 i = 0; i <= n; i++) want.name[i] = name[i];
+    if (!buf) return 0;
+    for (; name[i] && i < sizeof want.name - 1; i++) want.name[i] = name[i];
+    want.name[i] = 0;
     mwpm_index_each((const char *)buf, len, pick, &found);
     kfree(buf);
-    char version[16], file[32];
-    if (!found) { say("mwpm: no package called ", name, ""); return; }
-    if (installed(name, version, file) && term_streq(version, want.version)) { say("mwpm: ", name, " is installed already"); return; }
-    if (!mwpm_file_ok(want.file) || !want.size || want.size > MWPM_PKG_MAX) { say("mwpm: the index entry of ", name, " is not usable"); return; }
-    mp_installing = 1;
-    say("mwpm: downloading ", name, " ...");
-    fetch(want.path);
+    if (found) *out = want;
+    return found;
+}
+
+/* The k-th name of a space separated list, 0 when there is none. */
+static int word(const char *list, int k, char *out, u32 cap) {
+    u32 n = 0;
+    for (; *list && k; list++) if (*list == ' ') k--;
+    while (*list && *list != ' ' && n + 1 < cap) out[n++] = *list++;
+    out[n] = 0;
+    return n > 0;
+}
+
+/* Puts `name` on the queue behind everything it depends on, unless that version is installed. 0 = not possible (a line says why). */
+static int plan(const char *name, int depth) {
+    mwpm_pkg_t p; char version[16], file[32], dep[32]; u32 n = 0;
+    while (name[n]) n++;
+    if (!mwpm_name_ok(name) || n > MWPM_NAME_MAX) { say("mwpm: not a package name: ", name, ""); return 0; }
+    for (int i = 0; i < queued; i++) if (term_streq(queue[i], name)) return 1;
+    if (!find(name, &p)) { say("mwpm: no package called ", name, ""); return 0; }
+    if (installed(name, version, file) && !mwpm_newer(p.version, version)) return 1;
+    if (!mwpm_file_ok(p.file) || !p.size || p.size > MWPM_PKG_MAX) { say("mwpm: unusable list entry: ", name, ""); return 0; }
+    if (depth > 4) { term_print("mwpm: dependencies go in a circle"); return 0; }
+    for (int k = 0; word(p.deps, k, dep, sizeof dep); k++) if (!plan(dep, depth + 1)) return 0;
+    if (queued == MWPM_QUEUE) { term_print("mwpm: too many packages at once"); return 0; }
+    for (u32 i = 0; i <= n; i++) queue[queued][i] = name[i];
+    queued++;
+    return 1;
+}
+
+/* Starts the download of queue[at], if there is one. */
+static void next(void) {
+    if (at >= queued) return;
+    int keep = term_sel; term_sel = mp_owner;
+    if (find(queue[at], &want)) {
+        mp_installing = 1;
+        say("mwpm: downloading ", want.name, " ...");
+        fetch(want.path);
+    }
+    term_sel = keep;
+}
+
+static void install(const char *name) {
+    if (!ready("install")) return;
+    queued = at = 0;
+    if (!plan(name, 0)) return;
+    if (!queued) { say("mwpm: ", name, " is installed already"); return; }
+    mp_owner = term_sel;
+    next();
+}
+
+/* The names of the installed packages the index knows, up to MWPM_QUEUE of those that `keep` says yes to. */
+typedef struct { const char *dependency; char names[MWPM_QUEUE][MWPM_NAME_MAX + 1]; int n; } scan_t;
+static void scan(const mwpm_pkg_t *p, void *ctx) {
+    scan_t *s = ctx; char version[16], file[32], dep[32]; u32 i = 0;
+    while (p->name[i]) i++;
+    if (i > MWPM_NAME_MAX || s->n == MWPM_QUEUE || !installed(p->name, version, file)) return;
+    if (s->dependency) {
+        int uses = 0;
+        for (int k = 0; word(p->deps, k, dep, sizeof dep); k++) uses |= term_streq(dep, s->dependency);
+        if (!uses) return;
+    } else if (!mwpm_newer(p->version, version)) return;
+    for (u32 c = 0; c <= i; c++) s->names[s->n][c] = p->name[c];
+    s->n++;
+}
+
+static int scan_index(scan_t *s, const char *dependency) {
+    u32 len = 0;
+    u8 *buf = load_index(&len);
+    if (!buf) return 0;
+    s->dependency = dependency; s->n = 0;
+    mwpm_index_each((const char *)buf, len, scan, s);
+    kfree(buf);
+    return 1;
+}
+
+static void upgrade(const char *name) {
+    static scan_t s;
+    if (!ready("upgrade")) return;
+    queued = at = 0;
+    if (name[0]) {
+        char version[16], file[32];
+        if (!mwpm_name_ok(name) || !installed(name, version, file)) { say("mwpm: not installed: ", name, ""); return; }
+        if (!plan(name, 0)) return;
+    } else {
+        if (!scan_index(&s, 0)) return;
+        for (int i = 0; i < s.n; i++) if (!plan(s.names[i], 0)) return;
+    }
+    if (!queued) { term_print("mwpm: nothing to upgrade"); return; }
+    mp_owner = term_sel;
+    next();
 }
 
 static void remove_package(const char *name) {
     char version[16], file[32], dir[64], path[96], rec[64];
     if (!term_is_root) { term_print("mwpm: remove needs root (type root first)"); return; }
     if (!mwpm_name_ok(name) || !installed(name, version, file)) { say("mwpm: not installed: ", name, ""); return; }
+    static scan_t s;
+    if (scan_index(&s, name) && s.n) { say("mwpm: needed by ", s.names[0], ", not removed"); return; }
     path3(dir, sizeof dir, "/progs/", name, ""); path3(path, sizeof path, dir, "/", file); path3(rec, sizeof rec, MWPM_DB, "/", name);
     int was = vfs_priv; vfs_priv = 1;
     vfs_rm(path); vfs_rm(dir);                                     /* the folder stays if something else was put there */
@@ -258,12 +352,13 @@ void term_cmd_mwpm(const char *op, const char *arg) {
     else if (term_streq(op, "info") && arg[0]) query(arg, 1);
     else if (term_streq(op, "install") && arg[0]) install(arg);
     else if (term_streq(op, "remove") && arg[0]) remove_package(arg);
-    else if (term_streq(op, "upgrade")) term_print("mwpm: upgrade is not in this version yet");
+    else if (term_streq(op, "upgrade")) upgrade(arg);
     else {
         term_print("mwpm update       - get the list (root)");   /* short: the shell's window is narrow */
         term_print("mwpm search [word]");
         term_print("mwpm info <name>");
         term_print("mwpm install <name>   (root)");
         term_print("mwpm remove <name>    (root)");
+        term_print("mwpm upgrade [name]   (root)");
     }
 }

@@ -85,6 +85,17 @@ static int path_ok(const char *s) {
     return 1;
 }
 
+/* The rest of a list of strings (after '['), joined with spaces. */
+static void names(rd_t *r, char *out, u32 cap) {
+    u32 at = 0;
+    if (eat(r, ']')) return;
+    do {
+        if (at && at + 1 < cap) out[at++] = ' ';
+        str(r, out, cap, &at);
+    } while (!r->bad && eat(r, ','));
+    if (!eat(r, ']')) r->bad = 1;
+}
+
 static void package(rd_t *r, mwpm_pkg_t *k) {
     for (u32 i = 0; i < sizeof *k; i++) ((u8 *)k)[i] = 0;
     if (!eat(r, '{')) { r->bad = 1; return; }
@@ -95,16 +106,8 @@ static void package(rd_t *r, mwpm_pkg_t *k) {
 #define FIELD(f) else if (same(key, #f)) str(r, k->f, sizeof k->f, 0)
         if (same(key, "size")) k->size = number(r);
         FIELD(name); FIELD(version); FIELD(title); FIELD(description); FIELD(author); FIELD(license); FIELD(path); FIELD(sha256); FIELD(file);
-        else if (same(key, "keywords") && eat(r, '[')) {
-            u32 at = 0;
-            if (!eat(r, ']')) {
-                do {
-                    if (at && at + 1 < sizeof k->keywords) k->keywords[at++] = ' ';
-                    str(r, k->keywords, sizeof k->keywords, &at);
-                } while (!r->bad && eat(r, ','));
-                if (!eat(r, ']')) r->bad = 1;
-            }
-        }
+        else if (same(key, "keywords") && eat(r, '[')) names(r, k->keywords, sizeof k->keywords);
+        else if (same(key, "dependencies") && eat(r, '[')) names(r, k->deps, sizeof k->deps);
 #undef FIELD
         else skip(r, 3);
     } while (!r->bad && eat(r, ','));
@@ -136,6 +139,18 @@ int mwpm_index_each(const char *json, u32 len, void (*cb)(const mwpm_pkg_t *p, v
     }
     ws(&r);
     return (!r.bad && r.p == r.end && schema == 1 && listed) ? count : -1;
+}
+
+int mwpm_newer(const char *a, const char *b) {
+    for (int part = 0; part < 3; part++) {
+        u32 x = 0, y = 0;
+        while (*a >= '0' && *a <= '9') { if (x < 1000000u) x = x * 10 + (u32)(*a - '0'); a++; }
+        while (*b >= '0' && *b <= '9') { if (y < 1000000u) y = y * 10 + (u32)(*b - '0'); b++; }
+        if (x != y) return x > y;
+        if (*a == '.') a++;
+        if (*b == '.') b++;
+    }
+    return 0;
 }
 
 static char low(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }

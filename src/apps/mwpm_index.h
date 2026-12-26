@@ -8,7 +8,7 @@
 #define MWPM_INDEX_MAX (64u * 1024u)        /* a larger index is refused */
 
 typedef struct {
-    char name[32], version[16], title[32], description[121], author[61], license[41], keywords[96], path[96], sha256[65], file[32];
+    char name[32], version[16], title[32], description[121], author[61], license[41], keywords[96], path[96], sha256[65], file[32], deps[96];        /* keywords, deps: names separated by spaces */
     u32 size;
 } mwpm_pkg_t;
 
@@ -19,6 +19,8 @@ int mwpm_index_each(const char *json, u32 len, void (*cb)(const mwpm_pkg_t *p, v
 int mwpm_name_ok(const char *s);
 /* A program file name an index may ask for: A-Z, 0-9, '_' and '-', ending in ".MWP", at most 30 characters. */
 int mwpm_file_ok(const char *s);
+/* 1 when version a is higher than b (MAJOR.MINOR.PATCH; a missing or odd part counts as 0). */
+int mwpm_newer(const char *a, const char *b);
 /* 1 when `word` occurs in the name, title, description or keywords (ASCII case does not matter; an empty word matches everything). */
 int mwpm_match(const mwpm_pkg_t *p, const char *word);
 
