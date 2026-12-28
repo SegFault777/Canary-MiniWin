@@ -420,6 +420,16 @@ int mwfs_rename(mwfs_vol_t *v, u32 from_dir, const char *from, u32 to_dir, const
     if (!mwfs_name_ok(to)) return MWFS_E_NAME;
     u32 dst; u8 dtype;
     int f = mwfs_dir_lookup(v, to_dir, to, &dst, &dtype);
+    if (from_dir == to_dir && (f == MWFS_E_NOENT || (f == MWFS_OK && dst == ino))) {
+        /* a new name in the same folder is written into the same entry: the order of the folder (the desktop's icons) stays, and one sector is written */
+        u32 sec, ent;
+        e = mwfs_dir_find(v, from_dir, from, 0, 0, &sec, &ent);
+        if (e != MWFS_OK) return e;
+        u8 b[512];
+        if (!mwfs_rd(v, sec, b)) return MWFS_E_IO;
+        mwfs_dent_fill(b + ent * MWFS_DENT_SIZE, ino, type, to);
+        return mwfs_wr(v, sec, b) ? MWFS_OK : MWFS_E_IO;
+    }
     if (f == MWFS_OK) {
         if (dst == ino) return MWFS_OK;
         if (dtype == MWFS_T_DIR || type == MWFS_T_DIR) return MWFS_E_EXIST;

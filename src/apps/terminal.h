@@ -135,6 +135,7 @@ void term_print_prompt(const char *line, int n1, int n2);
 
 /* Opens a MiniShell window of its own (the first closed one) and makes it the active one; returns the status line to show. All TERM_MAX open: says so, and the active one comes forward. */
 const char *term_open_new(void);
+const char *term_run_command(const char *line);
 /* The MiniShell that gets text typed into it from outside (MiniFiles' "open in shell"): the active one if it is open, else the front-most open one, else a new one. */
 void term_pick_for_shell(void);
 int  term_any_inst_pending(void);                       /* does ANY shell wait for the YES of an `os-inst`? */

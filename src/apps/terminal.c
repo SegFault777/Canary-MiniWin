@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* terminal.c -- the definitions of apps/terminal.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "ui/desk.h"
 #include "apps/terminal.h"
 #include "apps/mwpm.h"
 #include "apps/notepad/file_menu.h"
@@ -427,6 +428,7 @@ static void term_cmd_apps(void) {
  * back to Terminal's own event loop until the program's entry function
  * returns on its own. */
 static void term_cmd_run(const char *a1, const char *a2, const char *a3, const char *a4) {
+    if (a1[0] && desk_open_app(a1)) return;                 /* NOTEPAD.MWP and the other built-in apps */
     int full = (a1[0] == '-' && (a1[1] == 'f' || a1[1] == 'F') && a1[2] == 0);     /* run -f NAME: the old way, the program takes the whole screen */
     const char *name = full ? a2 : a1;
     if (!name[0]) { term_print("  usage: run [-f] <name> [args]"); term_print("  (in a window; -f = full screen)"); return; }
@@ -915,6 +917,17 @@ static void term_run_input_inner(void);
 
 /* The commands of a root session may change the system directories (vfs_priv), those of a user session may not; programs started from here run
  * later, as users. */
+/* A MiniShell command given from outside (a shortcut on the desktop): a new shell runs it. 0, or why there is none. */
+const char *term_run_command(const char *line) {
+    const char *why = term_open_new();
+    u32 i = 0;
+    for (; line[i] && i + 1 < sizeof term_input_buf; i++) term_input_buf[i] = line[i];
+    term_input_buf[i] = 0; term_input_len = (int)i;
+    term_run_input();
+    term_input_buf[0] = 0; term_input_len = 0;
+    return why;
+}
+
 void term_run_input(void) {
     int me = term_sel;
     term_str_copy(vfs_cwd, term_cwd, sizeof vfs_cwd);                  /* vfs_cwd is the file system's one current directory: this shell's is loaded for the command ... */

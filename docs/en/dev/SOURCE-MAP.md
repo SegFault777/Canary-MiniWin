@@ -486,6 +486,8 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/run_host_mwpm.sh` | Runs it with ASan + UBSan. |
 | `tools/test/qemu_mwpm_install.sh` | mwpm install and remove end to end, offline. |
 | `tools/test/qemu_mwpm.sh` | mwpm against the real repository. |
+| `src/ui/desk.c` | The desktop: the folder /usr/desk, shortcuts (1.1-alpha-15-ai). |
+| `src/ui/desk.h` | What a .lnk file is, and the desktop's functions. |
 | `tools/test/qemu_kill.sh` | `kill <id>` on a program that never gives the CPU back (1.1-alpha-15-aa). |
 | `tools/test/qemu_terminals.sh` | MiniShell open more than once (1.1-alpha-15-q): in a COPY of the image, boots, opens MiniShell from the desktop icon four times (a fifth must be refused with a sentence), `go /progs` in... |
 | `tools/test/qemu_usb_storage.sh` | End to end: a USB stick on QEMU's xHCI model (or, with the argument `ehci` or `ohci`, on its EHCI or OHCI model). |

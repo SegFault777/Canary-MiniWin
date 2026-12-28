@@ -41,5 +41,6 @@ for a in sys.argv[2:]:
     elif c == "drag":
         x1, y1, x2, y2 = map(int, arg.split()); absmove(x1, y1); cmd("mouse_button 1"); time.sleep(0.2); rel(x2 - x1, y2 - y1); time.sleep(0.2); cmd("mouse_button 0")
     elif c == "click": cmd("mouse_button 1"); time.sleep(0.15); cmd("mouse_button 0")
+    elif c == "rclick": cmd("mouse_button 2"); time.sleep(0.3); cmd("mouse_button 0")
     elif c == "raw": cmd(arg)
     time.sleep(0.1)

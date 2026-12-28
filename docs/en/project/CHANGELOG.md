@@ -2,6 +2,11 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **The desktop is the folder `/usr/desk`** (1.1-alpha-15-ai). Only what is in that folder has an icon: a new program or document no longer appears by itself. A `.LNK` file is a shortcut (its one line is a
+  path, a program's name or a MiniShell command) and is drawn with an arrow. The first start makes shortcuts to the five built-in apps, which now have files in `/progs` too. Right-click: **Create
+  Shortcut** and **Delete** (shortcuts only) on the desktop; **Rename** (the icon keeps its place); **Create Shortcut Here** and **Shortcut on Desktop** on any item in MiniFiles. Not yet: dragging icons, the Trash Can, the Create Shortcut
+  wizard, Open With.
+
 * **Room in the BIOS kernel** (1.1-alpha-15-ah). The packer now turns the relative targets of call and jmp instructions into absolute ones before compressing, and stage 2 turns them back after unpacking.
   The packed 32-bit kernel went from about 516 KB (of 512 KiB) to 497,832 bytes (gcc 13, rustc 1.75).
 

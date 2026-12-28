@@ -2,19 +2,13 @@
 
 ## The desktop
 
-The desktop is a single list of icons at even spacing, running **top to bottom** on the left. When the next icon would not fit above
-the taskbar, the list continues at the **top of the next column to the right**. In order:
+The desktop shows the folder `/usr/desk`, and only that: each file, folder or shortcut in it is one icon, **top to bottom** from the left. A program or document that is new does **not** appear by itself.
 
-1. the five apps: **NOTEPAD, SETTING, MINIWEB, MINISHELL, MINIFILES**;
-2. one icon for every **saved document** (a page icon, named after the document);
-3. one icon for every **installed program** (a "program" icon; the stock image has GREETER, HELLO, TETRIS, MINES and a few more).
+A **shortcut** is a file ending in `.LNK` (the shortcut to `NOTEPAD.MWP` is `NOTEPAD.MWP.LNK`); its icon carries a small arrow. Its one line of text is what it opens: the path of a program, document or folder, a program's name, or a MiniShell command.
+The first start puts shortcuts to NOTEPAD, SETTING, MINIWEB, MINISHELL and MINIFILES there.
 
-**Double-click** an icon to open it: an app or document opens a window, a program runs. Long names are shortened to seven letters and
-a `~`; the part after the dot is shown on a second line. There is room for as many documents and programs as the disk holds
-(the desktop shows up to 64 documents and 32 programs; the rest are reachable from MiniShell).
-
-At the very bottom: a **status line** (hints and the result of what you just did) and the **taskbar** with the start button, one
-button per open window and the clock.
+To put something on the desktop: in MiniFiles, right-click it and choose **Shortcut on Desktop** (programs are in `/progs`). **Double-click** an icon to open it. Right-click an icon to rename it (a shortcut keeps its `.LNK`), or a shortcut to delete it; the
+thing it points to stays. Long names are shortened.
 
 ## Windows
 
@@ -59,7 +53,7 @@ A plain-text editor; you can have several windows open at once.
   so instead of overwriting anything.
 * **Scrolling:** text that is longer than the window scrolls: the scroll bar has arrows, a thumb you can **drag**, page jumps when you
   click the track, and the **mouse wheel** works over the window. Typing follows the end of the text.
-* Saved documents get a desktop icon; double-click it to open the document again.
+* Saved documents are in `/home/docs`; for a desktop icon, make a shortcut in MiniFiles.
 
 ## Setting (the Control Panel)
 
@@ -118,7 +112,7 @@ The right mouse button (the *secondary* button: with *Left-handed* on in Setting
 | where | items |
 |---|---|
 | the bare desktop | Arrange Icons, Line up Icons, Paste, Paste Shortcut, Undo Delete (grey: not built yet), **New >** (Folder is grey; Shortcut adds one to the Start menu; Text Document opens a new Notepad), **Properties** (opens Display) |
-| a desktop icon | **Open**; Add to Zip, Send To, Cut, Copy, Create Shortcut, Delete, Rename, Properties are grey (not built yet) |
+| a desktop icon | **Open**, **Create Shortcut**, **Delete** (shortcuts only), **Rename**; Add to Zip, Send To, Cut, Copy, Properties are grey (not built yet) |
 | MiniFiles, on a file or folder | **Open, Cut, Copy, Delete, Rename** (they follow the same rules as the buttons: not in read-only or system folders); Send To, Create Shortcut, Properties are grey |
 | MiniFiles, on the bare list | **View >** (Folders, Disks, by Name, by Size, by Type, by Date), **Refresh, Paste, New > Folder**; Properties is grey |
 | Notepad's text | Undo, Cut, Copy, Paste, Delete, Select All |

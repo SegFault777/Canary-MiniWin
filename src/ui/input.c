@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* input.c -- the definitions of ui/input.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "ui/desk.h"
 #include "ui/input.h"
 #include "apps/installer.h"
 #include "apps/minifiles.h"
@@ -52,25 +53,15 @@
 #include "web/js_dom.h"
 #include "web/render.h"
 
-static int awaiting_second_click = 0;   /* 1 = one icon click seen, waiting for a 2nd within the window */
 
-static u32 last_icon_click_tick = 0;
 
-static int awaiting_second_click_setting = 0;   /* same idea, but for the SETTING.MWP icon */
 
-static u32 last_setting_click_tick = 0;
 
-static int awaiting_second_click_web = 0;   /* same idea, but for the MINIWEB.MWP icon */
 
-static u32 last_web_click_tick = 0;
 
-static int awaiting_second_click_term = 0;  /* ...and for the MINISHELL.MWP icon */
 
-static u32 last_term_click_tick = 0;
 
-static int awaiting_second_click_files = 0; /* ...and for the MINIFILES.MWP icon */
 
-static u32 last_files_click_tick = 0;
 
 static int awaiting_second_click_install = 0; /* ...and for the live disc's INSTALL.MWP icon */
 
@@ -200,6 +191,9 @@ void handle_mouse(void) {
                 resizing_zone = RESIZE_NONE;
             }
         }
+
+        /* a desktop icon being renamed: the click places the caret in its box, or (elsewhere) keeps the name and goes on */
+        if (desk_editing() && (clicked || mouse_rclick_event)) { desk_click(mx, my); if (desk_editing()) clicked = 0; }
 
         /* ---- the right-click menu (ui/ctxmenu.h): the right button opens one; while it is open the next left click belongs to it ---- */
         if (mouse_rclick_event) { pm_context_at(mx, my); if (pm_status_msg) { status = pm_status_msg; pm_status_msg = 0; } }
@@ -515,66 +509,6 @@ void handle_mouse(void) {
                         drag_offset_x = mx - active_np->win.x;
                         drag_offset_y = my - active_np->win.y;
                     }
-                } else if (in_rect(mx, my, ICON_X, ICON_Y, ICON_W, ICON_H)) {
-                    if (awaiting_second_click && (tick - last_icon_click_tick) < double_click_window) {
-                        /* 2nd click of a double-click: open a brand
-                         * new blank window in the first free slot. */
-                        int slot = find_free_notepad_slot();
-                        if (slot < 0) {
-                            status = t(STR_ALL_NOTEPAD_WINDOWS_OPEN);
-                        } else {
-                            active_np = &notepads[slot];
-                            active_np->win.open = 1;
-                            active_np->win.minimized = 0;
-                            active_np->text_len = 0; active_np->text_buf[0] = 0;
-                            active_np->bound_slot = -1;
-                            active_np->file_menu_open = 0;
-                            active_np->confirm_mode = CONFIRM_NONE;
-                            ko_ime_reset();
-                            win_z_raise(slot);
-                            status = t(STR_NOTEPAD_OPENED);
-                        }
-                        awaiting_second_click = 0;
-                    } else {
-                        awaiting_second_click = 1;
-                        last_icon_click_tick = tick;
-                    }
-                } else if (in_rect(mx, my, ICON2_X, ICON2_Y, ICON2_W, ICON2_H)) {
-                    if (awaiting_second_click_setting && (tick - last_setting_click_tick) < double_click_window) {
-                        setting.open = 1;
-                        win_z_raise(WIN_ID_SETTING);
-                        status = t(STR_SETTING_OPENED);
-                        awaiting_second_click_setting = 0;
-                    } else {
-                        awaiting_second_click_setting = 1;
-                        last_setting_click_tick = tick;
-                    }
-                } else if (in_rect(mx, my, ICON3_X, ICON3_Y, ICON3_W, ICON3_H)) {
-                    if (awaiting_second_click_web && (tick - last_web_click_tick) < double_click_window) {
-                        web_open_window();
-                        status = t(STR_WEB_OPENED);
-                        awaiting_second_click_web = 0;
-                    } else {
-                        awaiting_second_click_web = 1;
-                        last_web_click_tick = tick;
-                    }
-                } else if (in_rect(mx, my, ICON4_X, ICON4_Y, ICON4_W, ICON4_H)) {
-                    if (awaiting_second_click_term && (tick - last_term_click_tick) < double_click_window) {
-                        status = term_open_new();
-                        awaiting_second_click_term = 0;
-                    } else {
-                        awaiting_second_click_term = 1;
-                        last_term_click_tick = tick;
-                    }
-                } else if (in_rect(mx, my, ICON5_X, ICON5_Y, ICON5_W, ICON5_H)) {
-                    if (awaiting_second_click_files && (tick - last_files_click_tick) < double_click_window) {
-                        files_open_window();
-                        status = t(STR_FILES_OPENED);
-                        awaiting_second_click_files = 0;
-                    } else {
-                        awaiting_second_click_files = 1;
-                        last_files_click_tick = tick;
-                    }
                 } else if (live_boot && in_rect(mx, my, ICONI_X, ICONI_Y, ICON_SLOT_W, ICON_H)) {
                     /* INSTALL.MWP, bottom right: only on a live disc (it is not even drawn anywhere else) */
                     if (awaiting_second_click_install && (tick - last_install_click_tick) < double_click_window) {
@@ -586,20 +520,14 @@ void handle_mouse(void) {
                         last_install_click_tick = tick;
                     }
                 } else {
-                    /* Check the desktop shortcuts last: documents (open in Notepad) and programs (run). The double-click
-                     * memory is one number per shortcut: a document's slot, or 100 + a program's slot. */
-                    int kind, slot;
-                    for (int n = 0; desk_item(n, &kind, &slot); n++) {
-                        if (!in_rect(mx, my, desk_item_x(n), desk_item_y(n), ICON_W, ICON_H)) continue;
-                        int key = kind == DESK_KIND_DOC ? slot : 100 + slot;
-
-                        if (awaiting_second_click_file_slot == key &&
-                            (tick - last_file_icon_click_tick) < double_click_window) {
+                    /* The icons of /usr/desk. The double-click memory is the icon's number. */
+                    for (int n = 0; n < desk_count(); n++) {
+                        if (!in_rect(mx, my, DESK_CELL_X(n), DESK_CELL_Y(n), ICON_W, ICON_H)) continue;
+                        if (awaiting_second_click_file_slot == n && (tick - last_file_icon_click_tick) < double_click_window) {
                             awaiting_second_click_file_slot = -1;
-                            if (kind == DESK_KIND_DOC) open_document_slot(slot);
-                            else { const char *why = pw_launch(slot, prog_name_of(slot)); if (why) status = why; }
+                            desk_open(n);
                         } else {
-                            awaiting_second_click_file_slot = key;
+                            awaiting_second_click_file_slot = n;
                             last_file_icon_click_tick = tick;
                         }
                         break;
@@ -799,6 +727,8 @@ void handle_keyboard(void) {
         status = (current_ime == IME_KOREAN) ? t(STR_HANGUL_MODE_ON) : t(STR_ENGLISH_MODE_ON);
         k = KEY_NONE;
     }
+
+    if (desk_editing()) { desk_key(k); k = KEY_NONE; }                  /* a desktop icon is being renamed */
 
     /* Scrolling the web page: Up/Down move three lines; with the URL bar NOT focused, Space pages
      * down and B pages up (the same keys every text-mode browser uses). The keys are consumed here

@@ -17,6 +17,9 @@ step() {   # step LIMIT_SECONDS "what" command...
             return 0
         fi
         echo "::warning::setup: $what failed or ran over $limit s (try $try of 3, after $((SECONDS - start)) s)"
+        if [ -n "${CI:-}" ]; then                                          # a runner's nearby mirror is sometimes very slow: try the main archive
+            $SUDO sed -i 's|azure\.archive\.ubuntu\.com|archive.ubuntu.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/* /etc/apt/apt-mirrors.txt 2>/dev/null || true
+        fi
         $SUDO env DEBIAN_FRONTEND=noninteractive timeout -k 20 180 dpkg --configure -a </dev/null || true     # an install that was cut off
     done
     echo "::error::setup: $what did not succeed in 3 tries"; return 1

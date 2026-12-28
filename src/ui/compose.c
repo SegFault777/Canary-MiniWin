@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* compose.c -- the definitions of ui/compose.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "ui/desk.h"
 #include "ui/compose.h"
 #include "ui/desktop_color.h"
 #include "apps/minifiles.h"
@@ -44,13 +45,8 @@ void render_frame(int mouse_x, int mouse_y, const char *status_msg) {
     if (pm_open && pm_help()) status_msg = pm_help();   /* the item under the pointer explains itself in the status line */
     bb_fillrect(0, 0, VGA_WIDTH, VGA_HEIGHT, DESKTOP_COLOR_BG);
 
-    draw_desktop_icon();
-    draw_desktop_icon2();
-    draw_desktop_icon3();
-    draw_desktop_icon4();
-    draw_desktop_icon5();
     draw_desktop_icon_install();                     /* live disc only */
-    draw_desktop_file_icons();
+    desk_draw();                                     /* /usr/desk */
 
     if (status_msg) draw_status_line(status_msg);
 

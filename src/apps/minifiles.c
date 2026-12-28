@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* minifiles.c -- the definitions of apps/minifiles.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "ui/desk.h"
 #include "apps/minifiles.h"
 #include "apps/notepad/file_menu.h"
 #include "apps/notepad/save.h"
@@ -625,6 +626,8 @@ void fx_open_row(int ri) {
         return;
     }
     if (r->bad) { files_set_msg("That file is damaged."); return; }
+    if (fx_ext_is(r->name, "lnk")) { fx_row_path(r, p); desk_open_target(p); return; }
+    if (fx_cwd_is("/progs") && desk_open_app(r->name)) return;
     if (fx_ext_is(r->name, "MWP")) {
         int slot = fx_cwd_is("/progs") ? prog_find_by_name(r->name) : -1;
         if (slot < 0) { files_set_msg("Programs run from /progs."); return; }
@@ -637,6 +640,23 @@ void fx_open_row(int ri) {
     if (slot < 0) { files_set_msg("Only files in /home/docs open in Notepad."); return; }
     open_document_slot(slot);                                    /* sets the desktop status line itself */
     files_set_msg("Opened in Notepad.");
+}
+
+/* "Create Shortcut Here" / "Shortcut on Desktop" for row ri. */
+void fx_make_shortcut(int ri, int on_desktop) {
+    if (ri < 0 || ri >= files_row_count || fx_view_disks) return;
+    char p[VFS_PATH_MAX]; fx_row_path(&files_rows[ri], p);
+    char name[FX_NAME]; kstrcpy(name, files_rows[ri].name, sizeof name);
+    char dir[VFS_PATH_MAX]; kstrcpy(dir, on_desktop ? DESK_DIR : fx_cwd, sizeof dir);
+    int e = desk_make_shortcut(dir, name, p);
+    fx_refresh_all();
+    files_set_msg(e == MWFS_OK ? (on_desktop ? "Shortcut put on the desktop." : "Shortcut created.") : mwfs_err_text(e));
+}
+
+/* A new (or the front) MiniFiles window showing `path`. */
+void files_show(const char *path) {
+    files_open_window();
+    fx_goto(path);
 }
 
 static void fx_after_change(const char *select_name) {

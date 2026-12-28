@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* file_menu.c -- the definitions of apps/notepad/file_menu.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "ui/desk.h"
 #include "apps/notepad/file_menu.h"
 #include "apps/notepad/windows.h"
 #include "fs/mwfs/fs.h"
@@ -28,6 +29,7 @@ char desktop_prog_name[PROG_MAX_SLOTS][PROG_NAME_MAXLEN + 1];
 
 /* Re-reads which program slots hold a program (at boot, and after one is deleted). */
 void desktop_refresh_programs(void) {
+    desk_rescan();                                  /* every caller has just changed, or first read, the volume */
     for (int i = 0; i < PROG_MAX_SLOTS; i++) {
         u32 len = 0;
         desktop_prog_exists[i] = prog_check_slot(i, &len, 0, desktop_prog_name[i]) ? 1 : 0;

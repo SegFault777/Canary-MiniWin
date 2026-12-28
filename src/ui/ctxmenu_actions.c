@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* ctxmenu_actions.c -- the definitions of ui/ctxmenu_actions.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "ui/desk.h"
 #include "ui/ctxmenu_actions.h"
 #include "apps/installer.h"
 #include "apps/minifiles.h"
@@ -63,9 +64,9 @@ static const pm_item_t pm_desk_icon[] = {
     { "Send To", "보내기", MBF_SEP | MBF_OFF, 0, "Sends the item to another place.", 0, 0 },
     { "Cut", "잘라내기", MBF_SEP | MBF_OFF, 0, "Cuts the selected item to the Clipboard.", 0, 0 },
     { "Copy", "복사", MBF_OFF, 0, "Copies the selected item to the Clipboard.", 0, 0 },
-    { "Create Shortcut", "바로 가기 만들기", MBF_SEP | MBF_OFF, 0, "Creates a shortcut to the selected item.", 0, 0 },
-    { "Delete", "삭제", MBF_OFF, 0, "Deletes the selected item.", 0, 0 },
-    { "Rename", "이름 바꾸기", MBF_OFF, 0, "Renames the selected item.", 0, 0 },
+    { "Create Shortcut", "바로 가기 만들기", MBF_SEP, PMI_SHORTCUT, "Creates a shortcut to the selected item.", 0, 0 },
+    { "Delete", "삭제", 0, PMI_DDELETE, "Removes the shortcut.", 0, 0 },
+    { "Rename", "이름 바꾸기", 0, PMI_DRENAME, "Renames the selected item.", 0, 0 },
     { "Properties", "속성", MBF_SEP | MBF_OFF, 0, "Shows the properties of the selected item.", 0, 0 },
 };
 
@@ -88,7 +89,8 @@ static const pm_item_t pm_file_item[] = {
     { "Send To", "보내기", MBF_SEP | MBF_OFF, 0, "Sends the selected item to another place.", 0, 0 },
     { "Cut", "잘라내기", MBF_SEP, PMI_FCUT, "Cuts the selected items to the Clipboard.", 0, 0 },
     { "Copy", "복사", 0, PMI_FCOPY, "Copies the selected items to the Clipboard. To put them in the new location, use the Paste command.", 0, 0 },
-    { "Create Shortcut", "바로 가기 만들기", MBF_SEP | MBF_OFF, 0, "Creates a shortcut to the selected item.", 0, 0 },
+    { "Create Shortcut Here", "여기에 바로 가기 만들기", MBF_SEP, PMI_SHORTCUT, "Creates a shortcut to the selected item in this folder.", 0, 0 },
+    { "Shortcut on Desktop", "바탕화면에 바로 가기", 0, PMI_DESKLINK, "Puts a shortcut to the selected item on the desktop.", 0, 0 },
     { "Delete", "삭제", 0, PMI_FDELETE, "Deletes the selected items.", 0, 0 },
     { "Rename", "이름 바꾸기", 0, PMI_FRENAME, "Renames the selected item.", 0, 0 },
     { "Properties", "속성", MBF_SEP | MBF_OFF, 0, "Shows the properties of the selected item.", 0, 0 },
@@ -211,7 +213,7 @@ static void pm_tf_open(int kind, int px, int py) {
 }
 
 /* ---- the actions ---- */
-static const char *pm_new_notepad(void) {
+const char *pm_new_notepad(void) {
     int slot = find_free_notepad_slot();
     if (slot < 0) return t(STR_ALL_NOTEPAD_WINDOWS_OPEN);
     active_np = &notepads[slot];
@@ -232,18 +234,8 @@ static void pm_show_setting(int page) {
 
 /* Opens a desktop icon: 0..4 the built-in ones (Notepad, Setting, MiniWeb, MiniShell, MiniFiles), 5 INSTALL, 100+n the n-th shortcut. */
 static void pm_open_icon(int a) {
-    if (a == 0) pm_status_msg = pm_new_notepad();
-    else if (a == 1) { setting.open = 1; win_z_raise(WIN_ID_SETTING); pm_status_msg = t(STR_SETTING_OPENED); }
-    else if (a == 2) { web_open_window(); pm_status_msg = t(STR_WEB_OPENED); }
-    else if (a == 3) pm_status_msg = term_open_new();
-    else if (a == 4) { files_open_window(); pm_status_msg = t(STR_FILES_OPENED); }
-    else if (a == 5) { const char *why = installer_open(); if (why) pm_status_msg = why; }
-    else if (a >= 100) {
-        int kind, slot;
-        if (!desk_item(a - 100, &kind, &slot)) return;
-        if (kind == DESK_KIND_DOC) open_document_slot(slot);
-        else { const char *why = pw_launch(slot, prog_name_of(slot)); if (why) pm_status_msg = why; }
-    }
+    if (a == 5) { const char *why = installer_open(); if (why) pm_status_msg = why; }
+    else if (a >= 100) desk_open(a - 100);
 }
 
 void pm_run(int kind, int arg, int id) {
@@ -260,6 +252,10 @@ void pm_run(int kind, int arg, int id) {
     case PMI_FCOPY: fx_copy_action(0); break;
     case PMI_FPASTE: fx_paste_action(); break;
     case PMI_FDELETE: fx_delete_action(); break;
+    case PMI_SHORTCUT: if (kind == PM_ICON) desk_copy_shortcut(arg - 100); else fx_make_shortcut(arg, 0); break;
+    case PMI_DDELETE: desk_delete(arg - 100); break;
+    case PMI_DRENAME: desk_rename(arg - 100); break;
+    case PMI_DESKLINK: fx_make_shortcut(arg, 1); break;
     case PMI_FRENAME: fx_begin_rename(); break;
     case PMI_FNEWFOLDER: fx_new_folder(); break;
     case PMI_TCUT: case PMI_TCOPY: case PMI_TPASTE: case PMI_TDELETE: case PMI_TSELALL: pm_tf_run(id); break;
@@ -332,10 +328,10 @@ static void pm_files_context(int px, int py, int id) {
         int row = (py - (files_list_y() + 2)) / FX_ROW_H + files_scroll;
         if (py >= files_list_y() + 2 && row >= 0 && row < files_row_count) {
             fx_select(row);
-            pm_begin(pm_file_item, 8, px, py, PM_FILE_ITEM, row);
+            pm_begin(pm_file_item, 9, px, py, PM_FILE_ITEM, row);
             int can = fx_btn_enabled(FB_DELETE);                      /* Delete and Rename follow the same rule: not on protected folders or disks */
             pm_set_off(2, !fx_btn_enabled(FB_CUT)); pm_set_off(3, !fx_btn_enabled(FB_COPY));
-            pm_set_off(5, !can); pm_set_off(6, !can);
+            pm_set_off(6, !can); pm_set_off(7, !can);
             return;
         }
         pm_begin(pm_file_bg, 5, px, py, PM_FILE_BG, 0);
@@ -412,18 +408,14 @@ void pm_context_at(int px, int py) {
     if (hit_id >= 0) return;                                            /* the other windows have no menu yet */
 
     int icon = -1;                                                      /* the desktop: first an icon... */
-    if (in_rect(px, py, ICON_X, ICON_Y, ICON_W, ICON_H)) icon = 0;
-    else if (in_rect(px, py, ICON2_X, ICON2_Y, ICON2_W, ICON2_H)) icon = 1;
-    else if (in_rect(px, py, ICON3_X, ICON3_Y, ICON3_W, ICON3_H)) icon = 2;
-    else if (in_rect(px, py, ICON4_X, ICON4_Y, ICON4_W, ICON4_H)) icon = 3;
-    else if (in_rect(px, py, ICON5_X, ICON5_Y, ICON5_W, ICON5_H)) icon = 4;
-    else if (live_boot && in_rect(px, py, ICONI_X, ICONI_Y, ICON_SLOT_W, ICON_H)) icon = 5;
-    else {
-        int kind, slot;
-        for (int n = 0; desk_item(n, &kind, &slot); n++)
-            if (in_rect(px, py, desk_item_x(n), desk_item_y(n), ICON_W, ICON_H)) { icon = 100 + n; break; }
+    if (live_boot && in_rect(px, py, ICONI_X, ICONI_Y, ICON_SLOT_W, ICON_H)) icon = 5;
+    else for (int n = 0; n < desk_count(); n++)
+        if (in_rect(px, py, DESK_CELL_X(n), DESK_CELL_Y(n), ICON_W, ICON_H)) { icon = 100 + n; break; }
+    if (icon >= 0) {
+        pm_begin(pm_desk_icon, 9, px, py, PM_ICON, icon);
+        if (icon < 100) { pm_set_off(5, 1); pm_set_off(6, 1); pm_set_off(7, 1); }   /* INSTALL is not a file of the desktop */
+        else if (!desk_is_lnk(icon - 100)) pm_set_off(6, 1);             /* only a shortcut is removed from here */
     }
-    if (icon >= 0) pm_begin(pm_desk_icon, 9, px, py, PM_ICON, icon);
     else pm_begin(pm_desk_bg, 7, px, py, PM_DESKTOP, 0);                /* ... otherwise the bare desktop */
 }
 

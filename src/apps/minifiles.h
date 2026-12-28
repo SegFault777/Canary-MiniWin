@@ -168,6 +168,8 @@ void files_close_window(int id);       /* closes the MiniFiles window `id` and g
 
 /* Open a folder / run a program / open a document / (in /mnt) open a disk's volume */
 void fx_open_row(int ri);
+void fx_make_shortcut(int ri, int on_desktop);
+void files_show(const char *path);
 
 void fx_delete_action(void);
 

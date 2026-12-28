@@ -93,7 +93,7 @@ The MiniWin Package Manager. Packages come from [MiniWin-Packages](https://githu
 | `mwpm remove <name>` | removes a package that mwpm installed, unless another installed package needs it (root) |
 | `mwpm upgrade [name]` | replaces installed packages (or one) with a newer version from the list; run `mwpm update` first (root) |
 
-Start an installed package with `run <name>`; it has a desktop icon too. `install` also installs the packages a package depends on. On an installed drive packages stay; on the Live CD everything mwpm wrote is in RAM and is gone after a restart.
+Start an installed package with `run <name>`; for a desktop icon, right-click it in MiniFiles (`/progs`) and choose **Shortcut on Desktop**. `install` also installs the packages a package depends on. On an installed drive packages stay; on the Live CD everything mwpm wrote is in RAM and is gone after a restart.
 
 ## `part`
 
