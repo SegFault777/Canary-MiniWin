@@ -68,7 +68,8 @@
 #define ICONC_FILES   5
 #define ICONC_PROG    6          /* the program shortcut glyph (the pack's "Program") */
 #define ICONC_INSTALL 7          /* the live disc's INSTALL icon (the pack's "Download_and_install") */
-#define ICONC_COUNT   8
+#define ICONC_TRASH   8          /* the Trash Can */
+#define ICONC_COUNT   9
 
 /* 32KB: lives in memmap.h's MISC area, not .bss (always filled by icon_cache_init() before it is read) */
 #define icon_cache ((u32 (*)[32 * 32])MW_ICON_CACHE_ADDR)

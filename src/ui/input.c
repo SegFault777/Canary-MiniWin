@@ -520,17 +520,17 @@ void handle_mouse(void) {
                         last_install_click_tick = tick;
                     }
                 } else {
-                    /* The icons of /usr/desk. The double-click memory is the icon's number. */
-                    for (int n = 0; n < desk_count(); n++) {
-                        if (!in_rect(mx, my, DESK_CELL_X(n), DESK_CELL_Y(n), ICON_W, ICON_H)) continue;
+                    /* The icons of /usr/desk. The double-click memory is the icon's number. A first press may become a drag. */
+                    int n = desk_hit(mx, my);
+                    if (n >= 0) {
                         if (awaiting_second_click_file_slot == n && (tick - last_file_icon_click_tick) < double_click_window) {
                             awaiting_second_click_file_slot = -1;
                             desk_open(n);
                         } else {
                             awaiting_second_click_file_slot = n;
                             last_file_icon_click_tick = tick;
+                            desk_press(n, mx, my);
                         }
-                        break;
                     }
                 }
             }
@@ -540,6 +540,12 @@ void handle_mouse(void) {
          * still over the exact button that was pressed, then clear
          * the press state either way. Dragging off before letting
          * go cancels it -- same contract as any real button. ---- */
+        if (left_now) desk_motion(mx, my);
+        if (desk_dragging()) awaiting_second_click_file_slot = -1;       /* a drag is not the first half of a double click */
+        if (mouse_release_event) {
+            int over; (void)compute_hover_resize_zone(mx, my, &over);
+            desk_release(mx, my, over >= 0 || my >= TASKBAR_Y);
+        }
         if (mouse_release_event) files_release(mx, my);   /* MiniFiles' own buttons (OPEN/DELETE/REFRESH) fire on release */
         if (mouse_release_event) dt_release(mx, my);      /* so do the Date/Time sheet's OK / Cancel / Apply and arrows */
         if (mouse_release_event) ms_release(mx, my);      /* ... and the Mouse sheet's */

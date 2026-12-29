@@ -38,6 +38,7 @@
 #include "ui/sheet.h"
 #include "ui/textfield.h"
 #include "ui/theme.h"
+#include "fs/vfs/trash.h"
 #include "ui/window.h"
 #include "web/render.h"
 
@@ -65,9 +66,25 @@ static const pm_item_t pm_desk_icon[] = {
     { "Cut", "잘라내기", MBF_SEP | MBF_OFF, 0, "Cuts the selected item to the Clipboard.", 0, 0 },
     { "Copy", "복사", MBF_OFF, 0, "Copies the selected item to the Clipboard.", 0, 0 },
     { "Create Shortcut", "바로 가기 만들기", MBF_SEP, PMI_SHORTCUT, "Creates a shortcut to the selected item.", 0, 0 },
-    { "Delete", "삭제", 0, PMI_DDELETE, "Removes the shortcut.", 0, 0 },
+    { "Delete", "삭제", 0, PMI_DDELETE, "Moves the item to the Trash Can.", 0, 0 },
     { "Rename", "이름 바꾸기", 0, PMI_DRENAME, "Renames the selected item.", 0, 0 },
     { "Properties", "속성", MBF_SEP | MBF_OFF, 0, "Shows the properties of the selected item.", 0, 0 },
+};
+
+static const pm_item_t pm_empty_sure[] = {
+    { "Yes, erase everything", "예, 모두 지웁니다", 0, PMI_EMPTY, "Deletes what is in the Trash Can for good.", 0, 0 },
+};
+static const pm_item_t pm_desk_trash[] = {
+    { "Open", "열기", MBF_BOLD, PMI_OPEN, "Shows what is in the Trash Can.", 0, 0 },
+    { "Empty Trash Can", "휴지통 비우기", MBF_SEP | PMF_SUB, 0, "Deletes what is in the Trash Can for good.", pm_empty_sure, 1 },
+};
+static const pm_item_t pm_trash_item[] = {
+    { "Restore", "복원", MBF_BOLD, PMI_RESTORE, "Puts the item back where it was.", 0, 0 },
+    { "Delete", "삭제", MBF_SEP, PMI_FDELETE, "Deletes the item for good.", 0, 0 },
+};
+static const pm_item_t pm_trash_bg[] = {
+    { "Refresh", "새로 고침", 0, PMI_FREFRESH, "Reads this folder again.", 0, 0 },
+    { "Empty Trash Can", "휴지통 비우기", MBF_SEP | PMF_SUB, 0, "Deletes what is in the Trash Can for good.", pm_empty_sure, 1 },
 };
 
 /* ---- MiniFiles ---- */
@@ -254,6 +271,8 @@ void pm_run(int kind, int arg, int id) {
     case PMI_FDELETE: fx_delete_action(); break;
     case PMI_SHORTCUT: if (kind == PM_ICON) desk_copy_shortcut(arg - 100); else fx_make_shortcut(arg, 0); break;
     case PMI_DDELETE: desk_delete(arg - 100); break;
+    case PMI_EMPTY: desk_empty_trash(); break;
+    case PMI_RESTORE: fx_restore_action(); break;
     case PMI_DRENAME: desk_rename(arg - 100); break;
     case PMI_DESKLINK: fx_make_shortcut(arg, 1); break;
     case PMI_FRENAME: fx_begin_rename(); break;
@@ -328,12 +347,14 @@ static void pm_files_context(int px, int py, int id) {
         int row = (py - (files_list_y() + 2)) / FX_ROW_H + files_scroll;
         if (py >= files_list_y() + 2 && row >= 0 && row < files_row_count) {
             fx_select(row);
+            if (fx_cwd_is(TRASH_DIR)) { pm_begin(pm_trash_item, 2, px, py, PM_FILE_ITEM, row); return; }
             pm_begin(pm_file_item, 9, px, py, PM_FILE_ITEM, row);
             int can = fx_btn_enabled(FB_DELETE);                      /* Delete and Rename follow the same rule: not on protected folders or disks */
             pm_set_off(2, !fx_btn_enabled(FB_CUT)); pm_set_off(3, !fx_btn_enabled(FB_COPY));
             pm_set_off(6, !can); pm_set_off(7, !can);
             return;
         }
+        if (fx_cwd_is(TRASH_DIR)) { pm_begin(pm_trash_bg, 2, px, py, PM_FILE_BG, 0); pm_set_off(1, trash_is_empty()); return; }
         pm_begin(pm_file_bg, 5, px, py, PM_FILE_BG, 0);
         pm_set_off(2, !fx_btn_enabled(FB_PASTE));
         pm_set_off(3, fx_view_disks);                                   /* no new folder in the list of disks */
@@ -410,11 +431,11 @@ void pm_context_at(int px, int py) {
     int icon = -1;                                                      /* the desktop: first an icon... */
     if (live_boot && in_rect(px, py, ICONI_X, ICONI_Y, ICON_SLOT_W, ICON_H)) icon = 5;
     else for (int n = 0; n < desk_count(); n++)
-        if (in_rect(px, py, DESK_CELL_X(n), DESK_CELL_Y(n), ICON_W, ICON_H)) { icon = 100 + n; break; }
-    if (icon >= 0) {
+        if (desk_hit(px, py) == n) { icon = 100 + n; break; }
+    if (icon >= 100 && desk_is_trash(icon - 100)) { pm_begin(pm_desk_trash, 2, px, py, PM_ICON, icon); pm_set_off(1, trash_is_empty()); }
+    else if (icon >= 0) {
         pm_begin(pm_desk_icon, 9, px, py, PM_ICON, icon);
         if (icon < 100) { pm_set_off(5, 1); pm_set_off(6, 1); pm_set_off(7, 1); }   /* INSTALL is not a file of the desktop */
-        else if (!desk_is_lnk(icon - 100)) pm_set_off(6, 1);             /* only a shortcut is removed from here */
     }
     else pm_begin(pm_desk_bg, 7, px, py, PM_DESKTOP, 0);                /* ... otherwise the bare desktop */
 }

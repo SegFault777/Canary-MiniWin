@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Drag the icons, and a Trash Can** (1.1-alpha-15-aj). Desktop icons can be dragged to another cell of the grid and stay there after a restart (`/etc/DESKTOP.POS`). The desktop has a Trash Can:
+  drag an icon onto it, or choose **Delete**; MiniFiles' Delete moves things there too. The can is the folder `/trash`: **Restore** puts an item back where it was, deleting inside it is for good,
+  and **Empty Trash Can** erases everything. Delete now works on any desktop item, not only shortcuts. MiniShell's `rm`, programs and other volumes still delete at once.
+
 * **The desktop is the folder `/usr/desk`** (1.1-alpha-15-ai). Only what is in that folder has an icon: a new program or document no longer appears by itself. A `.LNK` file is a shortcut (its one line is a
   path, a program's name or a MiniShell command) and is drawn with an arrow. The first start makes shortcuts to the five built-in apps, which now have files in `/progs` too. Right-click: **Create
   Shortcut** and **Delete** (shortcuts only) on the desktop; **Rename** (the icon keeps its place); **Create Shortcut Here** and **Shortcut on Desktop** on any item in MiniFiles. Not yet: dragging icons, the Trash Can, the Create Shortcut

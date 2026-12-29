@@ -172,6 +172,7 @@ void fx_make_shortcut(int ri, int on_desktop);
 void files_show(const char *path);
 
 void fx_delete_action(void);
+void fx_restore_action(void);
 
 void fx_new_folder(void);
 void fx_begin_rename(void);

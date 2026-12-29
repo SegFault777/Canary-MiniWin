@@ -18,6 +18,7 @@
 #include "drivers/storage/mpt.h"
 #include "drivers/storage/nvme.h"
 #include "drivers/storage/storage.h"
+#include "fs/vfs/trash.h"
 #include "fs/mwfs/fs.h"
 #include "fs/mwfs/mwfs.h"
 #include "fs/vfs/vfs.h"
@@ -626,7 +627,9 @@ void fx_open_row(int ri) {
         return;
     }
     if (r->bad) { files_set_msg("That file is damaged."); return; }
-    if (fx_ext_is(r->name, "lnk")) { fx_row_path(r, p); desk_open_target(p); return; }
+    fx_row_path(r, p);
+    if (fx_cwd_is(TRASH_DIR) || trash_under(p)) { files_set_msg("Restore it first."); return; }
+    if (fx_ext_is(r->name, "lnk")) { desk_open_target(p); return; }
     if (fx_cwd_is("/progs") && desk_open_app(r->name)) return;
     if (fx_ext_is(r->name, "MWP")) {
         int slot = fx_cwd_is("/progs") ? prog_find_by_name(r->name) : -1;
@@ -671,27 +674,38 @@ void fx_delete_action(void) {
     fx_row_t *r = &files_rows[files_sel];
     if (fx_cwd_ro()) { files_set_msg(mwfs_err_text(MWFS_E_RO)); return; }
     if (fx_protected(r)) { files_set_msg("The system needs that folder."); return; }
+    char p[VFS_PATH_MAX]; fx_row_path(r, p);
+    int in_can = fx_cwd_is(TRASH_DIR), for_good = in_can || trash_under(p);
+    vfs_node_t nd;
+    if (!for_good && vfs_stat(p, &nd) == MWFS_OK && nd.vol != 0) for_good = 1;       /* another volume has no Trash Can */
     if (fx_armed != files_sel) {                                 /* first click: arm */
         fx_armed = files_sel;
         u32 l = 0; char m[56];
-        append_str(m, &l, sizeof(m), "Click DELETE again: ");
+        append_str(m, &l, sizeof(m), for_good ? "Click DELETE again to erase: " : "Click DELETE again: ");
         append_str(m, &l, sizeof(m), r->name);
         files_set_msg(m);
         return;
     }
-    char p[VFS_PATH_MAX]; fx_row_path(r, p);
     int e = MWFS_OK, keep = files_sel;
     if (r->kind == FK_FILE && fx_cwd_is("/home/docs")) {
         int slot = fs_find_by_name(r->name);
         if (slot >= 0 && find_notepad_bound_to(slot) >= 0) { files_set_msg("It is open in Notepad."); fx_armed = -1; return; }
-        if (slot >= 0) { if (!fs_delete_slot(slot)) e = MWFS_E_IO; } else e = vfs_rm(p);
-    } else if (r->kind == FK_FILE && fx_cwd_is("/progs")) {
-        int slot = prog_find_by_name(r->name);
-        if (slot >= 0) { if (!prog_delete_slot(slot)) e = MWFS_E_IO; } else e = vfs_rm(p);
-    } else e = vfs_rm(p);
+    }
+    if (in_can) e = trash_purge(r->name);
+    else if (for_good) e = vfs_rm(p);
+    else e = trash_put(p);
     fx_after_change(0);
     files_sel = keep < files_row_count ? keep : files_row_count - 1;
-    if (e == MWFS_OK) files_set_msg("Deleted."); else files_set_msg(mwfs_err_text(e));
+    if (e == MWFS_OK) files_set_msg(for_good ? "Deleted." : "Moved to the Trash Can."); else files_set_msg(mwfs_err_text(e));
+}
+
+/* "Restore" in the Trash Can: the selected item goes back where it was. */
+void fx_restore_action(void) {
+    if (!fx_cwd_is(TRASH_DIR) || files_sel < 0 || files_sel >= files_row_count) return;
+    char name[FX_NAME]; kstrcpy(name, files_rows[files_sel].name, sizeof name);
+    int e = trash_restore(name);
+    fx_after_change(0);
+    files_set_msg(e == MWFS_OK ? "Restored." : e == MWFS_E_NOENT ? "Where it came from is not known." : mwfs_err_text(e));
 }
 
 /* Opens the inline rename box on `name`, the whole name selected (typing replaces it, like Explorer). */
@@ -732,6 +746,7 @@ void fx_begin_rename(void) {
     fx_row_t *r = &files_rows[files_sel];
     if (fx_cwd_ro()) { files_set_msg(mwfs_err_text(MWFS_E_RO)); return; }
     if (fx_protected(r)) { files_set_msg("The system needs that folder."); return; }
+    if (fx_cwd_is(TRASH_DIR)) { files_set_msg("Restore it first."); return; }   /* a new name would lose the way back */
     fx_edit_open(r->name);
 }
 

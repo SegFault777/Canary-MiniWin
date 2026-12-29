@@ -2,17 +2,19 @@
 
 ## 바탕화면
 
-바탕화면은 왼쪽에 **위에서 아래로** 일정한 간격으로 늘어선 아이콘 목록 하나입니다. 다음 아이콘이 작업표시줄 위에 들어가지 않으면 목록은 **오른쪽 다음 열의 맨 위**에서
-이어집니다. 순서는 이렇습니다.
+바탕화면은 `/usr/desk` 폴더이고 그 안의 것만 보여 줍니다. 파일, 폴더, 바로 가기 하나가 아이콘 하나이며, 새 프로그램이나 문서는 저절로 나타나지 않습니다.
 
-1. 앱 다섯 개: **NOTEPAD, SETTING, MINIWEB, MINISHELL, MINIFILES**;
-2. **저장한 문서**마다 아이콘 하나(문서 이름이 붙은 종이 아이콘);
-3. **설치한 프로그램**마다 아이콘 하나("프로그램" 아이콘; 기본 이미지에는 GREETER, HELLO, TETRIS, MINES와 몇 개가 더 있습니다).
-
-아이콘을 **더블클릭**하면 열립니다. 앱이나 문서는 창이 열리고 프로그램은 실행됩니다. 긴 이름은 일곱 글자와 `~`로 줄여 보이고, 점 뒤의 부분은 둘째 줄에 나옵니다.
-문서와 프로그램은 디스크가 담을 수 있는 만큼 둘 수 있습니다(바탕화면에는 문서 64개와 프로그램 32개까지 보이고 나머지는 MiniShell로 다룹니다).
+**바로 가기**는 `.LNK`로 끝나는 파일입니다(`NOTEPAD.MWP`의 바로 가기는 `NOTEPAD.MWP.LNK`). 작은 화살표가 붙고, 안의 한 줄이 여는 대상(경로, 프로그램 이름, MiniShell 명령)입니다.
+첫 시작에는 기본 앱 다섯 개의 바로 가기가 만들어집니다. 바탕화면에 무언가를 놓으려면 MiniFiles에서 오른쪽 클릭하고 **Shortcut on Desktop**을 고릅니다.
+아이콘을 **더블클릭**하면 열립니다.
 
 맨 아래에는 **상태 줄**(안내와 방금 한 일의 결과)과 **작업표시줄**(시작 단추, 열린 창마다 단추 하나, 시계)이 있습니다.
+
+**아이콘 옮기기.** 아이콘을 끌면 놓은 곳에서 가장 가까운 빈 격자 칸으로 가며, 다시 시작해도 그 자리에 있습니다. 창이나 작업 표시줄 위에 놓으면 아무 일도 일어나지 않습니다.
+
+**휴지통.** 바탕화면(오른쪽 클릭 > **Delete**, 또는 휴지통으로 끌기)과 MiniFiles에서 지운 것은 `/trash` 폴더로 옮겨집니다. 휴지통을 두 번 클릭하면 열립니다.
+그 안의 항목을 오른쪽 클릭하면 **Restore**(원래 자리로; 같은 이름이 있으면 번호가 붙음)와 **Delete**(완전 삭제)가 있습니다. 휴지통 아이콘과 목록의 빈 곳 메뉴에서
+**Empty Trash Can > Yes, erase everything**으로 비웁니다. 휴지통에 있는 것도 디스크 공간을 차지합니다. 다른 볼륨(`/mnt`)에는 휴지통이 없고, MiniShell의 `rm`과 프로그램은 바로 지웁니다.
 
 ## 창
 
@@ -109,7 +111,7 @@ HTTPS(TLS 1.3과 1.2)와 HTTP/3을 내장 루트 인증서 목록으로 지원�
 | 위치 | 항목 |
 |---|---|
 | 빈 바탕화면 | Arrange Icons, Line up Icons, Paste, Paste Shortcut, Undo Delete(회색: 아직 없음), **New >**(Folder는 회색; Shortcut은 시작 메뉴에 하나 추가; Text Document는 새 메모장을 엶), **Properties**(화면 속성을 엶) |
-| 바탕화면 아이콘 | **Open**; Add to Zip, Send To, Cut, Copy, Create Shortcut, Delete, Rename, Properties는 회색(아직 없음) |
+| 바탕화면 아이콘 | **Open, Create Shortcut, Delete**(휴지통으로), **Rename**; Add to Zip, Send To, Cut, Copy, Properties는 회색(아직 없음) |
 | MiniFiles, 파일이나 폴더 위 | **Open, Cut, Copy, Delete, Rename**(단추와 같은 규칙을 따름: 읽기 전용·시스템 폴더에서는 안 됨); Send To, Create Shortcut, Properties는 회색 |
 | MiniFiles, 빈 목록 위 | **View >**(Folders, Disks, by Name, by Size, by Type, by Date), **Refresh, Paste, New > Folder**; Properties는 회색 |
 | 메모장의 글 | Undo, Cut, Copy, Paste, Delete, Select All |

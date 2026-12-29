@@ -10,7 +10,7 @@
 #include "kernel/types.h"
 #include "ui/widgets.h"
 
-static const char *const icon_cache_names[ICONC_COUNT] = { "NOTEPAD", "SETTING", "WEB", "DOC", "TERMINAL", "FILEMANAGER", "PROGRAM", "DOWNLOAD_AND_INSTALL" };
+static const char *const icon_cache_names[ICONC_COUNT] = { "NOTEPAD", "SETTING", "WEB", "DOC", "TERMINAL", "FILEMANAGER", "PROGRAM", "DOWNLOAD_AND_INSTALL", "TRASHCAN" };
 
 u8  icon_cache_ok[ICONC_COUNT];
 

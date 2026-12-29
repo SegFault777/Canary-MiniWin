@@ -89,6 +89,7 @@ void render_frame(int mouse_x, int mouse_y, const char *status_msg) {
     if (clock_popup_open) draw_date_popup();
     if (pm_open) draw_popup_menu();                  /* the right-click menu is above everything but the pointer */
     if (oobe_open) oobe_draw();                      /* the setup / logon covers the whole screen */
+    desk_draw_drag(mouse_x, mouse_y);                /* an icon being dragged, above everything but the pointer */
     draw_cursor(mouse_x, mouse_y);
 
     vga_present();

@@ -7,8 +7,14 @@ The desktop shows the folder `/usr/desk`, and only that: each file, folder or sh
 A **shortcut** is a file ending in `.LNK` (the shortcut to `NOTEPAD.MWP` is `NOTEPAD.MWP.LNK`); its icon carries a small arrow. Its one line of text is what it opens: the path of a program, document or folder, a program's name, or a MiniShell command.
 The first start puts shortcuts to NOTEPAD, SETTING, MINIWEB, MINISHELL and MINIFILES there.
 
-To put something on the desktop: in MiniFiles, right-click it and choose **Shortcut on Desktop** (programs are in `/progs`). **Double-click** an icon to open it. Right-click an icon to rename it (a shortcut keeps its `.LNK`), or a shortcut to delete it; the
+To put something on the desktop: in MiniFiles, right-click it and choose **Shortcut on Desktop** (programs are in `/progs`). **Double-click** an icon to open it. Right-click an icon to rename it (a shortcut keeps its `.LNK`), or to delete it; the
 thing it points to stays. Long names are shortened.
+
+**Arranging.** Drag an icon to another place: it takes the free grid cell nearest to where you let go, and stays there after a restart. Letting go over a window or the taskbar changes nothing.
+
+**Trash Can.** Deleting from the desktop (right-click > **Delete**, or drag the icon onto the can) and from MiniFiles moves the item to the folder `/trash`. Double-click the can to open it.
+Right-click an item there for **Restore** (back to where it was; a number is added if the name is taken) or **Delete** (for good). **Empty Trash Can > Yes, erase everything** is in the menu of the
+can and of the empty part of its list. Things in the can still take room on the disk. There is no can on other volumes (`/mnt`), and MiniShell's `rm` and programs delete at once.
 
 ## Windows
 
@@ -112,7 +118,7 @@ The right mouse button (the *secondary* button: with *Left-handed* on in Setting
 | where | items |
 |---|---|
 | the bare desktop | Arrange Icons, Line up Icons, Paste, Paste Shortcut, Undo Delete (grey: not built yet), **New >** (Folder is grey; Shortcut adds one to the Start menu; Text Document opens a new Notepad), **Properties** (opens Display) |
-| a desktop icon | **Open**, **Create Shortcut**, **Delete** (shortcuts only), **Rename**; Add to Zip, Send To, Cut, Copy, Properties are grey (not built yet) |
+| a desktop icon | **Open**, **Create Shortcut**, **Delete** (to the Trash Can), **Rename**; Add to Zip, Send To, Cut, Copy, Properties are grey (not built yet) |
 | MiniFiles, on a file or folder | **Open, Cut, Copy, Delete, Rename** (they follow the same rules as the buttons: not in read-only or system folders); Send To, Create Shortcut, Properties are grey |
 | MiniFiles, on the bare list | **View >** (Folders, Disks, by Name, by Size, by Type, by Date), **Refresh, Paste, New > Folder**; Properties is grey |
 | Notepad's text | Undo, Cut, Copy, Paste, Delete, Select All |
