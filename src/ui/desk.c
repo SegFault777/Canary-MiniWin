@@ -28,7 +28,7 @@
 #include "drivers/input/keyboard.h"
 
 #define TARGET_MAX 80
-#define DESK_EDIT_W 96
+#define DESK_EDIT_W 132                        /* room for a whole name: "SETTING.mwp.lnk" */
 #define POS_FILE "/etc/DESKTOP.pos"             /* "name\tcolumn\trow" per icon, written when an icon is first dragged */
 #define POS_MAX 2048
 #define GRID_C 8
@@ -461,7 +461,7 @@ void desk_key(int k) {
 
 void desk_click(int mx, int my) {
     if (editing < 0) return;
-    int x = desk_x(editing) - 8, y = desk_y(editing) + ICON_GLYPH_H + 2;
+    int x = desk_x(editing) < 8 ? 0 : desk_x(editing) - 8, y = desk_y(editing) + ICON_GLYPH_H + 2;
     if (mx >= x && mx < x + DESK_EDIT_W && my >= y && my < y + FONT_CELL + 6) tf_mouse_down(&edit_tf, edit_name, TF_NAME, mx, keyboard_shift_held());
     else { tf_ime_flush(); commit(); }                                          /* a click elsewhere keeps the new name, as in MiniFiles */
 }
