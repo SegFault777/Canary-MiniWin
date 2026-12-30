@@ -42,6 +42,8 @@ static int editing = -1;                      /* the icon being renamed, else -1
 static char edit_name[40];
 static tf_t edit_tf;
 static int drag = -1, dragging = 0, press_x, press_y, grab_x, grab_y;
+#define DRAG_FILE (-2)                          /* dragging something of a MiniFiles window */
+static char drag_path[VFS_PATH_MAX];
 static int laid_w = 0, laid_h = 0;
 static char pos_buf[POS_MAX];
 static u32 pos_len = 0;
@@ -192,6 +194,7 @@ void desk_rescan(void) {
 int desk_count(void) { return count; }
 int desk_is_lnk(int n) { return n >= 0 && n < count && items[n].lnk; }
 int desk_is_trash(int n) { return n >= 0 && n < count && items[n].trash; }
+int desk_is_app(const char *name) { return app_of(name) >= 0; }
 static void relay(void) { if (laid_w != VGA_WIDTH || laid_h != VGA_HEIGHT) layout(); }   /* the screen changed size */
 int desk_x(int n) { relay(); return cell_x(items[n].col); }
 int desk_y(int n) { relay(); return cell_y(items[n].row); }
@@ -320,8 +323,8 @@ void desk_copy_shortcut(int n) {
     if (desk_make_shortcut(DESK_DIR, name, target) != MWFS_OK) status = "The shortcut could not be created.";
 }
 
-static void changed(void) { fx_resync_desktop(); fx_refresh_all(); }        /* the desktop, and any MiniFiles window showing it or the can */
 
+static void changed(void) { fx_resync_desktop(); fx_refresh_all(); }        /* the desktop, and any MiniFiles window showing it or the can */
 void desk_delete(int n) {
     if (n < 0 || n >= count || items[n].trash) return;
     char path[64]; join(path, sizeof path, DESK_DIR, items[n].file, "");
@@ -340,23 +343,62 @@ void desk_empty_trash(void) {
 
 /* ---- dragging ---- */
 int desk_dragging(void) { return dragging; }
+void desk_press_file(const char *path, int mx, int my) {
+    copy(drag_path, path, sizeof drag_path);
+    drag = DRAG_FILE; dragging = 0; press_x = mx; press_y = my;
+}
+static void move_to_cell(int n, int x, int y);
+/* As Windows does: a thing is moved to the desktop; a program, or what the user may not move, gets a shortcut instead. On the Trash Can it is deleted. */
+static void drop_file(int mx, int my) {
+    char leaf[40], to[VFS_PATH_MAX];
+    int l = 0, a = 0; while (drag_path[l]) { if (drag_path[l] == '/') a = l + 1; l++; }
+    copy(leaf, drag_path + a, sizeof leaf);
+    int hit = desk_hit(mx, my), e;
+    if (hit >= 0 && items[hit].trash) {
+        e = trash_put(drag_path);
+        status = e == MWFS_OK ? "Moved to the Trash Can." : mwfs_err_text(e);
+        changed(); return;
+    }
+    join(to, sizeof to, DESK_DIR, leaf, "");
+    vfs_node_t nd;
+    if (vfs_stat(to, &nd) == MWFS_OK && a > 1 && vfs_stat(drag_path, &nd) == MWFS_OK) {
+        vfs_node_t there; vfs_stat(to, &there);
+        if (there.vol == nd.vol && there.ino == nd.ino) return;              /* it is already on the desktop */
+    }
+    int program = ends_with(leaf, ".MWP") || vfs_may_change(drag_path) != MWFS_OK;
+    int was = vfs_priv; vfs_priv = 1;
+    e = program ? MWFS_E_PERM : vfs_mv(drag_path, to);                       /* fails when the name is taken or the volume differs */
+    vfs_priv = was;
+    if (e == MWFS_OK) status = "Moved to the desktop.";
+    else {
+        e = desk_make_shortcut(DESK_DIR, leaf, drag_path);
+        status = e == MWFS_OK ? "Shortcut put on the desktop." : mwfs_err_text(e);
+    }
+    changed();
+    for (int n = 0; n < count; n++) if (mwfs_name_eq(items[n].file, leaf)) { move_to_cell(n, mx - ICON_SLOT_W / 2, my - ICON_GLYPH_H / 2); break; }
+}
 void desk_press(int n, int mx, int my) {
     if (n < 0 || n >= count || editing >= 0) return;
     drag = n; dragging = 0; press_x = mx; press_y = my; grab_x = mx - desk_x(n); grab_y = my - desk_y(n);
 }
 void desk_motion(int mx, int my) {
     int dx = mx - press_x, dy = my - press_y;
-    if (drag >= 0 && (dx > 4 || dx < -4 || dy > 4 || dy < -4)) dragging = 1;
+    if (drag != -1 && (dx > 4 || dx < -4 || dy > 4 || dy < -4)) dragging = 1;
 }
 void desk_release(int mx, int my, int over_window) {
     int n = drag, was = dragging;
     drag = -1; dragging = 0;
+    if (was && n == DRAG_FILE && !over_window) drop_file(mx, my);
     if (!was || n < 0 || n >= count || over_window) return;
     int hit = desk_hit(mx, my);
     if (hit >= 0 && hit != n && items[hit].trash) { desk_delete(n); return; }
+    move_to_cell(n, mx - grab_x, my - grab_y);
+}
+/* the free cell nearest to where the icon was let go */
+static void move_to_cell(int n, int x, int y) {
     int C = grid_cols(), R = grid_rows();
-    int x = mx - grab_x, y = my - grab_y, best = -1, far = 0x7FFFFFFF;
-    for (int c = 0; c < C; c++) for (int r = 0; r < R; r++) {                   /* the free cell nearest to where the icon was let go */
+    int best = -1, far = 0x7FFFFFFF;
+    for (int c = 0; c < C; c++) for (int r = 0; r < R; r++) {
         int taken = reserved(c, r);
         for (int k = 0; k < count && !taken; k++) if (k != n && items[k].col == c && items[k].row == r) taken = 1;
         int ex = cell_x(c) - x, ey = cell_y(r) - y, d = ex * ex + ey * ey;
@@ -368,6 +410,11 @@ void desk_release(int mx, int my, int over_window) {
     save_positions();
 }
 void desk_draw_drag(int mx, int my) {
+    if (dragging && drag == DRAG_FILE) {
+        int l = 0, a = 0; while (drag_path[l]) { if (drag_path[l] == '/') a = l + 1; l++; }
+        blit_icon32(mx - 16, my - 16, ICONC_DOC); font_draw_k(mx + 18, my - 6, drag_path + a, 0x000000u);
+        return;
+    }
     if (!dragging || drag < 0 || drag >= count) return;
     int x = mx - grab_x, y = my - grab_y, gx = x + (ICON_SLOT_W - ICON_GLYPH_W) / 2;
     glyph(gx, y, &items[drag]);

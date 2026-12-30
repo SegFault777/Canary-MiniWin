@@ -172,7 +172,9 @@ void fx_make_shortcut(int ri, int on_desktop);
 void files_show(const char *path);
 
 void fx_delete_action(void);
+void fx_type_into_shell(const char *cmd, const char *arg);   /* typed into MiniShell's input line, not run */
 void fx_restore_action(void);
+void fx_row_path(const fx_row_t *r, char *out);   /* the full path of a row */
 
 void fx_new_folder(void);
 void fx_begin_rename(void);

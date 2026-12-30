@@ -16,6 +16,13 @@ thing it points to stays. Long names are shortened.
 Right-click an item there for **Restore** (back to where it was; a number is added if the name is taken) or **Delete** (for good). **Empty Trash Can > Yes, erase everything** is in the menu of the
 can and of the empty part of its list. Things in the can still take room on the disk. There is no can on other volumes (`/mnt`), and MiniShell's `rm` and programs delete at once.
 
+**Create Shortcut.** Right-click > **New > Shortcut**. Type a path, a program's name or a MiniShell command (or **Browse...**), press **Next**, name it, **Finish**.
+
+**Open With.** Right-click a file in MiniFiles > **Open With**. Notepad opens a copy of a file from outside `/home/docs` (Save puts it in `/home/docs`); a program of `/progs` gets the path as its
+argument (it has to read it). **Search with mwpm** types `mwpm search` in MiniShell: add the word and press Enter. **Choose another app...** lists every app and can remember the choice.
+
+**Dragging from MiniFiles.** Drop a file or folder on the desktop to move it there (a program or a protected item gets a shortcut), or on the Trash Can to delete it.
+
 ## Windows
 
 * **Move** a window by dragging its title bar; **resize** by dragging an edge or corner (the pointer changes to a double arrow).

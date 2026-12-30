@@ -39,13 +39,15 @@
 #include "ui/textfield.h"
 #include "ui/theme.h"
 #include "fs/vfs/trash.h"
+#include "apps/lnkwizard.h"
+#include "apps/openwith.h"
 #include "ui/window.h"
 #include "web/render.h"
 
 /* ---- the desktop ---- */
 static const pm_item_t pmd_new[] = {
     { "Folder", "폴더", MBF_OFF, 0, "Creates a new folder.", 0, 0 },
-    { "Shortcut", "바로 가기", 0, PMI_NEW_SHORTCUT, "Creates a shortcut in the Start menu.", 0, 0 },
+    { "Shortcut", "바로 가기", 0, PMI_NEW_SHORTCUT, "Creates a shortcut here, with the Create Shortcut wizard.", 0, 0 },
     { "Text Document", "텍스트 문서", 0, PMI_NEW_NOTE, "Opens a new, empty Notepad document.", 0, 0 },
 };
 
@@ -99,10 +101,12 @@ static const pm_item_t pmf_view[] = {
 
 static const pm_item_t pmf_new[] = {
     { "Folder", "폴더", 0, PMI_FNEWFOLDER, "Creates a new folder in this folder.", 0, 0 },
+    { "Shortcut", "바로 가기", 0, PMI_FNEWLNK, "Creates a shortcut in this folder.", 0, 0 },
 };
 
 static const pm_item_t pm_file_item[] = {
     { "Open", "열기", MBF_BOLD, PMI_OPEN, "Opens the selected item.", 0, 0 },
+    { "Open With", "연결 프로그램", PMF_SUB, 0, "Opens the file with an app you pick.", 0, 0 },
     { "Send To", "보내기", MBF_SEP | MBF_OFF, 0, "Sends the selected item to another place.", 0, 0 },
     { "Cut", "잘라내기", MBF_SEP, PMI_FCUT, "Cuts the selected items to the Clipboard.", 0, 0 },
     { "Copy", "복사", 0, PMI_FCOPY, "Copies the selected items to the Clipboard. To put them in the new location, use the Paste command.", 0, 0 },
@@ -117,7 +121,7 @@ static const pm_item_t pm_file_bg[] = {
     { "View", "보기", PMF_SUB, 0, "Changes how the list is shown.", pmf_view, 6 },
     { "Refresh", "새로 고침", MBF_SEP, PMI_FREFRESH, "Reads this folder again.", 0, 0 },
     { "Paste", "붙여넣기", MBF_SEP, PMI_FPASTE, "Inserts the contents of the Clipboard.", 0, 0 },
-    { "New", "새로 만들기", MBF_SEP | PMF_SUB, 0, "Creates a new item.", pmf_new, 1 },
+    { "New", "새로 만들기", MBF_SEP | PMF_SUB, 0, "Creates a new item.", pmf_new, 2 },
     { "Properties", "속성", MBF_SEP | MBF_OFF, 0, "Shows the properties of this folder.", 0, 0 },
 };
 
@@ -256,6 +260,7 @@ static void pm_open_icon(int a) {
 }
 
 void pm_run(int kind, int arg, int id) {
+    if (id >= OW_ID) { openwith_menu_run(id); return; }
     if (kind == PM_PROGRAM) { pm_prog_result = id; return; }                 /* a program's own menu: it is waiting in menu_popup() for this */
     switch (id) {
     case PMI_OPEN:
@@ -263,7 +268,7 @@ void pm_run(int kind, int arg, int id) {
         else if (kind == PM_FILE_ITEM) fx_open_row(arg);
         break;
     case PMI_NEW_NOTE: pm_status_msg = pm_new_notepad(); break;
-    case PMI_NEW_SHORTCUT: { const char *why = startmenu_add_open(); if (why) pm_status_msg = why; break; }
+    case PMI_NEW_SHORTCUT: { const char *why = lnkwizard_open(DESK_DIR); if (why) pm_status_msg = why; break; }
     case PMI_PROPS_DISPLAY: pm_show_setting(SP_DISPLAY); break;
     case PMI_FCUT: fx_copy_action(1); break;
     case PMI_FCOPY: fx_copy_action(0); break;
@@ -271,6 +276,7 @@ void pm_run(int kind, int arg, int id) {
     case PMI_FDELETE: fx_delete_action(); break;
     case PMI_SHORTCUT: if (kind == PM_ICON) desk_copy_shortcut(arg - 100); else fx_make_shortcut(arg, 0); break;
     case PMI_DDELETE: desk_delete(arg - 100); break;
+    case PMI_FNEWLNK: { const char *why = lnkwizard_open(fx_cwd); if (why) pm_status_msg = why; break; }
     case PMI_EMPTY: desk_empty_trash(); break;
     case PMI_RESTORE: fx_restore_action(); break;
     case PMI_DRENAME: desk_rename(arg - 100); break;
@@ -348,10 +354,14 @@ static void pm_files_context(int px, int py, int id) {
         if (py >= files_list_y() + 2 && row >= 0 && row < files_row_count) {
             fx_select(row);
             if (fx_cwd_is(TRASH_DIR)) { pm_begin(pm_trash_item, 2, px, py, PM_FILE_ITEM, row); return; }
-            pm_begin(pm_file_item, 9, px, py, PM_FILE_ITEM, row);
+            pm_begin(pm_file_item, 10, px, py, PM_FILE_ITEM, row);
+            {
+                char fp[VFS_PATH_MAX]; fx_row_path(&files_rows[row], fp);
+                if (openwith_applies(fp)) { int on; const pm_item_t *ow = openwith_menu(fp, &on); pm_set_sub(1, ow, on); } else pm_set_off(1, 1);
+            }
             int can = fx_btn_enabled(FB_DELETE);                      /* Delete and Rename follow the same rule: not on protected folders or disks */
-            pm_set_off(2, !fx_btn_enabled(FB_CUT)); pm_set_off(3, !fx_btn_enabled(FB_COPY));
-            pm_set_off(6, !can); pm_set_off(7, !can);
+            pm_set_off(3, !fx_btn_enabled(FB_CUT)); pm_set_off(4, !fx_btn_enabled(FB_COPY));
+            pm_set_off(7, !can); pm_set_off(8, !can);
             return;
         }
         if (fx_cwd_is(TRASH_DIR)) { pm_begin(pm_trash_bg, 2, px, py, PM_FILE_BG, 0); pm_set_off(1, trash_is_empty()); return; }

@@ -15,6 +15,7 @@ int  desk_hit(int mx, int my);                /* the icon under the pointer, els
 int  desk_is_trash(int n);
 /* dragging: press on an icon, move with the button down, release. `over_window` = the pointer is over a window, the taskbar or a menu: nothing is dropped there */
 void desk_press(int n, int mx, int my);
+void desk_press_file(const char *path, int mx, int my);   /* a file or folder of MiniFiles, on its way to the desktop */
 void desk_motion(int mx, int my);
 void desk_release(int mx, int my, int over_window);
 int  desk_dragging(void);
@@ -27,6 +28,7 @@ int  desk_is_lnk(int n);
 void desk_copy_shortcut(int n);               /* a second shortcut to the same thing, on the desktop */
 void desk_delete(int n);                      /* moves the thing to the Trash Can */
 void desk_empty_trash(void);
+int  desk_is_app(const char *name);              /* is this /progs name one of MiniWin's own apps? */
 void desk_rename(int n);                      /* opens the name box of an icon */
 int  desk_editing(void);
 void desk_key(int k);                         /* while editing: typing, Enter keeps, Esc drops */

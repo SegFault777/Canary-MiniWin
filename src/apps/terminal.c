@@ -247,6 +247,24 @@ const char *term_open_new(void) {
     return "All MiniShell windows are open (the limit is 4).";
 }
 
+static char prefill[TERM_INPUT_MAXLEN + 1];
+static int prefill_to = -1;                   /* which shell is owed it */
+static void term_prefill_give(void) {
+    if (prefill_to != term_sel || !term_session_on || term_pw_mode != TP_NONE) return;
+    for (term_input_len = 0; prefill[term_input_len]; term_input_len++) term_input_buf[term_input_len] = prefill[term_input_len];
+    term_input_buf[term_input_len] = 0;
+    term_input_focused = 1; prefill_to = -1;
+    term_input_sync();
+}
+void term_prefill(const char *cmd, const char *arg) {
+    u32 n = 0;
+    for (u32 i = 0; cmd[i] && n < TERM_INPUT_MAXLEN; i++) prefill[n++] = cmd[i];
+    for (u32 i = 0; arg[i] && n < TERM_INPUT_MAXLEN; i++) prefill[n++] = arg[i];
+    prefill[n] = 0; prefill_to = term_sel;
+    term_input_focused = 1;                                           /* the user types next: a password first, or the rest of the line */
+    term_prefill_give();
+}
+
 void term_pick_for_shell(void) {
     if (term_win.open) { if (term_win.minimized) win_restore(term_id()); win_z_raise(term_id()); return; }         /* the active one */
     for (int i = z_count - 1; i >= 0; i--)                                                                       /* else the one in front */
@@ -1205,6 +1223,7 @@ void draw_terminal_window(void) {
      * columns of them as it is wide (scrolled sideways by term_hscroll). */
     term_sb_ensure();
     if (!term_session_on) term_session_begin();                       /* the first frame after the window was opened */
+    term_prefill_give();
     int oy = term_output_y();
     int oh = term_output_h();
     int rows = term_visible_rows(), cols = term_vis_cols();

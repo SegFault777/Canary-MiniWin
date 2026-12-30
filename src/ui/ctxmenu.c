@@ -9,6 +9,7 @@
 #include "lib/lang/lang.h"
 #include "lib/string/util.h"
 #include "ui/ctxmenu_actions.h"
+#include "ui/icon16.h"
 #include "ui/menubar.h"
 #include "ui/theme.h"
 #include "ui/widgets.h"
@@ -37,19 +38,23 @@ const char *pm_status_msg = 0;    /* an action's sentence for the desktop status
 
 static const char *pm_str(const pm_item_t *it) { return (sys_language == LANG_KOREAN && it->ko) ? it->ko : it->en; }
 
+/* a list with small icons has taller rows and its labels start further right */
+static int pm_pad(const pm_item_t *it, int n) { for (int i = 0; i < n; i++) if (it[i].ic) return 20; return 0; }
+static int pm_ih(const pm_item_t *it, int n) { return pm_pad(it, n) ? PM_ITEM_H + 3 : PM_ITEM_H; }
+
 static int pm_list_w(const pm_item_t *it, int n) {
-    int w = 96;
-    for (int i = 0; i < n; i++) { int iw = ko_string_width(pm_str(&it[i])) + 12 + 16 + ((it[i].fl & MBF_BOLD) ? 1 : 0); if (iw > w) w = iw; }
+    int w = 96, pad = pm_pad(it, n);
+    for (int i = 0; i < n; i++) { int iw = ko_string_width(pm_str(&it[i])) + 12 + 16 + pad + ((it[i].fl & MBF_BOLD) ? 1 : 0); if (iw > w) w = iw; }
     return w;
 }
 
-static int pm_row_y(const pm_item_t *it, int i, int y) {       /* top of item i's row; a separator's gap is above it */
+static int pm_row_y(const pm_item_t *it, int i, int y, int h) {       /* top of item i's row; a separator's gap is above it */
     int t = y + 1;
-    for (int k = 0; k <= i; k++) { if (it[k].fl & MBF_SEP) t += PM_SEP_H; if (k < i) t += PM_ITEM_H; }
+    for (int k = 0; k <= i; k++) { if (it[k].fl & MBF_SEP) t += PM_SEP_H; if (k < i) t += h; }
     return t;
 }
 
-static int pm_list_h(const pm_item_t *it, int n) { return pm_row_y(it, n - 1, 0) + PM_ITEM_H + 1; }
+static int pm_list_h(const pm_item_t *it, int n) { return pm_row_y(it, n - 1, 0, pm_ih(it, n)) + pm_ih(it, n) + 1; }
 
 /* Opens the menu from a const table at (px,py): the copy lands in pm_it, the position is pulled back inside the screen. */
 void pm_begin(const pm_item_t *src, int n, int px, int py, int kind, int arg) {
@@ -64,6 +69,8 @@ void pm_begin(const pm_item_t *src, int n, int px, int py, int kind, int arg) {
     if (pm_x < 0) pm_x = 0;
 }
 
+void pm_set_sub(int i, const pm_item_t *sub, int n) { if (i >= 0 && i < pm_n) { pm_it[i].sub = sub; pm_it[i].sub_n = n; } }
+
 void pm_close(void) { pm_open = 0; pm_subi = -1; }
 
 void pm_set_off(int i, int off) { if (i >= 0 && i < pm_n) { if (off) pm_it[i].fl |= MBF_OFF; else pm_it[i].fl &= ~MBF_OFF; } }
@@ -74,7 +81,7 @@ static void pm_sub_geo(int i, int *sx, int *sy, int *sw, int *sh) {
     *sw = pm_list_w(s, n); *sh = pm_list_h(s, n);
     int mw = pm_list_w(pm_it, pm_n);
     *sx = pm_x + mw - 3; if (*sx + *sw + 2 > VGA_WIDTH) *sx = pm_x - *sw + 3;
-    *sy = pm_row_y(pm_it, i, pm_y) - 1; if (*sy + *sh + 2 > TASKBAR_Y) *sy = TASKBAR_Y - *sh - 2;
+    *sy = pm_row_y(pm_it, i, pm_y, pm_ih(pm_it, pm_n)) - 1; if (*sy + *sh + 2 > TASKBAR_Y) *sy = TASKBAR_Y - *sh - 2;
     if (*sy < 0) *sy = 0;
 }
 
@@ -84,7 +91,7 @@ static void pm_update(void) {
     if (pm_kind == 6 /* PM_PROGRAM */ && !win_is_open(WIN_ID_PROG + pm_prog_owner)) { pm_close(); return; }      /* its program's window went away */
     int w = pm_list_w(pm_it, pm_n);
     for (int i = 0; i < pm_n; i++)
-        if (in_rect(mx, my, pm_x + 1, pm_row_y(pm_it, i, pm_y), w - 2, PM_ITEM_H)) {
+        if (in_rect(mx, my, pm_x + 1, pm_row_y(pm_it, i, pm_y, pm_ih(pm_it, pm_n)), w - 2, pm_ih(pm_it, pm_n))) {
             pm_subi = ((pm_it[i].fl & PMF_SUB) && !(pm_it[i].fl & MBF_OFF)) ? i : -1;
             return;
         }
@@ -101,14 +108,14 @@ const pm_item_t *pm_pick(int px, int py, int *inside) {
             *inside = 1;
             const pm_item_t *s = pm_it[pm_subi].sub;
             for (int i = 0; i < pm_it[pm_subi].sub_n; i++)
-                if (in_rect(px, py, sx + 1, pm_row_y(s, i, sy), sw - 2, PM_ITEM_H)) return &s[i];
+                if (in_rect(px, py, sx + 1, pm_row_y(s, i, sy, pm_ih(s, pm_it[pm_subi].sub_n)), sw - 2, pm_ih(s, pm_it[pm_subi].sub_n))) return &s[i];
             return 0;
         }
     }
     if (in_rect(px, py, pm_x, pm_y, w, h)) {
         *inside = 1;
         for (int i = 0; i < pm_n; i++)
-            if (in_rect(px, py, pm_x + 1, pm_row_y(pm_it, i, pm_y), w - 2, PM_ITEM_H)) return &pm_it[i];
+            if (in_rect(px, py, pm_x + 1, pm_row_y(pm_it, i, pm_y, pm_ih(pm_it, pm_n)), w - 2, pm_ih(pm_it, pm_n))) return &pm_it[i];
     }
     return 0;
 }
@@ -125,22 +132,23 @@ static void pm_draw_list(int x, int y, const pm_item_t *it, int n) {
     bb_fillrect(x, y, w, h, TH_FACE);
     bb_rect(x, y, w, h, TH_OUTLINE);
     for (int i = 0; i < n; i++) {
-        int iy = pm_row_y(it, i, y), fl = it[i].fl;
+        int ih = pm_ih(it, n), iy = pm_row_y(it, i, y, ih), fl = it[i].fl, tx = x + 8 + pm_pad(it, n), ty = iy + (ih - PM_ITEM_H) / 2 + 2;
         if (fl & MBF_SEP) { ui_hline(x + 2, iy - PM_SEP_H / 2 - 1, w - 4, TH_SHADOW); ui_hline(x + 2, iy - PM_SEP_H / 2, w - 4, TH_LIGHT); }
         const char *label = pm_str(&it[i]);
         u32 fg;
         if (fl & MBF_OFF) {
-            ko_draw_mixed_string(x + 9, iy + 3, label, TH_LIGHT);            /* greyed: embossed label, no highlight */
-            ko_draw_mixed_string(x + 8, iy + 2, label, TH_SHADOW);
+            ko_draw_mixed_string(tx + 1, ty + 1, label, TH_LIGHT);            /* greyed: embossed label, no highlight */
+            ko_draw_mixed_string(tx, ty, label, TH_SHADOW);
             fg = TH_SHADOW;
         } else {
-            int hover = in_rect(mx, my, x + 1, iy, w - 2, PM_ITEM_H) || (x == pm_x && y == pm_y && pm_subi == i);
-            fg = ui_item(x + 1, iy, w - 2, PM_ITEM_H, hover);
-            ko_draw_mixed_string(x + 8, iy + 2, label, fg);
-            if (fl & MBF_BOLD) ko_draw_mixed_string(x + 9, iy + 2, label, fg);
+            int hover = in_rect(mx, my, x + 1, iy, w - 2, ih) || (x == pm_x && y == pm_y && pm_subi == i);
+            fg = ui_item(x + 1, iy, w - 2, ih, hover);
+            ko_draw_mixed_string(tx, ty, label, fg);
+            if (fl & MBF_BOLD) ko_draw_mixed_string(tx + 1, ty, label, fg);
         }
+        if (it[i].ic) ic16_blit(x + 6, iy + (ih - 16) / 2, it[i].ic - 1);    /* after the row's own background */
         if (fl & PMF_SUB) {                                                  /* the little arrow: a 4-wide triangle pointing right */
-            int ax = x + w - 10, ay = iy + PM_ITEM_H / 2 - 3;
+            int ax = x + w - 10, ay = iy + ih / 2 - 3;
             for (int k = 0; k < 4; k++) ui_vline(ax + k, ay + k, 7 - 2 * k, fg);
         }
     }

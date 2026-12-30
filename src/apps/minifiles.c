@@ -19,6 +19,7 @@
 #include "drivers/storage/nvme.h"
 #include "drivers/storage/storage.h"
 #include "fs/vfs/trash.h"
+#include "apps/openwith.h"
 #include "fs/mwfs/fs.h"
 #include "fs/mwfs/mwfs.h"
 #include "fs/vfs/vfs.h"
@@ -369,7 +370,7 @@ static void fx_load_disks(void) {
     if (files_scroll > 0 && files_scroll >= files_row_count) files_scroll = 0;
 }
 
-static void fx_row_path(const fx_row_t *r, char *out) {
+void fx_row_path(const fx_row_t *r, char *out) {
     u32 l = 0; out[0] = 0;
     append_str(out, &l, VFS_PATH_MAX, fx_cwd);
     if (!(fx_cwd[0] == '/' && fx_cwd[1] == 0)) kstrcpy_append(out, &l, VFS_PATH_MAX, '/');
@@ -555,13 +556,9 @@ void files_close_window(int id) {
 }
 
 /* ---------------------------------------------------------------- actions */
-static void fx_type_into_shell(const char *cmd, const char *arg) {
+void fx_type_into_shell(const char *cmd, const char *arg) {
     term_pick_for_shell();                                            /* the shell to type into: the active one, else the one in front, else a new one */
-    if (term_pw_mode != TP_NONE) return;                              /* the input line is a password prompt: do not type into it */
-    term_input_len = 0; term_input_buf[0] = 0;
-    for (u32 i = 0; cmd[i]; i++) kstrcpy_append(term_input_buf, &term_input_len, sizeof(term_input_buf), cmd[i]);
-    for (u32 i = 0; arg[i]; i++) kstrcpy_append(term_input_buf, &term_input_len, sizeof(term_input_buf), arg[i]);
-    term_input_focused = 1;
+    term_prefill(cmd, arg);                                           /* (after the password, if it is asking for one) */
 }
 
 /* ---- /mnt actions (alpha-12): mount, unmount, install the selected disk or partition ---- */
@@ -639,8 +636,9 @@ void fx_open_row(int ri) {
         files_set_msg(why ? why : "Started in a window.");
         return;
     }
+    if (openwith_default(p)) return;                                  /* the app remembered for this kind of file */
     int slot = fx_cwd_is("/home/docs") ? fs_find_by_name(r->name) : -1;
-    if (slot < 0) { files_set_msg("Only files in /home/docs open in Notepad."); return; }
+    if (slot < 0) { files_set_msg("Right-click > Open With."); return; }
     open_document_slot(slot);                                    /* sets the desktop status line itself */
     files_set_msg("Opened in Notepad.");
 }
@@ -924,6 +922,16 @@ int fx_rename_hit(int px, int py) {
     return in_rect(px, py, files_list_x() + 2, ry, c.name_end - files_list_x(), FX_ROW_H);
 }
 
+/* A press on a row may become a drag to the desktop (ui/desk.h). Disks, and what is in the Trash Can, are not dragged out. */
+static void fx_start_drag(int ri, int mx_, int my_) {
+    fx_row_t *r = &files_rows[ri];
+    if (r->kind != FK_DIR && r->kind != FK_FILE) return;
+    if (fx_view_disks || fx_protected(r)) return;
+    char p[VFS_PATH_MAX]; fx_row_path(r, p);
+    if (fx_cwd_is(TRASH_DIR) || trash_under(p)) return;
+    desk_press_file(p, mx_, my_);
+}
+
 void files_click(int mx_, int my_, u32 now, u32 dbl_window) {
     if (fx_edit) {                                               /* a click anywhere ends the rename (Windows does the same) */
         if (!fx_rename_hit(mx_, my_)) fx_commit_rename();
@@ -967,6 +975,7 @@ void files_click(int mx_, int my_, u32 now, u32 dbl_window) {
             if (r == fx_last_row && (now - fx_last_tick) < dbl_window) { fx_last_row = -1; fx_select(r); fx_open_row(r); return; }
             fx_last_row = r; fx_last_tick = now;
             if (!was) fx_select(r);
+            fx_start_drag(r, mx_, my_);
             return;
         }
         fx_select(-1);

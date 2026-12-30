@@ -13,7 +13,7 @@
 #define PM_SEP_H    6
 #define PM_MAX      14
 
-typedef struct pm_item { const char *en, *ko; int fl; int id; const char *help; const struct pm_item *sub; int sub_n; } pm_item_t;
+typedef struct pm_item { const char *en, *ko; int fl; int id; const char *help; const struct pm_item *sub; int sub_n; int ic; } pm_item_t;   /* ic: a small icon (IC_* + 1), 0 = none */
 
 extern int pm_open;
 
@@ -28,6 +28,7 @@ extern const char *pm_status_msg;
 void pm_begin(const pm_item_t *src, int n, int px, int py, int kind, int arg);
 void pm_close(void);
 void pm_set_off(int i, int off);
+void pm_set_sub(int i, const pm_item_t *sub, int n);      /* a submenu built at run time */
 
 /* The item under (px,py), main list or submenu; 0 = none. *inside tells whether the point is on either popup at all. */
 const pm_item_t *pm_pick(int px, int py, int *inside);

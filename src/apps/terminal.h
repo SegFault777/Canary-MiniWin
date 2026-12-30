@@ -138,6 +138,9 @@ const char *term_open_new(void);
 const char *term_run_command(const char *line);
 /* The MiniShell that gets text typed into it from outside (MiniFiles' "open in shell"): the active one if it is open, else the front-most open one, else a new one. */
 void term_pick_for_shell(void);
+/* Puts `cmd` + `arg` on the input line of the shell term_pick_for_shell() picked, without running it. A shell that is not there yet, or that is
+ * asking for a password, gets it afterwards. */
+void term_prefill(const char *cmd, const char *arg);
 int  term_any_inst_pending(void);                       /* does ANY shell wait for the YES of an `os-inst`? */
 void term_input_sync(void);
 

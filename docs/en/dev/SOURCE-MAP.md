@@ -166,6 +166,10 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `src/fs/mwfs/fs.h` | Where things live on the disk, and the document/program "slot" API the desktop, Notepad, MiniFiles and the shell were written against, now a thin layer over a real filesystem (mwfs.h,... |
 | `src/fs/mwfs/mwfs.c` | The definitions of fs/mwfs/mwfs.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |
 | `src/fs/mwfs/mwfs.h` | MWFS, the MiniWin File System: a small real filesystem (directories of any depth, files that grow, a free-space bitmap) that lives inside any run of sectors -- a partition, a whole disk,... |
+| `src/apps/lnkwizard.c` | The Create Shortcut wizard (1.1-alpha-15-ak). |
+| `src/apps/lnkwizard.h` | Its entry point. |
+| `src/apps/openwith.c` | Open With: the submenu, the chooser window and the remembered choices. |
+| `src/apps/openwith.h` | Its functions and menu ids. |
 | `src/fs/vfs/trash.c` | The Trash Can: move to /trash, the record of where it came from, restore, erase (1.1-alpha-15-aj). |
 | `src/fs/vfs/trash.h` | The Trash Can's functions. |
 | `src/fs/vfs/vfs.c` | The definitions of fs/vfs/vfs.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). |

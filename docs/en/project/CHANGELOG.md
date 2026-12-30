@@ -2,6 +2,11 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Create Shortcut, Open With, and dragging out of MiniFiles** (1.1-alpha-15-ak). **New > Shortcut** (desktop and MiniFiles) opens a two-step wizard after the Windows 95 one, with **Browse...**.
+  A file's menu has **Open With**: Notepad and the programs of `/progs` (which get the path as their argument), **Search with mwpm** (types `mwpm search` into MiniShell) and **Choose another app...**,
+  which can remember the choice for that kind of file (`/etc/OPENWITH.CFG`). A file or folder dragged from MiniFiles to the desktop is moved there; a program or a protected item gets a shortcut.
+  Fixed: a command typed into a new MiniShell for you no longer lands in its password field.
+
 * **Drag the icons, and a Trash Can** (1.1-alpha-15-aj). Desktop icons can be dragged to another cell of the grid and stay there after a restart (`/etc/DESKTOP.POS`). The desktop has a Trash Can:
   drag an icon onto it, or choose **Delete**; MiniFiles' Delete moves things there too. The can is the folder `/trash`: **Restore** puts an item back where it was, deleting inside it is for good,
   and **Empty Trash Can** erases everything. Delete now works on any desktop item, not only shortcuts. MiniShell's `rm`, programs and other volumes still delete at once.
