@@ -135,10 +135,10 @@ static void ob_wrap_license(int w) {
     ob_llb.count = ob_nlines; ob_llb.top = 0; ob_llb.sel = -1;
 }
 
-/* Loads the licence for the language in use (English: LICENSE.TXT, Korean: LICENSE_KO.TXT). 0 if there is none. */
+/* Loads the licence for the language in use (English: LICENSE.txt, Korean: LICENSE_KO.txt). 0 if there is none. */
 static int ob_license_load(void) {
     ob_license_free();
-    const char *path = sys_language == LANG_KOREAN ? "/etc/LICENSE_KO.TXT" : "/etc/LICENSE.TXT";
+    const char *path = sys_language == LANG_KOREAN ? "/etc/LICENSE_KO.txt" : "/etc/LICENSE.txt";
     vfs_node_t n;
     if (vfs_stat(path, &n) != MWFS_OK || n.type != MWFS_T_FILE) return 0;
     u32 sz = vfs_size(&n);

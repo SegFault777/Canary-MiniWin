@@ -29,7 +29,7 @@
 
 #define TARGET_MAX 80
 #define DESK_EDIT_W 96
-#define POS_FILE "/etc/DESKTOP.POS"             /* "name\tcolumn\trow" per icon, written when an icon is first dragged */
+#define POS_FILE "/etc/DESKTOP.pos"             /* "name\tcolumn\trow" per icon, written when an icon is first dragged */
 #define POS_MAX 2048
 #define GRID_C 8
 #define GRID_R 16
@@ -64,12 +64,12 @@ static int ends_with(const char *s, const char *tail) {
     return n > m && mwfs_name_eq(s + n - m, tail);
 }
 
-/* "NOTEPAD", "notepad.mwp" or "/progs/NOTEPAD.MWP": which built-in app, else -1 */
+/* "NOTEPAD", "notepad.mwp" or "/progs/NOTEPAD.mwp": which built-in app, else -1 */
 static int app_of(const char *s) {
     if (s[0] == '/') { char p[8]; copy(p, s, sizeof p); if (!mwfs_name_eq(p, "/progs/")) return -1; s += 7; }
     char n[16]; copy(n, s, sizeof n);
     u32 k = 0; while (n[k]) k++;
-    if (ends_with(n, ".MWP")) n[k - 4] = 0;
+    if (ends_with(n, ".mwp")) n[k - 4] = 0;
     for (int i = 0; i < 5; i++) if (mwfs_name_eq(n, apps[i])) return i;
     return -1;
 }
@@ -154,10 +154,10 @@ static void first_start(void) {
     vfs_mkdir("/usr"); vfs_mkdir(DESK_DIR);
     for (int i = 0; i < 5; i++) {
         char p[64], t[40];
-        join(t, sizeof t, "/progs", apps[i], ".MWP");
+        join(t, sizeof t, "/progs", apps[i], ".mwp");
         vfs_node_t n;
         if (vfs_stat(t, &n) != MWFS_OK) put_file(t, "builtin\n");             /* the app is part of the kernel: this stands for it in /progs */
-        join(p, sizeof p, DESK_DIR, apps[i], ".MWP.LNK");
+        join(p, sizeof p, DESK_DIR, apps[i], ".mwp.lnk");
         put_file(p, t);
     }
     vfs_priv = was;
@@ -173,7 +173,7 @@ void desk_rescan(void) {
         item_t *it = &items[count++];
         it->trash = 0;
         copy(it->file, e.name, sizeof it->file);
-        it->lnk = e.type == MWFS_T_FILE && ends_with(e.name, ".LNK");
+        it->lnk = e.type == MWFS_T_FILE && ends_with(e.name, ".lnk");
         join(it->target, sizeof it->target, DESK_DIR, e.name, "");
         if (it->lnk) {
             u32 len = 0, k = 0; char text[TARGET_MAX];
@@ -217,15 +217,15 @@ void desk_open_target(const char *t) {
     if (t[0] == '/' && vfs_stat(t, &n) == MWFS_OK) {
         if (n.type == MWFS_T_DIR) { files_show(t); return; }
         const char *leaf = n.leaf;
-        if (ends_with(leaf, ".LNK")) {                                         /* one step only: a shortcut to a shortcut does not loop */
+        if (ends_with(leaf, ".lnk")) {                                         /* one step only: a shortcut to a shortcut does not loop */
             char text[TARGET_MAX]; u32 len = 0, k = 0;
             if (vfs_read(t, (u8 *)text, sizeof text - 1, &len, 0) != MWFS_OK) return;
             while (k < len && text[k] != '\n' && text[k] != '\r') k++;
             text[k] = 0;
-            if (!ends_with(text, ".LNK")) desk_open_target(text);
+            if (!ends_with(text, ".lnk")) desk_open_target(text);
             return;
         }
-        if (ends_with(leaf, ".MWP")) {
+        if (ends_with(leaf, ".mwp")) {
             int slot = prog_find_by_name(leaf);
             const char *why = slot >= 0 ? pw_launch(slot, prog_name_of(slot)) : "Programs run from /progs.";
             if (why) status = why;
@@ -265,7 +265,7 @@ static void glyph(int x, int y, const item_t *it) {
     int path = t[0] == '/' && vfs_stat(t, &n) == MWFS_OK;
     if (path && n.type == MWFS_T_DIR) { blit_icon32(x, y, ICONC_FILES); return; }
     const char *leaf = path ? n.leaf : t;
-    int slot = (!path || ends_with(leaf, ".MWP")) ? prog_find_by_name(leaf) : -1;
+    int slot = (!path || ends_with(leaf, ".mwp")) ? prog_find_by_name(leaf) : -1;
     if (slot >= 0) { const u32 *own = mwp_icon32_of(slot); if (own) blit_rgba32(x, y, own); else blit_icon32(x, y, ICONC_PROG); return; }
     blit_icon32(x, y, path ? ICONC_DOC : ICONC_TERM);                           /* a file, or a command */
 }
@@ -277,8 +277,8 @@ void desk_draw(void) {
         char name[40], stem[10], ext[14];
         copy(name, it->file, sizeof name);
         u32 n = 0; while (name[n]) n++;
-        int dot = -1; for (u32 i = 0; i < n; i++) if (name[i] == '.' && (dot < 0 || !it->lnk) && !it->trash) dot = (int)i;   /* a shortcut keeps ".MWP.LNK" whole */
-        u32 sl = dot > 0 ? (u32)dot : n, s = 0, e = 0;          /* second line: ".MWP.LNK", ".MWP (2).LNK" */
+        int dot = -1; for (u32 i = 0; i < n; i++) if (name[i] == '.' && (dot < 0 || !it->lnk) && !it->trash) dot = (int)i;   /* a shortcut keeps ".mwp.lnk" whole */
+        u32 sl = dot > 0 ? (u32)dot : n, s = 0, e = 0;          /* second line: ".mwp.lnk", ".mwp (2).lnk" */
         for (; s < sl && s < 9; s++) stem[s] = name[s];
         if (sl > 9 && !it->trash) stem[8] = '~';
         stem[s] = 0;
@@ -304,7 +304,7 @@ int desk_make_shortcut(const char *dir, const char *name, const char *target) {
         copy(leaf, name, 26);
         u32 l = 0; while (leaf[l]) l++;
         if (i > 1) { num[0] = ' '; num[1] = '('; num[2] = (char)('0' + i); num[3] = ')'; num[4] = 0; append_str(leaf, &l, sizeof leaf, num); }
-        join(path, sizeof path, dir, leaf, ".LNK");
+        join(path, sizeof path, dir, leaf, ".lnk");
         vfs_node_t n;
         if (vfs_stat(path, &n) == MWFS_OK) continue;
         e = put_file(path, target);
@@ -318,7 +318,6 @@ void desk_copy_shortcut(int n) {
     if (n < 0 || n >= count || items[n].trash) return;
     char name[40]; copy(name, items[n].file, sizeof name);
     u32 l = 0; while (name[l]) l++;
-    if (items[n].lnk) name[l - 4] = 0;
     char target[TARGET_MAX]; copy(target, items[n].target, sizeof target);
     if (desk_make_shortcut(DESK_DIR, name, target) != MWFS_OK) status = "The shortcut could not be created.";
 }
@@ -365,7 +364,7 @@ static void drop_file(int mx, int my) {
         vfs_node_t there; vfs_stat(to, &there);
         if (there.vol == nd.vol && there.ino == nd.ino) return;              /* it is already on the desktop */
     }
-    int program = ends_with(leaf, ".MWP") || vfs_may_change(drag_path) != MWFS_OK;
+    int program = ends_with(leaf, ".mwp") || vfs_may_change(drag_path) != MWFS_OK;
     int was = vfs_priv; vfs_priv = 1;
     e = program ? MWFS_E_PERM : vfs_mv(drag_path, to);                       /* fails when the name is taken or the volume differs */
     vfs_priv = was;
@@ -421,14 +420,13 @@ void desk_draw_drag(int mx, int my) {
     if (items[drag].lnk) arrow(gx, y + ICON_GLYPH_H - 11);
 }
 
-/* ---- Rename: a box under the icon (ui/textfield.h, so Hangul works). A shortcut keeps its ".LNK": only what is before it is edited. ---- */
+/* ---- Rename: a box under the icon (ui/textfield.h, so Hangul works). The whole name is edited, extension and all. ---- */
 int desk_editing(void) { return editing >= 0; }
 
 void desk_rename(int n) {
     if (n < 0 || n >= count || items[n].trash) return;
     copy(edit_name, items[n].file, sizeof edit_name);
     u32 l = 0; while (edit_name[l]) l++;
-    if (items[n].lnk) edit_name[l - 4] = 0;
     editing = n;
     tf_select_all(&edit_tf, edit_name); edit_tf.scroll = 0;
 }
@@ -440,7 +438,6 @@ static void commit(void) {
     char leaf[48], from[96], to[96];
     u32 l = 0; leaf[0] = 0;
     append_str(leaf, &l, sizeof leaf, edit_name);
-    if (items[n].lnk) append_str(leaf, &l, sizeof leaf, ".LNK");
     if (!edit_name[0] || !mwfs_name_ok(leaf)) { status = "That is not a valid name."; return; }
     join(from, sizeof from, DESK_DIR, items[n].file, ""); join(to, sizeof to, DESK_DIR, leaf, "");
     u32 i = 0; while (from[i] && from[i] == to[i]) i++;
@@ -459,7 +456,7 @@ void desk_key(int k) {
     if (editing < 0) return;
     if (k == '\n') { tf_ime_flush(); commit(); }
     else if (k == 27) { tf_ime_flush(); editing = -1; }
-    else if (k != KEY_NONE) tf_key(&edit_tf, edit_name, 27, TF_NAME, k, 0);      /* 27 + ".LNK" fits a file name */
+    else if (k != KEY_NONE) tf_key(&edit_tf, edit_name, 31, TF_NAME, k, 0);      /* the whole name, extension and all */
 }
 
 void desk_click(int mx, int my) {

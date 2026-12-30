@@ -1,6 +1,6 @@
 # MiniFiles
 
-*`MINIFILES.MWP`는 1.1-alpha-1에서 들어왔고 1.1-alpha-10에서 탐색기로 다시 만들었습니다. 구현: `src/apps/minifiles.h`(상태, 배치, 그리기, 클릭). 창 처리는 `window.h`, `windows.h`,
+*`MINIFILES.mwp`는 1.1-alpha-1에서 들어왔고 1.1-alpha-10에서 탐색기로 다시 만들었습니다. 구현: `src/apps/minifiles.h`(상태, 배치, 그리기, 클릭). 창 처리는 `window.h`, `windows.h`,
 `icons.h`, `startmenu.h`, `taskbar.h`, `compose.h`, `input.h`, 작은 아이콘은 `ui/icon16.h`.*
 
 MiniFiles는 윈도우 95 탐색기처럼 짠 MiniWin의 파일 관리자입니다. 바탕화면의 **폴더 아이콘**(이름 `MINIFILES`)을 **더블클릭**하거나 **시작 메뉴**(`MiniFiles.mwp`)에서 엽니다.
@@ -11,8 +11,8 @@ MiniFiles는 윈도우 95 탐색기처럼 짠 MiniWin의 파일 관리자입니�
  [up][new] [Copy][Cut][Paste] [delete][refresh][disks]
  All Folders          | Contents of /home/docs
  [-] MiniWin          | Name         Size     Type     Modified
-   [+] docs           | DOC.TXT      12 B     Text     26-10-25
-   [+] mnt            | NOTES.TXT    1 KB     Text     26-10-24
+   [+] docs           | DOC.txt      12 B     Text     26-10-25
+   [+] mnt            | NOTES.txt    1 KB     Text     26-10-24
    [+] progs          |
    [+] sys            |
  2 object(s)                         | 1 KB | Free: 149 KB

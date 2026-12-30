@@ -175,8 +175,8 @@ static void sma_finish(void) {
     sma_err[0] = 0;
     char base[34]; sma_cpy(base, sizeof base, sma_prog[sma_psel].label);
     int n = 0; while (base[n]) n++;
-    if (n > 4 && base[n - 4] == '.') base[n - 4] = 0;                 /* HELLO.MWP -> HELLO */
-    char p[112]; sma_cpy(p, sizeof p, sma_dir[sma_dsel].path); sma_cat(p, sizeof p, "/"); sma_cat(p, sizeof p, base); sma_cat(p, sizeof p, ".LNK");
+    if (n > 4 && base[n - 4] == '.') base[n - 4] = 0;                 /* HELLO.mwp -> HELLO */
+    char p[112]; sma_cpy(p, sizeof p, sma_dir[sma_dsel].path); sma_cat(p, sizeof p, "/"); sma_cat(p, sizeof p, base); sma_cat(p, sizeof p, ".lnk");
     const char *tg = sma_prog[sma_psel].target; int l = 0; while (tg[l]) l++;
     int e = vfs_write(p, (const u8 *)tg, (u32)l, 0);
     if (e != MWFS_OK) { sma_cpy(sma_err, sizeof sma_err, e == MWFS_E_FULL ? "The disk is full." : "The shortcut could not be written."); return; }

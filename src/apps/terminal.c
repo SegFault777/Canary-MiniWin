@@ -57,7 +57,7 @@ int term_wrap_cols(void);
 void term_print_wrapped(const char *text, int indent);   /* defined further down; wraps to the window's current width */
 
 /* One line of scrollback, fixed-width and NUL-terminated -- plain
- * ASCII only (same as the URL bar; see MINIWEB.MWP's own reasoning for why
+ * ASCII only (same as the URL bar; see MINIWEB.mwp's own reasoning for why
  * user-typed command-line text doesn't route through the Hangul IME).
  * A ring buffer (term_scroll_head wraps around TERM_SCROLLBACK_ROWS)
  * rather than a growable log -- the ring itself is one kmalloc'd block, allocated by the first line that is printed. */
@@ -141,7 +141,7 @@ static int term_tokenize(const char *s, char tokens[5][TERM_INPUT_MAXLEN + 1]) {
         while (s[i] == ' ') i++;
         if (!s[i]) break;
         u32 j = 0;
-        if (s[i] == '"') {                                  /* "DOC (1).TXT": a quoted token may hold spaces */
+        if (s[i] == '"') {                                  /* "DOC (1).txt": a quoted token may hold spaces */
             i++;
             while (s[i] && s[i] != '"' && j < TERM_INPUT_MAXLEN) tokens[count][j++] = s[i++];
             if (s[i] == '"') i++;
@@ -439,14 +439,14 @@ static void term_cmd_apps(void) {
 }
 
 /* run <name> -- the whole reason Terminal exists: hands off to
- * src/kernel/syscall/mwp.h's mwp_run(), same loader GREETER.MWP was proven against.
+ * src/kernel/syscall/mwp.h's mwp_run(), same loader GREETER.mwp was proven against.
  * Blocks the rest of the OS while the program runs, exactly like
  * mwp_run() always has -- there's no concurrent-programs concept here
  * (see mwp.h's own top-of-file comment), so control simply doesn't come
  * back to Terminal's own event loop until the program's entry function
  * returns on its own. */
 static void term_cmd_run(const char *a1, const char *a2, const char *a3, const char *a4) {
-    if (a1[0] && desk_open_app(a1)) return;                 /* NOTEPAD.MWP and the other built-in apps */
+    if (a1[0] && desk_open_app(a1)) return;                 /* NOTEPAD.mwp and the other built-in apps */
     int full = (a1[0] == '-' && (a1[1] == 'f' || a1[1] == 'F') && a1[2] == 0);     /* run -f NAME: the old way, the program takes the whole screen */
     const char *name = full ? a2 : a1;
     if (!name[0]) { term_print("  usage: run [-f] <name> [args]"); term_print("  (in a window; -f = full screen)"); return; }
@@ -1209,7 +1209,7 @@ static void term_draw_spans(int x, int y, char *shown, int off, int n1, int n2) 
 void draw_terminal_window(void) {
     int wx = term_win.x, wy = term_win.y, ww = term_win.w, wh = term_win.h;
 
-    ui_window_frame_ic(wx, wy, ww, wh, term_win.maximized, "MINISHELL.MWP", IC_TERM);
+    ui_window_frame_ic(wx, wy, ww, wh, term_win.maximized, "MINISHELL.mwp", IC_TERM);
     ui_titlebar_buttons(term_btn_min_x(), term_btn_max_x(), term_btn_close_x(), term_btn_y(),
                         pressed_btn_kind == BTN_MIN && pressed_btn_win == term_id(),
                         pressed_btn_kind == BTN_MAX && pressed_btn_win == term_id(),

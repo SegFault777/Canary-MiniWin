@@ -14,7 +14,7 @@ and as many documents and programs as the disk has room for (the four-document l
   | `/home/docs` | your documents (what Notepad saves and the desktop shows) | everyone |
   | `/home/dwns` | downloads | everyone |
   | `/home/start` | the shortcuts of the Start menu | everyone |
-  | `/progs` | the programs of the system, the `.MWP` files | everyone |
+  | `/progs` | the programs of the system, the `.mwp` files | everyone |
   | `/tmp` | scratch files | everyone |
   | `/mnt` | where other disks are mounted (see below) | `part mount` |
 
@@ -44,7 +44,7 @@ Any partition or whole disk MiniWin can see can get its own MWFS volume and be a
     part list                  # what disks and partitions there are
     part format ide202         # an empty MWFS volume (asks YES: everything on it is erased)
     part mount ide202          # it now appears as /mnt/ide202
-    cp /home/docs/NOTE.TXT /mnt/ide202
+    cp /home/docs/NOTE.txt /mnt/ide202
     part unmount ide202
 
 `part` can also look at a partition (`info`), check a volume (`check`, `check ... fix`), and on MBR disks create, delete, set the

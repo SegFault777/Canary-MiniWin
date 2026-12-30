@@ -66,11 +66,11 @@ int taskbar_active_id(void) {
 
 /* A window's title as its button shows it (the same words as its title bar). */
 static void taskbar_title(int id, char *out, u32 outsz) {
-    const char *s = "NOTEPAD.MWP";
-    if (id == WIN_ID_SETTING) s = "SETTING.MWP";
-    else if (WEB_IS(id)) s = "MINIWEB.MWP";
-    else if (TERM_IS(id)) s = "MINISHELL.MWP";
-    else if (FILES_IS(id)) s = "MINIFILES.MWP";
+    const char *s = "NOTEPAD.mwp";
+    if (id == WIN_ID_SETTING) s = "SETTING.mwp";
+    else if (WEB_IS(id)) s = "MINIWEB.mwp";
+    else if (TERM_IS(id)) s = "MINISHELL.mwp";
+    else if (FILES_IS(id)) s = "MINIFILES.mwp";
     else if (PW_IS(id)) { pw_select(id); s = pw_title(); }
     else if (DLG_IS(id)) s = dlg_title(id - WIN_ID_DLG);
     u32 len = 0;

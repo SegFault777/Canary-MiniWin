@@ -128,7 +128,7 @@ typedef char mw_assert_netmem_fits[(MW_NETMEM_USED_END <= MW_NETMEM_END) ? 1 : -
 #define MW_RD_SCRATCH_ADDR  (MW_RD_FRAGS_ADDR  + MW_RD_FRAG_MAX * 24u)
 #define MW_RD_END           (MW_RD_SCRATCH_ADDR + MW_RD_SCRATCH_SIZE)
 
-/* ---- the program (.MWP) slot: the syscall table and the code a program is loaded to ----
+/* ---- the program (.mwp) slot: the syscall table and the code a program is loaded to ----
  * These USED to sit at 0x84C00/0x85000, "comfortably above .bss" -- until .bss grew past 0x85000 (pre-23) and every
  * program launch silently overwrote tls_conn, tcp_conn, dhcp_*, dns_client, net_cfg and the NIC state. A fixed spot
  * in high memory can't be walked into by a growing kernel. Hand-kept copies live in programs/mwp_api.h and

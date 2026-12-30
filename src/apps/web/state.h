@@ -9,12 +9,12 @@
 #include "ui/theme.h"
 #include "ui/window.h"
 
-/* apps/web/state.h -- MINIWEB.MWP state, window geometry, address-bar state, bookmarks.
+/* apps/web/state.h -- MINIWEB.mwp state, window geometry, address-bar state, bookmarks.
  * (Split out of kernel.c in pre-29; it is still one translation unit, so modules are included by
  * kernel.c in dependency order -- see the module map there.) */
 
 /* ============================================================
- * MINIWEB.MWP -- MiniWeb, a tiny HTTP client browser.
+ * MINIWEB.mwp -- MiniWeb, a tiny HTTP client browser.
  *
  * This is the actual "layer above TCP/HTTP" -- an application a person
  * clicks on, not a headless bring-up probe. Two hardcoded target rows
@@ -24,7 +24,7 @@
  * when clicked, and the response -- or a plain-English reason it
  * failed -- gets drawn as wrapped plain text in the content area below.
  *
- * Reuses the exact same window chrome pattern as SETTING.MWP (own
+ * Reuses the exact same window chrome pattern as SETTING.mwp (own
  * btn_*_x()/hit-test helpers against web_win instead of setting, same
  * ui_titlebar_buttons() calls for the three title bar buttons) rather
  * than trying to generalize that chrome into a shared helper -- two
@@ -55,7 +55,7 @@ extern int web_dns_failed;
 
 /* ------------------------------------------------------------
  * URL bar -- a real single-line text field (this kernel's first one;
- * Notepad's edit area is multi-line and SETTING.MWP has no typing at
+ * Notepad's edit area is multi-line and SETTING.mwp has no typing at
  * all), sitting above the bookmark rows. Deliberately its own tiny
  * text-editing state rather than reusing notepad_t: a URL bar is a
  * different shape of problem (one line, no newlines, Enter submits

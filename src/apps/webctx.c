@@ -148,7 +148,7 @@ void web_close_window(int id) {
 void web_draw_inactive(int id) {
     int i = id - WIN_ID_WEB;
     window_t *w = &web_wins[i];
-    ui_window_frame_ic(w->x, w->y, w->w, w->h, w->maximized, "MINIWEB.MWP", IC_WEB);
+    ui_window_frame_ic(w->x, w->y, w->w, w->h, w->maximized, "MINIWEB.mwp", IC_WEB);
     if (!pic[i]) return;
     for (int y = 0; y < pic_h[i]; y++)
         for (int x = 0; x < pic_w[i]; x++) bb_putpixel(w->x + pic_x[i] + x, w->y + pic_y[i] + y, pic[i][y * pic_w[i] + x]);

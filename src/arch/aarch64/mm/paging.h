@@ -6,7 +6,7 @@
 /* arch/aarch64/mm/paging.h -- the AArch64 side of arch/i386/mm/paging.h (1.1-alpha-15-w). The MMU is on (mmu.c: an identity map with the right memory types) but this kernel does not yet
  * guard pages, make its own image read-only, or give programs address spaces: the x86 paging features that rest on the 4 KB page tables of that architecture. So the promises are
  * kept the only honest way: paging_init() says "no", pg_enabled stays 0, and the address-space calls fail -- which is what the kernel already does on a PC whose paging could not
- * be set up. Programs (.MWP files) are x86 machine code and cannot run here anyway (apps/progwin.c refuses them). */
+ * be set up. Programs (.mwp files) are x86 machine code and cannot run here anyway (apps/progwin.c refuses them). */
 typedef u64 pg_ent_t;
 #define PG_P   1ull                      /* (only so the shared code compiles: the calls below do nothing) */
 #define PG_RW  2ull

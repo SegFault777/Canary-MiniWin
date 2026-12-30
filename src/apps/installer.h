@@ -6,7 +6,7 @@
 /* apps/installer.h -- the INSTALL window of the live disc (1.1-alpha-13).
  *
  * WHEN IT EXISTS. Only on a live boot (src/drivers/storage/live.h: live_boot == 1, the OS running from a RAM copy of the disc image). Its desktop icon
- * (INSTALL.MWP, bottom right, ui/icons.h) is drawn only then, and a disk that MiniWin was installed on is not a live disc -- src/drivers/storage/os_inst.h
+ * (INSTALL.mwp, bottom right, ui/icons.h) is drawn only then, and a disk that MiniWin was installed on is not a live disc -- src/drivers/storage/os_inst.h
  * zeroes the LIVE stamp in the boot sector it writes -- so an installed system never shows the icon.
  *
  * WHAT IT DOES. It is a four-step wizard around the engine the terminal's `os-inst <id> i386` already uses (src/drivers/storage/os_inst.h):

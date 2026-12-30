@@ -72,11 +72,11 @@ void disp_keep(void) { int v; if (disp_read_byte(&v)) disp_write_byte(disp_unava
 
 void disp_revert(void) { disp_confirm_open = 0; disp_write_byte((u8)(fontface_pref << 2)); disp_black_and_restart(); }     /* back to 640x480 */
 
-/* ---- the system font face is kept in the same byte (bits 2-4: pack index + 1, 0 = the default, 7 = the TrueType font of /etc/FONT.CFG) ---- */
+/* ---- the system font face is kept in the same byte (bits 2-4: pack index + 1, 0 = the default, 7 = the TrueType font of /etc/FONT.cfg) ---- */
 /* At boot: the face the byte names; with none chosen, a 320 x 200 screen starts on the 7-pixel face (more fits), anything else on the built-in 11. */
 static void fontface_boot_apply(int pref) {
     fontface_init_order();
-    if (pref == UFT_PREF) {                                                             /* a TrueType font (/etc/FONT.CFG): built again now, with a progress bar */
+    if (pref == UFT_PREF) {                                                             /* a TrueType font (/etc/FONT.cfg): built again now, with a progress bar */
         int k = uft_load_cfg();
         if (k >= 0) { fontface_init_order(); if (fontface_use(fp_n + k)) { fontface_pref = UFT_PREF; return; } }
         pref = 0;                                                                       /* gone or broken: the default face */

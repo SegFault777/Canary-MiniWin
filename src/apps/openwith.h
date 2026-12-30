@@ -5,7 +5,7 @@
 
 /* apps/openwith.h -- "Open With" (1.1-alpha-15-ak). A file can be opened with Notepad or with any program of /progs (which gets the path as its
  * argument, `run NAME <path>`). The submenu also searches mwpm for more programs, and "Choose another app..." is a window whose tick box keeps the
- * choice for that kind of file in /etc/OPENWITH.CFG ("<ext> <app>" per line). */
+ * choice for that kind of file in /etc/OPENWITH.cfg ("<ext> <app>" per line). */
 
 #define OW_ID      1000                 /* menu ids: OW_ID + k = the k-th app of the submenu as it was last built */
 #define OW_SEARCH  1090

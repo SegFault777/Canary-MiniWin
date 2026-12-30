@@ -78,7 +78,7 @@ int paging_init(void);
 /* Every ring-3 program gets a PAGE DIRECTORY of its own. It starts as a copy of the kernel's (pg_dir): the same identity map of the whole machine,
  * every page supervisor-only, so the kernel runs unchanged under any of them. What makes a program's directory different is a handful of PRIVATE page
  * tables (a copy of the shared table, taken the first time the program gets a page in that 4 MB region) in which the program's own pages are marked
- * user -- and, for the loader's slot (0x8F0000 .. 0x900000, the address every .MWP is linked for), mapped to pages that are THE PROGRAM'S ALONE: the
+ * user -- and, for the loader's slot (0x8F0000 .. 0x900000, the address every .mwp is linked for), mapped to pages that are THE PROGRAM'S ALONE: the
  * virtual address is the same in every program, the physical pages are not. That is what lets several programs run at once, and what makes another
  * program's memory (and the kernel's) simply not present, as far as a program is concerned.
  * The CPU's CR3 is switched to the program's directory while the program runs (and while the kernel serves its system calls) and back to the

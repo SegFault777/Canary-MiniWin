@@ -78,7 +78,7 @@ static int  sm_row_y[SM_LEVELS];         /* the y of the row that opened level k
 
 int  sm_depth = 0;                /* how many flyouts are showing (0 = none) */
 
-char sm_target[112];              /* the .LNK a click chose (sm_click() == 2) */
+char sm_target[112];              /* the .lnk a click chose (sm_click() == 2) */
 
 static void sm_path(int lv, char *out, int max) {
     int n = 0; const char *r = "/home/start";

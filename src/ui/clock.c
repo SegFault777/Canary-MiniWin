@@ -17,7 +17,7 @@
  * machine is, and this kernel's network stack (see src/net/core/net_stack.h)
  * goes up through ARP/IP/ICMP/UDP/DHCP but doesn't speak TCP or HTTP
  * yet. So instead, the timezone is a plain manual UTC offset, set in
- * SETTING.MWP > Date/Time > Time Zone (a list of zones, tz.h), and applied to
+ * SETTING.mwp > Date/Time > Time Zone (a list of zones, tz.h), and applied to
  * the CMOS reading via tz_local(). Honest > fake.
  * ============================================================ */
 /* the zone in use (tz_zone, tz_dst_auto) lives in tz.h */

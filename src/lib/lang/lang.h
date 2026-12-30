@@ -7,7 +7,7 @@
  * kernel.c in dependency order -- see the module map there.) */
 
 /* ============================================================
- * System language & IME (SETTING.MWP > SYSTEM)
+ * System language & IME (SETTING.mwp > SYSTEM)
  *
  * Two genuinely separate settings, even though today they both happen
  * to be a choice of exactly the same two languages:
@@ -26,7 +26,7 @@ extern int sys_language;
 void syscfg_touch(void);        /* syscfg.h: keeps a changed setting for the next boot (called by Settings) */
 #define SYS_USER_MAX  20
 extern char sys_user[SYS_USER_MAX + 1];
-#define SYS_HOST_MAX  16        /* the PC's name (apps/shell_prompt.h says what it may hold); the first-run setup asks for it, SYSTEM.CFG keeps it as host= */
+#define SYS_HOST_MAX  16        /* the PC's name (apps/shell_prompt.h says what it may hold); the first-run setup asks for it, SYSTEM.cfg keeps it as host= */
 extern char sys_host[SYS_HOST_MAX + 1];
 
 #define IME_ENGLISH 0
@@ -38,7 +38,7 @@ extern int ime_enabled[IME_COUNT];
 extern int current_ime;
 
 /* Right Alt cycles to the next ENABLED ime, in fixed order, wrapping
- * around. If only one box is checked in SETTING.MWP, the loop below
+ * around. If only one box is checked in SETTING.mwp, the loop below
  * walks all the way around back to the one we started on and quietly
  * changes nothing -- same as real Windows with a single input method
  * installed: the key is still there, it just has nowhere to go.
@@ -46,7 +46,7 @@ extern int current_ime;
  * needs to flush a syllable into that buffer mid-switch.) */
 void ime_cycle_next(void);
 
-/* Called right after SETTING.MWP flips one of the IME checkboxes. If
+/* Called right after SETTING.mwp flips one of the IME checkboxes. If
  * the IME you were actively using just got unchecked, bump over to
  * whichever one is still enabled instead of leaving current_ime
  * pointing at a now-disabled option nobody can reach. */
@@ -54,8 +54,8 @@ void ime_ensure_current_enabled(void);
 
 /* ------------------------------------------------------------
  * UI string table. Every bit of chrome text that isn't a literal
- * filename (NOTEPAD.MWP stays NOTEPAD.MWP in any language, same as it
- * would on real Windows) goes through here, so SETTING.MWP's Language
+ * filename (NOTEPAD.mwp stays NOTEPAD.mwp in any language, same as it
+ * would on real Windows) goes through here, so SETTING.mwp's Language
  * switch actually means something. Language *names* themselves
  * ("English", "한국어") are deliberately NOT in this table -- every
  * real language picker shows each language's own name in its own

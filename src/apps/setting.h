@@ -8,14 +8,14 @@
 #include "ui/theme.h"
 #include "ui/window.h"
 
-/* apps/setting.h -- SETTING.MWP, laid out like the Windows 95 Control Panel (1.1-alpha-13): a grid of big icons with their names under
+/* apps/setting.h -- SETTING.mwp, laid out like the Windows 95 Control Panel (1.1-alpha-13): a grid of big icons with their names under
  * them, one per kind of setting; double-click one (or select it and press Enter) and its page opens in the same window, with a Back
  * button. The page lines are the same as in alpha-12: language / keyboard (IME) / date and time / display / mouse / sounds / text / system / power.
  * (Split out of kernel.c in pre-29; it is still one translation unit, so modules are included by
  * kernel.c in dependency order -- see the module map there.) */
 
 /* ============================================================
- * SETTING.MWP window -- SYSTEM > Language / IME.
+ * SETTING.mwp window -- SYSTEM > Language / IME.
  *
  * Reuses window_t, and now (per popular demand) supports minimize and
  * maximize exactly like Notepad's window does -- same three-button

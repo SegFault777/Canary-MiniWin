@@ -16,7 +16,7 @@
  * pack's layout, so fontface.h treats it like any other face. It takes a moment (about 11,300 glyphs); nothing is cached on disk.
  *
  * KEEPING one as the system font across a restart: the boot sector's byte 440 (setting_display.h) holds a pack index + 1 in bits 2-4, and the value 7
- * there means "a TrueType font": which one, and at what size, is the little text file /etc/FONT.CFG (the font's path, a new line, the size). Only a
+ * there means "a TrueType font": which one, and at what size, is the little text file /etc/FONT.cfg (the font's path, a new line, the size). Only a
  * font that lives in /lib/fonts can be kept -- a font used from another disk may not be there at boot. At boot the face is built again (about 11,300
  * glyphs, with a progress bar); if that fails (the file is gone, no memory) the default face stays.
  * Needs ttf.h, fontpack.h, font.h, font_ko.h, vfs.h, mm.h. */
@@ -24,7 +24,7 @@
 #define UFT_MAX       8
 #define UFT_DIR       "/lib/fonts"
 #define UFT_FILE_MAX  (16u << 20)
-#define UFT_CFG       "/etc/FONT.CFG"
+#define UFT_CFG       "/etc/FONT.cfg"
 #define UFT_PREF      7                                /* the value of bits 2-4 of the boot byte that means "the TrueType font of UFT_CFG" */
 
 typedef struct { char name[24]; char path[VFS_PATH_MAX]; u8 cell; } uft_ent_t;

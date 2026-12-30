@@ -21,7 +21,7 @@
 #include "ui/clock.h"
 #include "ui/textfield.h"
 
-static int  syscfg_found = 0;                          /* a SYSTEM.CFG was read (or written by the setup): this machine is set up */
+static int  syscfg_found = 0;                          /* a SYSTEM.cfg was read (or written by the setup): this machine is set up */
 
 /* 1 on a live disc or a floppy: nothing is kept, there is no setup, the user is LIVE. */
 int sys_is_live(void) { return live_boot || (blk_boot_dev >= BLK_FD_FIRST && blk_boot_dev < BLK_CD_FIRST); }

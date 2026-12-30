@@ -65,7 +65,7 @@ static inline int file_menu_x(void) { return active_np->win.x + 4; }
 static inline int file_menu_top_y(void) { return menu_y_pos() + FONT_CELL + 3; }
 
 /* Warning dialog: a real title bar now (blue, "Warning!", X only -- no
- * minimize/maximize, same restrained chrome as SETTING.MWP) sitting on
+ * minimize/maximize, same restrained chrome as SETTING.mwp) sitting on
  * top of the message + Yes/No area. Widened a touch to leave room for
  * the warning icon next to the first line of text. */
 #define CONFIRM_W 210

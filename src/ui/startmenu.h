@@ -64,8 +64,8 @@ int power_menu_item_hit(int px, int py, int idx);
 
 /* ================================================================ the Programs flyouts (1.1-alpha-14)
  * "Programs >" opens a flyout that lists /home/start on the root volume: sub-folders (which open the next flyout to the right, two levels
- * of folders at most) and shortcuts (NAME.LNK files, shown without the extension). A shortcut is a tiny text file -- "app:NOTEPAD"
- * or "prog:HELLO.MWP" -- made by the "Add..." wizard at the bottom of the first flyout (apps/startmenu_add.h), which also creates
+ * of folders at most) and shortcuts (NAME.lnk files, or .lnk, shown without the extension). A shortcut is a tiny text file -- "app:NOTEPAD"
+ * or "prog:HELLO.mwp" -- made by the "Add..." wizard at the bottom of the first flyout (apps/startmenu_add.h), which also creates
  * the folders. The lists are read when a flyout opens, not every frame (the disk is slow). Like the power flyout they open on a click. */
 #define SM_FLY_W    138
 #define SM_MAXE     14

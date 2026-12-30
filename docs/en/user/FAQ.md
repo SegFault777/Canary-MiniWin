@@ -13,7 +13,7 @@ with the error name and numbers are very welcome.
 No, it is a 32-bit (i386) system. A 64-bit version is planned for later; there is no 64-bit kernel yet.
 
 **Can it run Windows or Linux programs?**
-No. It runs its own tiny `.MWP` programs, written in C against a small API ([MWP-PROGRAMS.md](../dev/MWP-PROGRAMS.md)).
+No. It runs its own tiny `.mwp` programs, written in C against a small API ([MWP-PROGRAMS.md](../dev/MWP-PROGRAMS.md)).
 
 **How many documents and programs can I keep?**
 As many as the disk has room for: MiniWin has a real file system (directories, files that grow, other disks mounted under `/mnt`; see

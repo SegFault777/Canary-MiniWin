@@ -195,6 +195,14 @@ static inline int mwfs_dir_lookup(mwfs_vol_t *v, u32 dino, const char *name, u32
     return mwfs_dir_find(v, dino, name, ino_out, type_out, 0, 0);
 }
 
+/* A file's extension is lower case (1.1-alpha-15-al): "NOTEPAD.MWP" is written and listed as "NOTEPAD.mwp". Names are compared without case
+ * anyway, so a volume made before needs no conversion. Folders keep their names, and a name that starts with its only dot has no extension. */
+static inline void mwfs_lower_ext(char *name) {
+    int dot = 0;
+    for (int i = 1; name[i]; i++) if (name[i] == '.') dot = i;
+    if (dot) for (int i = dot + 1; name[i]; i++) if (name[i] >= 'A' && name[i] <= 'Z') name[i] = (char)(name[i] + 32);
+}
+
 static inline void mwfs_dent_fill(u8 *p, u32 ino, u8 type, const char *name) {
     mwfs_zero(p, MWFS_DENT_SIZE);
     p[0] = (u8)ino; p[1] = (u8)(ino >> 8); p[2] = (u8)(ino >> 16); p[3] = (u8)(ino >> 24);
@@ -202,6 +210,12 @@ static inline void mwfs_dent_fill(u8 *p, u32 ino, u8 type, const char *name) {
     u32 nl = 0; while (name[nl] && nl < MWFS_NAME_MAX) nl++;
     p[5] = (u8)nl;
     for (u32 k = 0; k < nl; k++) p[6 + k] = (u8)name[k];
+    if (type == MWFS_T_FILE) {
+        char low[MWFS_NAME_MAX + 1];
+        for (u32 k = 0; k < nl; k++) low[k] = name[k];
+        low[nl] = 0; mwfs_lower_ext(low);
+        for (u32 k = 0; k < nl; k++) p[6 + k] = (u8)low[k];
+    }
 }
 
 static inline int mwfs_dir_remove(mwfs_vol_t *v, u32 dino, const char *name) {

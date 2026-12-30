@@ -23,7 +23,7 @@
 #include "ui/widgets.h"
 #include "ui/window.h"
 
-#define OW_CFG     "/etc/OPENWITH.CFG"
+#define OW_CFG     "/etc/OPENWITH.cfg"
 #define OW_CFG_MAX 1024
 #define OW_APPS    (1 + PROG_MAX_SLOTS)
 #define OW_SHOWN   6                        /* apps in the submenu; the window lists all */
@@ -41,8 +41,10 @@ static const char *ext_of(const char *p) { const char *l = leaf_of(p), *e = ""; 
 int openwith_applies(const char *path) {
     vfs_node_t n;
     if (vfs_stat(path, &n) != MWFS_OK || n.type != MWFS_T_FILE) return 0;
-    return !same(ext_of(path), "mwp") && !same(ext_of(path), "lnk");
+    return 1;                                                          /* any file: a program or a shortcut can be looked into too */
 }
+/* programs and shortcuts always run by a double click: no remembered app for them */
+static int remembers(const char *ext) { return ext[0] && !same(ext, "mwp") && !same(ext, "lnk"); }
 
 static void scan_apps(void) {
     napps = 0;
@@ -51,7 +53,7 @@ static void scan_apps(void) {
         if (prog_tab[i].used && !desk_is_app(prog_names[i])) kstrcpy(apps[napps++], prog_names[i], sizeof apps[0]);
 }
 
-static const char *label_of(int k) { return k == 0 ? "Notepad" : apps[k]; }
+static const char *label_of(int k) { return k == 0 ? "NOTEPAD.mwp" : apps[k]; }
 static int icon_of(int k) {
     if (k == 0) return IC_NOTEPAD;
     int s = prog_find_by_name(apps[k]);
@@ -69,10 +71,14 @@ static const char *in_notepad(const char *path) {
     }
     int w = find_free_notepad_slot();
     if (w < 0) return t(STR_ALL_NOTEPAD_WINDOWS_OPEN);
-    u32 len = 0;
-    if (vfs_read(path, (u8 *)notepads[w].text_buf, sizeof notepads[w].text_buf, &len, 0) != MWFS_OK) return "The file cannot be read (too big for Notepad?).";
-    if (len >= sizeof notepads[w].text_buf) return "That file is too big for Notepad.";
-    for (u32 i = 0; i < len; i++) if (!notepads[w].text_buf[i]) return "That is not a text file.";
+    /* any file opens: as much as a document holds, with what is not text shown as blanks */
+    u32 cap = sizeof notepads[w].text_buf - 1, len;
+    mwfs_ino_t ino;
+    if (vfs_stat(path, &a) != MWFS_OK || !mwfs_ino_get(&vfs_vols[a.vol], a.ino, &ino)) return "The file cannot be read.";
+    len = ino.size < cap ? ino.size : cap;
+    if (len && mwfs_pread(&vfs_vols[a.vol], &ino, 0, (u8 *)notepads[w].text_buf, len) != (int)len) return "The file cannot be read.";
+    for (u32 i = 0; i < len; i++) { u8 c = (u8)notepads[w].text_buf[i]; if (c < 32 && c != '\n' && c != '\t' && c != '\r') notepads[w].text_buf[i] = ' '; }
+    int cut = ino.size > cap;
     active_np = &notepads[w];
     active_np->text_buf[len] = 0;
     active_np->text_len = len; active_np->caret = active_np->anchor = len;
@@ -80,7 +86,7 @@ static const char *in_notepad(const char *path) {
     active_np->win.open = 1; active_np->win.minimized = 0;
     ko_ime_reset();
     win_z_raise(w);
-    status = "Opened a copy: Save puts it in /home/docs.";
+    status = cut ? "Opened the first 4 KB as a copy: Save puts it in /home/docs." : "Opened a copy: Save puts it in /home/docs.";
     return 0;
 }
 
@@ -123,7 +129,7 @@ static void cfg_set(const char *ext, const char *app) {
 
 int openwith_default(const char *path) {
     const char *ext = ext_of(path);
-    if (!ext[0] || !openwith_applies(path)) return 0;
+    if (!remembers(ext) || !openwith_applies(path)) return 0;
     cfg_load();
     u32 end; int s = cfg_find(ext, &end);
     if (s < 0) return 0;
@@ -174,7 +180,7 @@ static void choose_main(void) {
             font_draw_k(38, ry + 3, label_of(top + i), on ? TH_TEXT_INVERSE : TH_TEXT);
         }
         int by = y + vis * rh + 12;
-        if (ext_of(path_)[0]) {
+        if (remembers(ext_of(path_))) {
             ui_field(10, by, 13, 13, TH_FIELD, 1);
             if (keep) font_draw_k(13, by, "x", TH_FIELD_TEXT);
             font_draw_k(30, by, SKO("Always use it for this kind of file", "이 종류의 파일에 항상 사용"), TH_TEXT);

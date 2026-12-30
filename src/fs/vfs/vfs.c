@@ -238,7 +238,7 @@ int vfs_unmount(const char *id) {
 }
 
 /* The standard directory tree of a root volume (tools/mwfs.py's default --dirs is the same list; a name with a '/' lies inside the one before it):
- *   /boot /dev /etc /bin /lib /sys /proc   system: boot files, devices, settings (ROOT.PWD), programs, libraries, kernel info -- root only
+ *   /boot /dev /etc /bin /lib /sys /proc   system: boot files, devices, settings (ROOT.pwd), programs, libraries, kernel info -- root only
  *   /var                                    logs, caches, state -- root only
  *   /mnt                                    where the other volumes are mounted (kept empty, `part mount` fills the list)
  *   /tmp                                    scratch files
@@ -275,9 +275,9 @@ static inline void vfs_migrate_layout(mwfs_vol_t *v) {
     for (int i = 0; i < 2; i++)
         if (mwfs_dir_lookup(v, MWFS_ROOT_INO, up[i], &a, &t) == MWFS_OK && t == MWFS_T_DIR && mwfs_dir_lookup(v, home, up[i], &b, &t) == MWFS_E_NOENT)
             mwfs_rename(v, MWFS_ROOT_INO, up[i], home, up[i]);
-    if (mwfs_dir_lookup(v, MWFS_ROOT_INO, "sys", &a, &t) == MWFS_OK && t == MWFS_T_DIR && mwfs_dir_lookup(v, a, "ROOT.PWD", &b, &t) == MWFS_OK && t == MWFS_T_FILE &&
-        mwfs_dir_lookup(v, etc, "ROOT.PWD", &b, &t) == MWFS_E_NOENT)
-        mwfs_rename(v, a, "ROOT.PWD", etc, "ROOT.PWD");
+    if (mwfs_dir_lookup(v, MWFS_ROOT_INO, "sys", &a, &t) == MWFS_OK && t == MWFS_T_DIR && mwfs_dir_lookup(v, a, "ROOT.pwd", &b, &t) == MWFS_OK && t == MWFS_T_FILE &&
+        mwfs_dir_lookup(v, etc, "ROOT.pwd", &b, &t) == MWFS_E_NOENT)
+        mwfs_rename(v, a, "ROOT.pwd", etc, "ROOT.pwd");
 }
 
 /* Mounts the root volume found at dev/base (region sectors long). Missing standard directories are re-created. */

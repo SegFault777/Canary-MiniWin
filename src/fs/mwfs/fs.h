@@ -98,7 +98,7 @@ static inline int fs_find_by_name(const char *name) {
     for (int i = 0; i < FS_MAX_FILES; i++) if (fs_doc_tab[i].used && mwfs_name_eq(fs_doc_names[i], name)) return i;
     return -1;
 }
-/* A free slot with a fresh default name reserved in it (DOC.TXT, DOC (1).TXT, DOC (2).TXT, ...), or -1. */
+/* A free slot with a fresh default name reserved in it (DOC.txt, DOC (1).txt, DOC (2).txt, ...), or -1. */
 int fs_find_empty_slot(void);
 int fs_store_named(int slot, const char *name, const char *data, u32 len);
 static inline int fs_save_slot(int slot, const char *data, u32 len) {

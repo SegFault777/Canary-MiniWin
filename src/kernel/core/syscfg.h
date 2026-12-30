@@ -5,7 +5,7 @@
 /* syscfg.h -- the settings that outlive a restart, and who the user is (1.1-alpha-14).
  *
  * Until now only the screen size and the system font survived a restart (bits of the boot sector's byte 440); the language, the input methods, the desktop
- * colour and the time zone went back to their defaults every boot. They now live in /etc/SYSTEM.CFG, a few lines of text on the root volume:
+ * colour and the time zone went back to their defaults every boot. They now live in /etc/SYSTEM.cfg, a few lines of text on the root volume:
  *
  *     oobe=1                 the machine has been set up (its presence keeps the first-run setup from showing)
  *     user=Name              the user's name (the logon prompt shows it, `whoami` says it)
@@ -18,7 +18,7 @@
  * Every key is optional; a missing one keeps its default. The file is read once, at the first frame (oobe_tick(), apps/oobe.h), and written by the
  * first-run setup and -- through syscfg_touch() -- whenever Settings changes one of these values on a machine that has been set up.
  *
- * THE USER'S PASSWORD is /etc/USER.PWD, in the format of the root password (terminal.h): 16 bytes of salt and a SHA-256 hash stretched over 1000 rounds,
+ * THE USER'S PASSWORD is /etc/USER.pwd, in the format of the root password (terminal.h): 16 bytes of salt and a SHA-256 hash stretched over 1000 rounds,
  * both in hex, never the password itself. No file = no password = no logon prompt. It is separate from the root password, which only MiniShell's
  * `root` command asks for.
  *
@@ -27,8 +27,8 @@
  * these files) is what makes the first boot of the installed system run the setup.
  * Needs vfs.h, tz.h, lang.h, terminal.h (the password hashing), setting.h (the desktop colours), blk.h, live.h. */
 
-#define SYSCFG_FILE   "/etc/SYSTEM.CFG"
-#define USERPWD_FILE  "/etc/USER.PWD"
+#define SYSCFG_FILE   "/etc/SYSTEM.cfg"
+#define USERPWD_FILE  "/etc/USER.pwd"
 
 /* 1 on a live disc or a floppy: nothing is kept, there is no setup, the user is LIVE. */
 int sys_is_live(void);

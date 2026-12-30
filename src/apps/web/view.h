@@ -5,7 +5,7 @@
 #include "kernel/types.h"
 #include "ui/menubar.h"
 
-/* apps/web/view.h -- MINIWEB.MWP drawing: window chrome, address bar, page body, scrolling, clicks, form submit.
+/* apps/web/view.h -- MINIWEB.mwp drawing: window chrome, address bar, page body, scrolling, clicks, form submit.
  * (Split out of kernel.c in pre-29; it is still one translation unit, so modules are included by
  * kernel.c in dependency order -- see the module map there.) */
 

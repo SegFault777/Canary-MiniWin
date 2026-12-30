@@ -5,7 +5,7 @@
 #include "fs/mwfs/mwfs.h"
 
 /* vfs.h -- the one namespace on top of the volumes: "/" is the root volume (the MWFS the running system lives on) and
- * "/mnt/<id>" is any other mounted volume (ide200, sata101, ...). Paths are absolute ("/docs/NOTE.TXT") or relative to the
+ * "/mnt/<id>" is any other mounted volume (ide200, sata101, ...). Paths are absolute ("/docs/NOTE.txt") or relative to the
  * terminal's current directory, may use "." and "..", and are case-insensitive like the DOS names they imitate.
  * Directories nest as deep as the path buffer allows (VFS_PATH_MAX characters).
  *
@@ -130,7 +130,7 @@ int vfs_mount_region(const char *id, int dev, u32 base, u32 region, int *slot_ou
 int vfs_unmount(const char *id);
 
 /* The standard directory tree of a root volume (tools/mwfs.py's default --dirs is the same list; a name with a '/' lies inside the one before it):
- *   /boot /dev /etc /bin /lib /sys /proc   system: boot files, devices, settings (ROOT.PWD), programs, libraries, kernel info -- root only
+ *   /boot /dev /etc /bin /lib /sys /proc   system: boot files, devices, settings (ROOT.pwd), programs, libraries, kernel info -- root only
  *   /var                                    logs, caches, state -- root only
  *   /mnt                                    where the other volumes are mounted (kept empty, `part mount` fills the list)
  *   /tmp                                    scratch files

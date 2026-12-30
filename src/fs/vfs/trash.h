@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* trash.h -- the Trash Can is the folder /trash on the root volume (1.1-alpha-15-aj). Deleting from the desktop or MiniFiles MOVES a thing there and notes where it came
- * from in /var/TRASH.IDX; "Restore" moves it back; deleting inside /trash is for good. MiniShell's `rm` and programs still delete at once, as Unix does. */
+ * from in /var/TRASH.idx; "Restore" moves it back; deleting inside /trash is for good. MiniShell's `rm` and programs still delete at once, as Unix does. */
 #ifndef MW_FS_TRASH_H
 #define MW_FS_TRASH_H
 #include "fs/vfs/vfs.h"
 
 #define TRASH_DIR   "/trash"
-#define TRASH_INDEX "/var/TRASH.IDX"
+#define TRASH_INDEX "/var/TRASH.idx"
 
 int trash_under(const char *abs);                 /* 1 = this canonical path lies INSIDE /trash */
 /* Moves `path` into the Trash Can, under the caller's rights. MWFS_E_XDEV = it is on another volume (there is no Trash Can there: delete it for good). */

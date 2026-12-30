@@ -8,8 +8,8 @@
 #include "ui/theme.h"
 #include "ui/window.h"
 
-/* apps/progwin.h -- a .MWP running IN A WINDOW (1.1-alpha-11). `run NAME.MWP` (MiniShell), double-clicking a program on the desktop
- * and opening one in MiniFiles all start the program here; `run -f NAME.MWP` still gives it the whole screen the old way.
+/* apps/progwin.h -- a .mwp running IN A WINDOW (1.1-alpha-11). `run NAME.mwp` (MiniShell), double-clicking a program on the desktop
+ * and opening one in MiniFiles all start the program here; `run -f NAME.mwp` still gives it the whole screen the old way.
  *
  * THE IDEA. The OS has one CPU thread and no timer interrupt, so the program cannot be preempted -- but it does not have to be. It
  * runs as a COROUTINE: its own stack, started by mw_coro_switch() (coro.h), and it hands the CPU back at the three calls where a
@@ -26,7 +26,7 @@
  * what the program reads as sys.screen_w / screen_h -- resize the window and the program sees the new size on its next frame.
  *
  * LIMITS, said plainly:
- *  - ONE program window at a time: every .MWP is linked for the same load address (linker/i386/mwp_link.ld), so two cannot be in memory at
+ *  - ONE program window at a time: every .mwp is linked for the same load address (linker/i386/mwp_link.ld), so two cannot be in memory at
  *    once. (Per-program address spaces -- the paging that Ring 3 needs anyway -- is what lifts this.)
  *  - 1.1-alpha-15: every window is a TASK of the scheduler (src/kernel/sched/sched.rs): the timer interrupt takes a ring-3 program off the CPU when
  *    its quantum is used up, so one that loops without ever calling present/key_poll/sleep no longer freezes the desktop. A ring-0 program still
@@ -119,7 +119,7 @@ void pw_close(void);
 const char *pw_launch_args(int slot, const char *name, const char *args);
 
 /* 1.1-alpha-13: runs a function that is part of the KERNEL in the program window (the live disc's installer, apps/installer.h). It is a
- * coroutine exactly like a loaded .MWP -- same surface, same stack, same pw_yield() at the end of each frame, same title bar, task bar
+ * coroutine exactly like a loaded .mwp -- same surface, same stack, same pw_yield() at the end of each frame, same title bar, task bar
  * button, minimise / maximise / close -- but it needs no file and may call kernel functions directly. Returns 0, or a sentence saying
  * why not. `icon` is a ui/icon16.h id for the title bar and the task bar. */
 const char *pw_launch_fn(mwp_entry_fn entry, const char *title, int icon);

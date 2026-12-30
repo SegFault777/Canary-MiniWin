@@ -69,7 +69,7 @@ int mwpm_name_ok(const char *s) {
 int mwpm_file_ok(const char *s) {
     u32 n = 0;
     while (s[n]) n++;
-    if (n < 5 || n > 30 || s[n - 4] != '.' || s[n - 3] != 'M' || s[n - 2] != 'W' || s[n - 1] != 'P') return 0;
+    if (n < 5 || n > 30 || s[n - 4] != '.' || (s[n - 3] | 32) != 'm' || (s[n - 2] | 32) != 'w' || (s[n - 1] | 32) != 'p') return 0;
     for (u32 i = 0; i + 4 < n; i++) if (!((s[i] >= 'A' && s[i] <= 'Z') || (s[i] >= '0' && s[i] <= '9') || s[i] == '_' || s[i] == '-')) return 0;
     return 1;
 }

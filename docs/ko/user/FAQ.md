@@ -16,7 +16,7 @@ xHCI, EHCI, OHCI 컨트롤러에서는 USB 메모리·디스크도 됩니다(`us
 아니요, 32비트(i386) 시스템입니다. 64비트 버전은 나중 계획이고 아직 64비트 커널은 없습니다.
 
 **윈도우나 리눅스 프로그램을 돌릴 수 있나요?**
-아니요. 작은 API에 맞춰 C로 짠 자체 `.MWP` 프로그램만 돌립니다([MWP-PROGRAMS.md](../../en/dev/MWP-PROGRAMS.md), 영어; SDK는 [sdk/README.md](../../../sdk/README.md)).
+아니요. 작은 API에 맞춰 C로 짠 자체 `.mwp` 프로그램만 돌립니다([MWP-PROGRAMS.md](../../en/dev/MWP-PROGRAMS.md), 영어; SDK는 [sdk/README.md](../../../sdk/README.md)).
 
 **문서와 프로그램을 몇 개까지 둘 수 있나요?**
 디스크에 자리가 있는 만큼입니다. MiniWin에는 진짜 파일 시스템(디렉터리, 커지는 파일, `/mnt`에 붙는 다른 디스크)이 있습니다.

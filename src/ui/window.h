@@ -49,10 +49,10 @@ typedef struct {
     int restore_x, restore_y, restore_w, restore_h;
 } window_t;
 
-/* SETTING.MWP's window state lives here so the taskbar (which needs to
+/* SETTING.mwp's window state lives here so the taskbar (which needs to
  * know every window's minimized state) can see it without forward-
  * declaration games. The geometry constants, hit-tests, and drawing code
- * stay grouped with the rest of SETTING.MWP further down. */
+ * stay grouped with the rest of SETTING.mwp further down. */
 #define SETTING_DEFAULT_X   108                  /* (1.1-alpha-14: one size for the whole Control Panel -- the icons and every property sheet -- big enough for the Mouse sheet; */
 #define SETTING_DEFAULT_Y   24                   /*  no page resizes or moves the window when it opens) */
 #define SETTING_DEFAULT_W   424
@@ -60,7 +60,7 @@ typedef struct {
 
 extern window_t setting;
 
-/* MINIWEB.MWP's window state, same treatment as setting's above -- a
+/* MINIWEB.mwp's window state, same treatment as setting's above -- a
  * single-instance window_t living here so the taskbar/z-order/generic
  * resize machinery can see it, with the app-specific drawing and hit-
  * testing code grouped further down near draw_web_window(). Tall enough
@@ -98,7 +98,7 @@ extern window_t term_wins[TERM_MAX];
 extern int term_sel;
 #define term_win (term_wins[term_sel])
 
-/* MINIFILES.MWP, the file manager (apps/minifiles.h) */
+/* MINIFILES.mwp, the file manager (apps/minifiles.h) */
 #define FILES_DEFAULT_X   40
 #define FILES_DEFAULT_Y   36
 #define FILES_DEFAULT_W   560

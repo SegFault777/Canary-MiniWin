@@ -10,7 +10,7 @@ fs_doc_tab_s fs_doc_tab[FS_MAX_FILES];
 char fs_doc_names[FS_MAX_FILES][FS_NAME_MAXLEN + 1];          /* the name of a used slot, or a name reserved for a save in progress */
 
 const char *fs_doc_name(int slot) {
-    return (slot >= 0 && slot < FS_MAX_FILES && fs_doc_names[slot][0]) ? fs_doc_names[slot] : "DOC.TXT";
+    return (slot >= 0 && slot < FS_MAX_FILES && fs_doc_names[slot][0]) ? fs_doc_names[slot] : "DOC.txt";
 }
 
 /* Re-reads /docs into the slot index. Slots keep their number as long as their file keeps its name; new files take free slots. */
@@ -37,7 +37,7 @@ void fs_rescan_docs(void) {
     for (int i = 0; i < FS_MAX_FILES; i++) if (fs_doc_tab[i].used && !seen[i]) { fs_doc_tab[i].used = 0; fs_doc_names[i][0] = 0; }
 }
 
-/* A free slot with a fresh default name reserved in it (DOC.TXT, DOC (1).TXT, DOC (2).TXT, ...), or -1. */
+/* A free slot with a fresh default name reserved in it (DOC.txt, DOC (1).txt, DOC (2).txt, ...), or -1. */
 int fs_find_empty_slot(void) {
     mwfs_vol_t *v = fs_root();
     u32 dino;
@@ -50,7 +50,7 @@ int fs_find_empty_slot(void) {
         const char *base = "DOC";
         while (*base) name[k++] = *base++;
         if (n > 1) { name[k++] = ' '; name[k++] = '('; char d[6]; int dl = 0, x = n - 1; while (x) { d[dl++] = (char)('0' + x % 10); x /= 10; } while (dl) name[k++] = d[--dl]; name[k++] = ')'; }
-        const char *ext = ".TXT"; while (*ext) name[k++] = *ext++;
+        const char *ext = ".txt"; while (*ext) name[k++] = *ext++;
         name[k] = 0;
         int taken = 0;
         for (int i = 0; i < FS_MAX_FILES; i++) if (fs_doc_names[i][0] && mwfs_name_eq(fs_doc_names[i], name)) { taken = 1; break; }
@@ -96,7 +96,7 @@ static void prog_list(mwfs_vol_t *v, const char *name, u32 ino, u8 *seen) {
     seen[slot] = 1;
 }
 
-/* /progs/X.MWP is the program "X.MWP"; a folder /progs/<package>/ made by mwpm is the program "<package>", its first .MWP file (1.1-alpha-15-ae). */
+/* /progs/X.mwp is the program "X.mwp"; a folder /progs/<package>/ made by mwpm is the program "<package>", its first .mwp file (1.1-alpha-15-ae). */
 void fs_rescan_progs(void) {
     mwfs_vol_t *v = fs_root();
     u8 seen[PROG_MAX_SLOTS];
@@ -109,7 +109,7 @@ void fs_rescan_progs(void) {
             else if (e.type == MWFS_T_DIR) {
                 for (u32 k = 0; mwfs_dir_nth(v, e.ino, k, &f) == 1; k++) {
                     int n = 0; while (f.name[n]) n++;
-                    if (f.type == MWFS_T_FILE && n > 4 && mwfs_name_eq(f.name + n - 4, ".MWP")) { prog_list(v, e.name, f.ino, seen); break; }
+                    if (f.type == MWFS_T_FILE && n > 4 && mwfs_name_eq(f.name + n - 4, ".mwp")) { prog_list(v, e.name, f.ino, seen); break; }
                 }
             }
         }

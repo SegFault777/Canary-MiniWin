@@ -17,7 +17,7 @@ typedef struct {
 int mwpm_index_each(const char *json, u32 len, void (*cb)(const mwpm_pkg_t *p, void *ctx), void *ctx);
 /* A package name: a-z, 0-9 and '-', not starting with '-', 1..31 characters. */
 int mwpm_name_ok(const char *s);
-/* A program file name an index may ask for: A-Z, 0-9, '_' and '-', ending in ".MWP", at most 30 characters. */
+/* A program file name an index may ask for: A-Z, 0-9, '_' and '-', ending in ".mwp", at most 30 characters. */
 int mwpm_file_ok(const char *s);
 /* 1 when version a is higher than b (MAJOR.MINOR.PATCH; a missing or odd part counts as 0). */
 int mwpm_newer(const char *a, const char *b);

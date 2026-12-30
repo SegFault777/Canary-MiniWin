@@ -8,7 +8,7 @@ int fkx_ink_l(const u16 *g, int cell) { int m = 99; for (int r = 0; r < cell; r+
 int fkx_ink_r(const u16 *g, int cell) { int m = -99; for (int r = 0; r < cell; r++) { int l = fk_last(g[r]); if (l > m) m = l; } return m; }
 
 /* A glyph only one or two columns wide (. , : ; i l) gets one extra empty column on EACH side: without it a full stop sits right
- * up against the curve of the letter before it and reads as part of that letter ("SETTING.MWP" looked like "SETTINGMWP"). */
+ * up against the curve of the letter before it and reads as part of that letter ("SETTING.mwp" looked like "SETTINGMWP"). */
 int fkx_pad(const u16 *g, int cell) { int l = fkx_ink_l(g, cell); return (l != 99 && fkx_ink_r(g, cell) - l + 1 <= 2) ? 1 : 0; }
 
 /* how far to the right the NEXT character starts after glyph g (kerned); g == 0: a character the font does not have */

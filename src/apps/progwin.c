@@ -179,7 +179,7 @@ const char *pw_launch_args(int slot, const char *name, const char *args) {
 }
 
 /* 1.1-alpha-13: runs a function that is part of the KERNEL in the program window (the live disc's installer, apps/installer.h). It is a
- * coroutine exactly like a loaded .MWP -- same surface, same stack, same pw_yield() at the end of each frame, same title bar, task bar
+ * coroutine exactly like a loaded .mwp -- same surface, same stack, same pw_yield() at the end of each frame, same title bar, task bar
  * button, minimise / maximise / close -- but it needs no file and may call kernel functions directly. Returns 0, or a sentence saying
  * why not. `icon` is a ui/icon16.h id for the title bar and the task bar. */
 const char *pw_launch_fn(mwp_entry_fn entry, const char *title, int icon) {

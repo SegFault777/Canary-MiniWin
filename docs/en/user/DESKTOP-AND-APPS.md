@@ -4,10 +4,10 @@
 
 The desktop shows the folder `/usr/desk`, and only that: each file, folder or shortcut in it is one icon, **top to bottom** from the left. A program or document that is new does **not** appear by itself.
 
-A **shortcut** is a file ending in `.LNK` (the shortcut to `NOTEPAD.MWP` is `NOTEPAD.MWP.LNK`); its icon carries a small arrow. Its one line of text is what it opens: the path of a program, document or folder, a program's name, or a MiniShell command.
+A **shortcut** is a file ending in `.lnk` (`.LNK` works too) (the shortcut to `NOTEPAD.mwp` is `NOTEPAD.mwp.lnk`); its icon carries a small arrow. Its one line of text is what it opens: the path of a program, document or folder, a program's name, or a MiniShell command.
 The first start puts shortcuts to NOTEPAD, SETTING, MINIWEB, MINISHELL and MINIFILES there.
 
-To put something on the desktop: in MiniFiles, right-click it and choose **Shortcut on Desktop** (programs are in `/progs`). **Double-click** an icon to open it. Right-click an icon to rename it (a shortcut keeps its `.LNK`), or to delete it; the
+To put something on the desktop: in MiniFiles, right-click it and choose **Shortcut on Desktop** (programs are in `/progs`). **Double-click** an icon to open it. Right-click an icon to rename it (a shortcut keeps its `.lnk`), or to delete it; the
 thing it points to stays. Long names are shortened.
 
 **Arranging.** Drag an icon to another place: it takes the free grid cell nearest to where you let go, and stays there after a restart. Letting go over a window or the taskbar changes nothing.
@@ -17,6 +17,8 @@ Right-click an item there for **Restore** (back to where it was; a number is add
 can and of the empty part of its list. Things in the can still take room on the disk. There is no can on other volumes (`/mnt`), and MiniShell's `rm` and programs delete at once.
 
 **Create Shortcut.** Right-click > **New > Shortcut**. Type a path, a program's name or a MiniShell command (or **Browse...**), press **Next**, name it, **Finish**.
+
+**Extensions** are lower case; **Rename** can change them (`HELLO.mwp` to `HELLO.txt`, which a double click then opens in Notepad).
 
 **Open With.** Right-click a file in MiniFiles > **Open With**. Notepad opens a copy of a file from outside `/home/docs` (Save puts it in `/home/docs`); a program of `/progs` gets the path as its
 argument (it has to read it). **Search with mwpm** types `mwpm search` in MiniShell: add the word and press Enter. **Choose another app...** lists every app and can remember the choice.
@@ -40,8 +42,8 @@ ordinary PCs do; otherwise the screen simply stays).
 folders at most); a shortcut starts the program. *Add...* at the bottom of the first list opens a small wizard, like the Windows 95 one:
 pick the program (Notepad, Setting, MiniWeb, MiniShell, MiniFiles or a program of `/progs`), then **Select Program Folder** -- a tree that
 starts at *Start Menu*; press **New Folder...**, type a name and Enter to make a folder inside the selected one -- and **Finish**. The
-folders and shortcuts are ordinary files in `/home/start` on the root volume (a shortcut is a tiny text file, `app:NOTEPAD` or `prog:HELLO.MWP`,
-named `NAME.LNK`), so MiniFiles and MiniShell can rename or delete them. On a live disc the root volume is in RAM: they last until the
+folders and shortcuts are ordinary files in `/home/start` on the root volume (a shortcut is a tiny text file, `app:NOTEPAD` or `prog:HELLO.mwp`,
+named `NAME.lnk`), so MiniFiles and MiniShell can rename or delete them. On a live disc the root volume is in RAM: they last until the
 next boot.
 
 ## Notepad
@@ -57,8 +59,8 @@ A plain-text editor; you can have several windows open at once.
     of it*: Select All highlights the text, Cut/Copy/Delete act on it, typing over it replaces it, Backspace deletes it, and Paste
     appends the clipboard (or replaces everything when all is selected). The clipboard is shared with programs (`sys.clipboard_*`).
   * **Help:** *Keys* (the shortcuts) and *About Notepad*.
-* **New documents are named `DOC.TXT`**, then `DOC (1).TXT`, `DOC (2).TXT`, ... (names may contain spaces inside and parentheses;
-  in MiniShell put such a name in double quotes: `cat "DOC (1).TXT"`).
+* **New documents are named `DOC.txt`**, then `DOC (1).txt`, `DOC (2).txt`, ... (names may contain spaces inside and parentheses;
+  in MiniShell put such a name in double quotes: `cat "DOC (1).txt"`).
 * **Save As:** a small dialog (a window of its own: drag it by its title bar) asks for the file name (1-31 letters, digits, `.`, `_`, `-`, `,`, space and parentheses; no leading or trailing
   space). Enter or *Save* saves a copy under the
   new name and leaves the original alone; *Cancel* or **Esc** changes nothing. A name that another document already has is refused.
@@ -70,7 +72,7 @@ A plain-text editor; you can have several windows open at once.
 
 ## Setting (the Control Panel)
 
-SETTING.MWP opens the Control Panel: a grid of nine icons, like the Windows 95 one. Double-click an icon (or select it and press Enter)
+SETTING.mwp opens the Control Panel: a grid of nine icons, like the Windows 95 one. Double-click an icon (or select it and press Enter)
 to open its page; **Back** returns to the grid. A change takes effect at once. On an installed disk the language, the input methods, the desktop colour and the time zone
 are kept in `/etc/SYSTEM.CFG` and are there after a restart; the rest (12/24-hour clock, Sounds, Mouse, Keyboard) is not kept yet, and a live disc keeps nothing.
 **Date/Time** (a Windows 95 style property sheet: the *Date & Time* tab shows a month calendar and an analog clock with the time in digits; the *Time Zone* tab sets the hours from UTC, which the clock and the `tick` command use, and the 12- or 24-hour clock; **OK**, **Cancel** and **Apply** work as usual. The date and the time themselves are shown, not set), **Display** (a property sheet: *Background* picks the desktop colour; *Settings* picks the screen area -- 320 x 200, 640 x 480 or 854 x 480 -- which restarts the computer after asking, in a dialog window),

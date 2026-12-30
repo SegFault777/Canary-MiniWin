@@ -4,8 +4,8 @@
 
 /* apps/startmenu_add.h -- start-menu shortcuts and folders (1.1-alpha-14): running a shortcut, and the "Add..." wizard.
  *
- * A shortcut is a small text file NAME.LNK somewhere under /home/start on the root volume: "app:NOTEPAD" (also SETTING, WEB, TERM, FILES)
- * for a built-in program, "prog:NAME.MWP" for a file in /progs. A folder of the Programs menu is a directory under /home/start. The
+ * A shortcut is a small text file NAME.lnk (or .lnk) somewhere under /home/start on the root volume: "app:NOTEPAD" (also SETTING, WEB, TERM, FILES)
+ * for a built-in program, "prog:NAME.mwp" for a file in /progs. A folder of the Programs menu is a directory under /home/start. The
  * menus themselves (ui/startmenu.h) only read them.
  *
  * The wizard follows the Windows 95 "Select Program Folder" dialog: step 1 picks the program, step 2 picks the folder -- a tree

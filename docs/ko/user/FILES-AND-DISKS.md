@@ -14,7 +14,7 @@ MiniWin에는 진짜 파일 시스템 **MWFS**가 있습니다. 디렉터리 안
   | `/home/docs` | 내 문서(메모장이 저장하고 바탕화면이 보여 주는 것) | 누구나 |
   | `/home/dwns` | 내려받기 | 누구나 |
   | `/home/start` | 시작 메뉴의 바로가기 | 누구나 |
-  | `/progs` | 시스템의 프로그램, `.MWP` 파일 | 누구나 |
+  | `/progs` | 시스템의 프로그램, `.mwp` 파일 | 누구나 |
   | `/tmp` | 임시 파일 | 누구나 |
   | `/mnt` | 다른 디스크를 붙이는 곳(아래 참고) | `part mount` |
 
@@ -38,7 +38,7 @@ MiniWin이 볼 수 있는 파티션이나 디스크 전체에는 자기 MWFS 볼
     part list                  # 어떤 디스크와 파티션이 있는지
     part format ide202         # 빈 MWFS 볼륨(YES를 물음: 그 위의 모든 것이 지워짐)
     part mount ide202          # 이제 /mnt/ide202로 보임
-    cp /home/docs/NOTE.TXT /mnt/ide202
+    cp /home/docs/NOTE.txt /mnt/ide202
     part unmount ide202
 
 `part`는 파티션을 볼 수도(`info`), 볼륨을 점검할 수도(`check`, `check ... fix`) 있고, MBR 디스크에서는 파티션을 만들고 지우고 부팅 표시나 종류를 바꾸고 합칠 수 있습니다.

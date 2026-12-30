@@ -18,7 +18,7 @@
 /* Writes the prompt into out (cap bytes, always ends with a NUL; what does not fit is cut). Returns its length in bytes. */
 u32 prompt_compose(char *out, u32 cap, const char *user, const char *host, const char *dir, int root, int *n1, int *n2);
 
-/* A PC name: 1 to max letters, digits, '-' or '_', and not starting with '-' (it is shown in the prompt and kept in SYSTEM.CFG: nothing that could be taken for ':' or '@'). */
+/* A PC name: 1 to max letters, digits, '-' or '_', and not starting with '-' (it is shown in the prompt and kept in SYSTEM.cfg: nothing that could be taken for ':' or '@'). */
 int prompt_host_ok(const char *s, u32 max);
 
 #endif

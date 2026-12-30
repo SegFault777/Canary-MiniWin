@@ -87,7 +87,7 @@ void blit_icon32(int x, int y, int idx);
 
 void draw_desktop_icon(void);
 
-/* SETTING.MWP -- the second cell of the desktop grid, under NOTEPAD.MWP.
+/* SETTING.mwp -- the second cell of the desktop grid, under NOTEPAD.mwp.
  * Double-clicking opens the real SYSTEM settings window (Language, IME)
  * defined further down, right alongside Notepad's own window code. */
 #define ICON2_X  DESK_CELL_X(1)
@@ -97,7 +97,7 @@ void draw_desktop_icon(void);
 
 void draw_desktop_icon2(void);
 
-/* MINIWEB.MWP -- the third cell. Double-clicking opens
+/* MINIWEB.mwp -- the third cell. Double-clicking opens
  * MiniWeb, the small HTTP client browser built on src/net/http/http.h and
  * src/net/tcp/tcp.h -- this OS's actual "layer above the network stack,"
  * not just a diagnostic harness proving the stack works. */
@@ -108,7 +108,7 @@ void draw_desktop_icon2(void);
 
 void draw_desktop_icon3(void);
 
-/* MINISHELL.MWP -- the fourth cell (it used to be
+/* MINISHELL.mwp -- the fourth cell (it used to be
  * reachable from the Start Menu only, because Terminal.png hadn't been
  * supplied yet). Double-click opens the command-line window. */
 #define ICON4_X  DESK_CELL_X(3)
@@ -118,7 +118,7 @@ void draw_desktop_icon3(void);
 
 void draw_desktop_icon4(void);
 
-/* MINIFILES.MWP -- the fifth cell (the file manager). Double-click opens it. "MINIFILES" is one glyph wider than the slot; the
+/* MINIFILES.mwp -- the fifth cell (the file manager). Double-click opens it. "MINIFILES" is one glyph wider than the slot; the
  * label simply spills into the 10px column gap on each side, where nothing else draws. */
 #define ICON5_X  DESK_CELL_X(4)
 #define ICON5_Y  DESK_CELL_Y(4)
@@ -127,7 +127,7 @@ void draw_desktop_icon4(void);
 
 void draw_desktop_icon5(void);
 
-/* INSTALL.MWP -- only on a live disc (live_boot): bottom right. Double-click opens the installer window (apps/installer.h). */
+/* INSTALL.mwp -- only on a live disc (live_boot): bottom right. Double-click opens the installer window (apps/installer.h). */
 void draw_desktop_icon_install(void);
 
 /* (TASKBAR_H / TASKBAR_Y come from ui/theme.h) */

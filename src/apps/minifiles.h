@@ -9,15 +9,15 @@
 #include "ui/theme.h"
 #include "ui/window.h"
 
-/* apps/minifiles.h -- MINIFILES.MWP, the file manager, laid out like the Windows 95 Explorer (1.1-alpha-10).
+/* apps/minifiles.h -- MINIFILES.mwp, the file manager, laid out like the Windows 95 Explorer (1.1-alpha-10).
  *
  *   +--------------------------------------------------------------+
- *   | MINIFILES.MWP                                        _ [] X  |  title bar (with its icon)
+ *   | MINIFILES.mwp                                        _ [] X  |  title bar (with its icon)
  *   | File  Edit  View  Tools  Help                                |  menu bar (ui/menubar.h)
  *   | [^][+] [Copy][Cut][Paste] [x][~][PC]                         |  tool bar
  *   | All Folders      | Contents of '/home/docs'                       |
  *   | [-] MiniWin      | Name        Size    Type    Modified      |  left: the folder tree (+/- to open and close)
- *   |   [+] docs       | NEWDOC.TXT  12 B    Text    26-10-25      |  right: the folder's contents, in columns
+ *   |   [+] docs       | NEWDOC.txt  12 B    Text    26-10-25      |  right: the folder's contents, in columns
  *   |   [+] progs      | ...                                       |
  *   | 4 object(s)        | 1.2 KB  | Free: 520 KB                  |  status bar
  *   +--------------------------------------------------------------+

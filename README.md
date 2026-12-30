@@ -61,7 +61,7 @@ framework, no kernel code from another system. [docs/en/dev/ARCHITECTURE.md](doc
 - Text in a real **Hangul** IME (2-beolsik) and a bitmap font of all 11,172 modern syllables (Galmuri), installable **TrueType fonts** (`Fonts` folder,
   *Install New Font...*), sizes 7 to 14, kerning. The whole interface switches between English and Korean at once.
 
-**Apps** (each is a `.MWP`)
+**Apps** (each is a `.mwp`)
 - **NOTEPAD** -- several documents, each in its own window, saved on the disk.
 - **SETTING** (the Control Panel) -- Display Properties, Date/Time, Mouse (pointer pictures and speed), Fonts, Keyboard/IME, Regional, Sounds, System, Power.
 - **MINIWEB** -- a small browser with an address bar, history, HTTPS and HTTP/3, and its own **HTML5 / CSS3 / JavaScript** engine, images
@@ -71,7 +71,7 @@ framework, no kernel code from another system. [docs/en/dev/ARCHITECTURE.md](doc
 - Examples that ship on the image: **TETRIS**, **MINES** (Minesweeper), **BROWSE**, **PAINT**, **MINICALC**, **GREETER**, **HELLO**, **RING3**, **CRASHTST**.
 
 **Programs and the SDK**
-- Programs are `.MWP` files: compiled apart from the kernel, kept on the disk, loaded by the OS, talking to it through a fixed system-call table.
+- Programs are `.mwp` files: compiled apart from the kernel, kept on the disk, loaded by the OS, talking to it through a fixed system-call table.
   A program built with `--ring3` runs in **ring 3** (protected user mode) and cannot touch the kernel.
 - **SDK 3.0** (`sdk/`, [sdk/README.md](sdk/README.md)): `miniwin.h` (API v4), `mw_libc.h` (strings, `mw_snprintf`, a heap with `mw_malloc`/`mw_free`,
   `mw_rand`, `mw_qsort`, ...), `mw_gfx.h`, the `mw_ui.h` widget toolkit, build and install scripts, and examples from `hello.c` up to a whole Tetris and

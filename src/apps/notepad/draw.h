@@ -14,7 +14,7 @@ void draw_window(void);
 int titlebar_drag_hit(int px, int py);
 
 /* Generic maximize/restore -- works on any window_t, so both Notepad and
- * SETTING.MWP's window can share one implementation instead of two
+ * SETTING.mwp's window can share one implementation instead of two
  * copies of the same four assignments. */
 void maximize_window(window_t *w);
 

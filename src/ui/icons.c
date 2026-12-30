@@ -73,28 +73,28 @@ static void draw_icon_with_label(int slot_x, int y, int idx, const char *line1, 
 }
 
 void draw_desktop_icon(void) {
-    draw_icon_with_label(ICON_X, ICON_Y, ICONC_NOTEPAD, "NOTEPAD", 7, ".MWP", 4);
+    draw_icon_with_label(ICON_X, ICON_Y, ICONC_NOTEPAD, "NOTEPAD", 7, ".mwp", 4);
 }
 
 void draw_desktop_icon2(void) {
-    draw_icon_with_label(ICON2_X, ICON2_Y, ICONC_SETTING, "SETTING", 7, ".MWP", 4);
+    draw_icon_with_label(ICON2_X, ICON2_Y, ICONC_SETTING, "SETTING", 7, ".mwp", 4);
 }
 
 void draw_desktop_icon3(void) {
-    draw_icon_with_label(ICON3_X, ICON3_Y, ICONC_WEB, "MINIWEB", 7, ".MWP", 4);
+    draw_icon_with_label(ICON3_X, ICON3_Y, ICONC_WEB, "MINIWEB", 7, ".mwp", 4);
 }
 
 void draw_desktop_icon4(void) {
-    draw_icon_with_label(ICON4_X, ICON4_Y, ICONC_TERM, "MINISHELL", 9, ".MWP", 4);
+    draw_icon_with_label(ICON4_X, ICON4_Y, ICONC_TERM, "MINISHELL", 9, ".mwp", 4);
 }
 
 void draw_desktop_icon5(void) {
-    draw_icon_with_label(ICON5_X, ICON5_Y, ICONC_FILES, "MINIFILES", 9, ".MWP", 4);
+    draw_icon_with_label(ICON5_X, ICON5_Y, ICONC_FILES, "MINIFILES", 9, ".mwp", 4);
 }
 
-/* INSTALL.MWP -- only on a live disc (live_boot): bottom right. Double-click opens the installer window (apps/installer.h). */
+/* INSTALL.mwp -- only on a live disc (live_boot): bottom right. Double-click opens the installer window (apps/installer.h). */
 void draw_desktop_icon_install(void) {
     if (!live_boot) return;
-    draw_icon_with_label(ICONI_X, ICONI_Y, ICONC_INSTALL, "INSTALL", 7, ".MWP", 4);
+    draw_icon_with_label(ICONI_X, ICONI_Y, ICONC_INSTALL, "INSTALL", 7, ".mwp", 4);
 }
 

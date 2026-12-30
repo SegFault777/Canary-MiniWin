@@ -63,7 +63,7 @@
 
 
 
-static int awaiting_second_click_install = 0; /* ...and for the live disc's INSTALL.MWP icon */
+static int awaiting_second_click_install = 0; /* ...and for the live disc's INSTALL.mwp icon */
 
 static u32 last_install_click_tick = 0;
 
@@ -510,7 +510,7 @@ void handle_mouse(void) {
                         drag_offset_y = my - active_np->win.y;
                     }
                 } else if (live_boot && in_rect(mx, my, ICONI_X, ICONI_Y, ICON_SLOT_W, ICON_H)) {
-                    /* INSTALL.MWP, bottom right: only on a live disc (it is not even drawn anywhere else) */
+                    /* INSTALL.mwp, bottom right: only on a live disc (it is not even drawn anywhere else) */
                     if (awaiting_second_click_install && (tick - last_install_click_tick) < double_click_window) {
                         const char *why = installer_open();
                         if (why) status = why;
@@ -796,7 +796,7 @@ void handle_keyboard(void) {
         (void)k;
     } else if (k == KEY_RALT && active_np->win.open && !active_np->win.minimized && mb_owner != active_np->id) {
         /* Right Alt cycles to the next ENABLED input method (see
-         * SETTING.MWP > SYSTEM > IME) -- matches the 한/영 key
+         * SETTING.mwp > SYSTEM > IME) -- matches the 한/영 key
          * position on real Korean keyboards. F7 used to do this too,
          * but that's gone now that IME selection lives in Settings. */
         ime_cycle_next();

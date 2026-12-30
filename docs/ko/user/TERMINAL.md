@@ -15,7 +15,7 @@
 root는 MiniFiles와 프로그램이 보기만 할 수 있는 시스템 폴더(`/boot /dev /etc /bin /lib /sys /proc /var`과 `/`의 최상위)를 바꿀 수 있습니다([FILES-AND-DISKS.md](FILES-AND-DISKS.md) 참고).
 사용자가 시도하면 *read-only: only root can change this*라고 나옵니다.
 
-경로는 절대 경로(`/home/docs/NOTE.TXT`)나 현재 디렉터리 기준 상대 경로이고 `.`와 `..`를 쓸 수 있으며 대소문자를 구분하지 않습니다. 이름은 익숙한 유닉스식이고, 윈도우식 이름도 됩니다(괄호 안),
+경로는 절대 경로(`/home/docs/NOTE.txt`)나 현재 디렉터리 기준 상대 경로이고 `.`와 `..`를 쓸 수 있으며 대소문자를 구분하지 않습니다. 이름은 익숙한 유닉스식이고, 윈도우식 이름도 됩니다(괄호 안),
 MiniWin 고유의 짧은 이름도 받아 줍니다.
 
 | 명령 | 하는 일 |

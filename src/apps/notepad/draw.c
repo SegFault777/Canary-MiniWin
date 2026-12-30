@@ -34,7 +34,7 @@ void draw_window(void) {
     int wx = active_np->win.x, wy = active_np->win.y, ww = active_np->win.w, wh = active_np->win.h;
 
     /* shadow (not when maximized), body, outline, title bar */
-    ui_window_frame_ic(wx, wy, ww, wh, active_np->win.maximized, "NOTEPAD.MWP", IC_NOTEPAD);
+    ui_window_frame_ic(wx, wy, ww, wh, active_np->win.maximized, "NOTEPAD.mwp", IC_NOTEPAD);
 
     draw_titlebar_buttons();
 
@@ -121,7 +121,7 @@ int titlebar_drag_hit(int px, int py) {
 }
 
 /* Generic maximize/restore -- works on any window_t, so both Notepad and
- * SETTING.MWP's window can share one implementation instead of two
+ * SETTING.mwp's window can share one implementation instead of two
  * copies of the same four assignments. */
 void maximize_window(window_t *w) {
     if (w->maximized) return;

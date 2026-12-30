@@ -39,7 +39,7 @@ void desktop_refresh_programs(void) {
 
 /* Shared status-line message, file scope so helper functions below (save
  * logic, confirm dialog actions) can set it directly. */
-const char *status = "MINIWIN " MW_VERSION_UP " - DOUBLE-CLICK NOTEPAD.MWP TO OPEN";
+const char *status = "MINIWIN " MW_VERSION_UP " - DOUBLE-CLICK NOTEPAD.mwp TO OPEN";
 
 char status_buf[48]; /* scratch space for status messages that embed a filename */
 

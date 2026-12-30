@@ -325,7 +325,7 @@ void draw_setting_window(void) {
     int wx = setting.x, wy = setting.y, ww = setting.w, wh = setting.h;
     cp_icons_load();
 
-    ui_window_frame_ic(wx, wy, ww, wh, setting.maximized, "SETTING.MWP", IC_SETTING);
+    ui_window_frame_ic(wx, wy, ww, wh, setting.maximized, "SETTING.mwp", IC_SETTING);
     ui_titlebar_buttons(setting_btn_min_x(), setting_btn_max_x(), setting_btn_close_x(), setting_btn_y(),
                         pressed_btn_kind == BTN_MIN && pressed_btn_win == WIN_ID_SETTING,
                         pressed_btn_kind == BTN_MAX && pressed_btn_win == WIN_ID_SETTING,

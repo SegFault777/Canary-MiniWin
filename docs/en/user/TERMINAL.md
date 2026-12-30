@@ -23,7 +23,7 @@ one) and makes the session root (prompt ends in `#`); `user` goes back. Root may
 /proc /var` and the top level of `/`) that MiniFiles and programs can only look at, see [FILES-AND-DISKS.md](FILES-AND-DISKS.md). A user
 who tries gets *read-only: only root can change this*.
 
-Paths are absolute (`/home/docs/NOTE.TXT`) or relative to the current directory, may use `.` and `..`, and are not case-sensitive. The names
+Paths are absolute (`/home/docs/NOTE.txt`) or relative to the current directory, may use `.` and `..`, and are not case-sensitive. The names
 are the familiar Unix ones; the Windows ones work too (shown in brackets), and MiniWin's own short names are accepted as well.
 
 | command | what it does |

@@ -637,6 +637,7 @@ void fx_open_row(int ri) {
         return;
     }
     if (openwith_default(p)) return;                                  /* the app remembered for this kind of file */
+    if (fx_ext_is(r->name, "txt") && !fx_cwd_is("/home/docs")) { const char *why = openwith_run(p, "NOTEPAD"); files_set_msg(why ? why : "Opened."); return; }
     int slot = fx_cwd_is("/home/docs") ? fs_find_by_name(r->name) : -1;
     if (slot < 0) { files_set_msg("Right-click > Open With."); return; }
     open_document_slot(slot);                                    /* sets the desktop status line itself */
@@ -1025,7 +1026,7 @@ static void fx_draw_box(int x, int y, int open) {                 /* the 9x9 +/-
 
 void draw_files_window(void) {
     int wx = files_win.x, wy = files_win.y, ww = files_win.w, wh = files_win.h;
-    ui_window_frame_ic(wx, wy, ww, wh, files_win.maximized, "MINIFILES.MWP", IC_FILES);
+    ui_window_frame_ic(wx, wy, ww, wh, files_win.maximized, "MINIFILES.mwp", IC_FILES);
     ui_titlebar_buttons(files_btn_min_x(), files_btn_max_x(), files_btn_close_x(), files_btn_y(),
                         pressed_btn_kind == BTN_MIN && pressed_btn_win == files_id(),
                         pressed_btn_kind == BTN_MAX && pressed_btn_win == files_id(),

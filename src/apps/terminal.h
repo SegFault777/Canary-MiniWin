@@ -13,7 +13,7 @@
 #include "ui/theme.h"
 #include "ui/window.h"
 
-/* apps/terminal.h -- MINISHELL.MWP: the command-line app and its commands.
+/* apps/terminal.h -- MINISHELL.mwp: the command-line app and its commands.
  * (Split out of kernel.c in pre-29; it is still one translation unit, so modules are included by
  * kernel.c in dependency order -- see the module map there.) */
 
@@ -21,7 +21,7 @@
  * three of these for its `re`/`off`/`run` commands, but each is only
  * actually *defined* much further down this file (render_frame() is the
  * main-loop's own redraw entry point; system_restart()/system_shutdown()
- * are SETTING.MWP's power-menu actions, reused here so Terminal's `re`
+ * are SETTING.mwp's power-menu actions, reused here so Terminal's `re`
  * and `off` behave identically instead of duplicating the triple-fault/
  * cli+hlt tricks). Declaring them here instead of moving Terminal's
  * whole section after them keeps this newer app grouped with the rest
@@ -55,9 +55,9 @@ void system_shutdown(void);
  *   fetch - print OS name/version, screen mode, and disk-slot usage
  *   os-inst - install MiniWin on another disk or partition (src/drivers/storage/os_inst.h); `os-inst ?` explains it
  *   wipe  - clear the scrollback
- *   re    - restart the machine (same triple-fault trick SETTING.MWP's
+ *   re    - restart the machine (same triple-fault trick SETTING.mwp's
  *           power menu already uses)
- *   off   - halt the machine (same `cli; hlt` SETTING.MWP already uses)
+ *   off   - halt the machine (same `cli; hlt` SETTING.mwp already uses)
  * ============================================================ */
 /* THE SHELL'S GRID (1.1-alpha-12). Until alpha-11 the shell was a fixed 40 x 14 grid painted at the top-left of whatever window it
  * lived in: maximize it and a 40-column strip of text sat in a sea of black; shrink it and the same strip ran off the frame. Now
@@ -166,10 +166,10 @@ int term_streq(const char *a, const char *b);
  *     shown as *), stores it, and the session is root.
  *   - Closing the window ends the session. The next time MiniShell is opened it starts as a USER, and the command `root` asks for the
  *     password and makes it root; `user` goes back.
- * The password is kept in /etc/ROOT.PWD as 16 bytes of salt and a SHA-256 hash of salt + password, stretched over 1000 rounds, both in
+ * The password is kept in /etc/ROOT.pwd as 16 bytes of salt and a SHA-256 hash of salt + password, stretched over 1000 rounds, both in
  * hex (96 characters): the password itself is never written anywhere. Nothing here stops someone who can write the disk image from
  * deleting that file -- no password scheme can, without encrypting the volume. ============================================================ */
-#define TERM_PW_FILE "/etc/ROOT.PWD"
+#define TERM_PW_FILE "/etc/ROOT.pwd"
 enum { TP_NONE, TP_NEW, TP_CONFIRM, TP_LOGIN };           /* what the input line is asking for */
 void term_pw_hex(char *o, const u8 *b, int n);
 int term_pw_unhex(const char *s, u8 *b, int n);
@@ -230,7 +230,7 @@ int term_max_hit(int px, int py);
 int term_titlebar_drag_hit(int px, int py);
 
 /* Input row sits at the bottom of the window (below the scrollback),
- * same "sunken text field" bevel language as MINIWEB.MWP's URL bar --
+ * same "sunken text field" bevel language as MINIWEB.mwp's URL bar --
  * see that window's own comment for why sunken reads as "typeable." */
 #define TERM_INPUT_H 18
 static inline int term_input_y(void) { return term_win.y + term_win.h - TERM_INPUT_H - 3; }

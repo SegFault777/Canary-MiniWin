@@ -232,6 +232,7 @@ int mwfs_dir_nth(mwfs_vol_t *v, u32 dino, u32 idx, mwfs_dirent_t *out) {
                 u32 nl = p[5]; if (nl > MWFS_NAME_MAX) nl = MWFS_NAME_MAX;
                 for (u32 k = 0; k < nl; k++) out->name[k] = (char)p[6 + k];
                 out->name[nl] = 0;
+                if (out->type == MWFS_T_FILE) mwfs_lower_ext(out->name);
                 return 1;
             }
         }
@@ -256,6 +257,7 @@ int mwfs_dir_each(mwfs_vol_t *v, u32 dino, mwfs_dirent_fn fn, void *ctx) {
             u32 nl = p[5]; if (nl > MWFS_NAME_MAX) nl = MWFS_NAME_MAX;
             for (u32 k = 0; k < nl; k++) out.name[k] = (char)p[6 + k];
             out.name[nl] = 0;
+            if (out.type == MWFS_T_FILE) mwfs_lower_ext(out.name);
             if (!fn(&out, ctx)) return 0;
         }
     }

@@ -13,7 +13,7 @@
  *
  * A PROGRAM'S ADDRESS SPACE is its own PML4 and PDPT; the PDPT starts out pointing at the kernel's four directories, and a directory (and below it a table) is copied the first
  * time the program gets a page in that 1 GB (that 2 MB). Programs are 32-bit and run in COMPATIBILITY MODE (GDT 0x2B/0x33, 4 GB flat, DPL 3); they ask the kernel for things
- * through `int 0x80` exactly as on i386 (ring3.c), so the SDK, the .MWP format and the compat runtime did not change. */
+ * through `int 0x80` exactly as on i386 (ring3.c), so the SDK, the .mwp format and the compat runtime did not change. */
 #define PG_P   1ull
 #define PG_RW  2ull
 #define PG_US  4ull

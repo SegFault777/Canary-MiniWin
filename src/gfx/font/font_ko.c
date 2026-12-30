@@ -36,7 +36,7 @@ void ko_font_draw_glyph(int x, int y, const u16 *glyph, u32 color) {
 /* ============================================================
  * Mixed-string drawing -- for any UI text that's plain ASCII except for
  * our 3-byte-UTF-8 Hangul syllables/jamo sprinkled in (which is exactly
- * what SETTING.MWP's language switch produces: the same status bar,
+ * what SETTING.mwp's language switch produces: the same status bar,
  * menus, and dialogs, just occasionally speaking Korean instead of
  * English). This is the identical byte-sniffing loop the Notepad text
  * area already runs over whatever the user typed, just factored out so

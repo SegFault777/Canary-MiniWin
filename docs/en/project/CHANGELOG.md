@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Lower-case extensions, renaming them, and any file in Notepad** (1.1-alpha-15-al). A file's extension is written and shown in lower case (`NOTEPAD.mwp`, `.lnk`, `.txt`); `.MWP` or `.LNK`
+  still work, and a volume made before needs no conversion. **Rename** edits the whole name, extension included, on the desktop too. **Open With** is offered for every file, a `.txt` opens in
+  Notepad by a double click from any folder, and a file that is not text or is too long opens as a copy of its first 4 KB.
+
 * **Create Shortcut, Open With, and dragging out of MiniFiles** (1.1-alpha-15-ak). **New > Shortcut** (desktop and MiniFiles) opens a two-step wizard after the Windows 95 one, with **Browse...**.
   A file's menu has **Open With**: Notepad and the programs of `/progs` (which get the path as their argument), **Search with mwpm** (types `mwpm search` into MiniShell) and **Choose another app...**,
   which can remember the choice for that kind of file (`/etc/OPENWITH.CFG`). A file or folder dragged from MiniFiles to the desktop is moved there; a program or a protected item gets a shortcut.

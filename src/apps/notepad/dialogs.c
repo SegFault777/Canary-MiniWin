@@ -69,7 +69,7 @@ void draw_confirm_dialog(int mx, int my) {
     int body_y = y + TITLEBAR_H + 3;
     if (info) {                                                              /* Help > Keys / About: plain lines and an OK button */
         static const char *const keys[5] = { "Ctrl+S  Save", "Ctrl+N  New", "Ctrl+W  Close", "Ctrl+A  Select", "R-Alt   Han/Eng" };
-        static const char *const about[5] = { "NOTEPAD.MWP", "MiniWin " MW_VERSION, "Documents up to 4 KB", "Types at the end;", "Edit works on all text" };
+        static const char *const about[5] = { "NOTEPAD.mwp", "MiniWin " MW_VERSION, "Documents up to 4 KB", "Types at the end;", "Edit works on all text" };
         const char *const *ln = active_np->info_kind == 1 ? keys : about;
         for (int i = 0; i < 5; i++) font_draw_string(x + 12, body_y + 1 + i * 12, ln[i], TH_TEXT);
     } else if (active_np->confirm_mode == CONFIRM_SAVEAS) {

@@ -71,10 +71,10 @@ static inline void inst_bootcode(void) {
     inst.mbr_result = INST_MBR_CHAIN;
 }
 
-/* The new root volume gets the licence texts the first-run setup shows (apps/oobe.h): /etc/LICENSE.TXT and /etc/LICENSE_KO.TXT of the system that is
+/* The new root volume gets the licence texts the first-run setup shows (apps/oobe.h): /etc/LICENSE.txt and /etc/LICENSE_KO.txt of the system that is
  * running the installer. A text that is missing or unreadable is skipped. */
 static inline void inst_copy_licenses(mwfs_vol_t *nv) {
-    static const char *const names[] = { "LICENSE.TXT", "LICENSE_KO.TXT" };
+    static const char *const names[] = { "LICENSE.txt", "LICENSE_KO.txt" };
     u32 etc = 0;
     if (vfs_layout_dir(nv, "etc", &etc) != MWFS_OK) return;
     for (int i = 0; i < 2; i++) {

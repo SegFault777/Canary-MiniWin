@@ -15,7 +15,7 @@ static inline int fk_last(u16 b)  { return b ? 15 - __builtin_ctz((u32)b) : -99;
 int fkx_ink_l(const u16 *g, int cell);
 int fkx_ink_r(const u16 *g, int cell);
 /* A glyph only one or two columns wide (. , : ; i l) gets one extra empty column on EACH side: without it a full stop sits right
- * up against the curve of the letter before it and reads as part of that letter ("SETTING.MWP" looked like "SETTINGMWP"). */
+ * up against the curve of the letter before it and reads as part of that letter ("SETTING.mwp" looked like "SETTINGMWP"). */
 int fkx_pad(const u16 *g, int cell);
 /* how far to the right the NEXT character starts after glyph g (kerned); g == 0: a character the font does not have */
 int fkx_adv(const u16 *g, char c, int cell);

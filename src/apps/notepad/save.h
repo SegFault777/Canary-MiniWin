@@ -59,7 +59,7 @@ int open_document_slot(int slot);
  * clicks and the Y/N keyboard shortcuts. What "Yes"/"No" actually do
  * depends on why the dialog was opened (active_np->confirm_mode). */
 /* ---- Save As ---- */
-/* Opens the dialog, suggesting the document's current name (or DOC.TXT for one that was never saved). */
+/* Opens the dialog, suggesting the document's current name (or DOC.txt for one that was never saved). */
 void saveas_begin(void);
 
 /* The dialog's Save: validates the name, finds the slot (the document's own if the name is unchanged, a free one for a new
