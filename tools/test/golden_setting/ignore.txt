@@ -1,2 +1,5 @@
 # The screen-saver preview on the Display page runs a live clock (hands and digits): its seconds depend on how long the boot took.
 s32_display 400 120 540 275
+# The Date & Time page's clock (hand and digits), for the same reason.
+s31_datetime 362 98 516 268
+s31b_timezone 362 98 516 268

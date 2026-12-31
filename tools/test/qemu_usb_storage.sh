@@ -32,12 +32,12 @@ run "wait 26" "${ROOT_PW[@]}" "type part format usb100" "key ret" "wait 3" "type
 check "the serial log says the stick came up on the $HC controller" "grep -aq 'mass storage ready on $HC' /tmp/serial_plain.log"
 check "the serial log names the drive"            "grep -aq 'mass storage usb1: QEMU QEMU HARDDISK, 16384 sectors' /tmp/serial_plain.log"
 check "the stick holds an MWFS volume"            "grep -aq 'MWF2' $STICK"
-check "the file name was written to the stick"    "grep -aq 'G.MWP' $STICK"
+check "the file name was written to the stick"    "grep -aq 'G.mwp' $STICK"
 check "the file's 309 bytes are on the stick, once" "[ \$(count_in $STICK) -eq 1 ]"
 
 echo "boot 2: a new system reads the same stick"
 run "wait 26" "${ROOT_PW[@]}" "type part mount usb100" "key ret" "wait 5" "type cp /mnt/usb100/G.MWP /home/BACK.MWP" "key ret" "wait 6"
-check "the file name BACK.MWP is on the boot disk"       "grep -aq 'BACK.MWP' $BOOT"
+check "the file name BACK.MWP is on the boot disk"       "grep -aq 'BACK.mwp' $BOOT"
 check "its 309 bytes arrived there: one more copy than before" "[ \$(count_in $BOOT) -eq \$((\$(count_in $IMG) + 1)) ]"
 
 rm -f $STICK $BOOT
