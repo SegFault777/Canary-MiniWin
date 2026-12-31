@@ -35,7 +35,7 @@ class Vol:
 
     def geometry(self):
         n = self.sectors
-        inodes = max(32, min(16384, n // 8))
+        inodes = max(128, min(16384, n // 8))
         inodes = (inodes + 7) & ~7
         self.inode_count = inodes
         self.bitmap_lba = 1

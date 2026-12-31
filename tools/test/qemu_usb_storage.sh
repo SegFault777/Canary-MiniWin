@@ -28,7 +28,7 @@ dd if=/dev/zero of=$STICK bs=1M count=8 status=none
 echo "controller: $HC"
 echo "boot 1: format, mount, copy"
 run "wait 26" "${ROOT_PW[@]}" "type part format usb100" "key ret" "wait 3" "type YES" "key ret" "wait 10" "type part mount usb100" "key ret" "wait 5" \
-    "type cp /progs/GREETER.MWP /mnt/usb100/G.MWP" "key ret" "wait 5" "type part check usb100" "key ret" "wait 5"
+    "type cp /progs/greeter/GREETER.MWP /mnt/usb100/G.MWP" "key ret" "wait 5" "type part check usb100" "key ret" "wait 5"
 check "the serial log says the stick came up on the $HC controller" "grep -aq 'mass storage ready on $HC' /tmp/serial_plain.log"
 check "the serial log names the drive"            "grep -aq 'mass storage usb1: QEMU QEMU HARDDISK, 16384 sectors' /tmp/serial_plain.log"
 check "the stick holds an MWFS volume"            "grep -aq 'MWF2' $STICK"

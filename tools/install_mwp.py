@@ -43,10 +43,15 @@ def main():
     v = mwfs.Vol(image_path, lba, sectors)
     v.open()
     progs = v.walk("/progs")
+    stem = name.rsplit(".", 1)[0].lower()
     if v.lookup(progs, name):
-        v.unlink("/progs/" + name)                      # installing again replaces it
-    v.put("/progs/" + name, data, entry_offset)
-    print(f"Installed {bin_path} ({len(data)} bytes) as /progs/{name}")
+        v.unlink("/progs/" + name)                      # where it was before 1.1-alpha-15-am
+    home = v.lookup(progs, stem) or v.mkdir(progs, stem)    # every program has its own folder
+    target = f"/progs/{stem}/{name}"
+    if v.lookup(v.walk(f"/progs/{stem}"), name):
+        v.unlink(target)                                # installing again replaces it
+    v.put(target, data, entry_offset)
+    print(f"Installed {bin_path} ({len(data)} bytes) as {target}")
 
 
 if __name__ == "__main__":

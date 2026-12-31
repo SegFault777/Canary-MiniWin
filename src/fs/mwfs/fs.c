@@ -107,10 +107,18 @@ void fs_rescan_progs(void) {
         for (u32 idx = 0; mwfs_dir_nth(v, dino, idx, &e) == 1; idx++) {
             if (e.type == MWFS_T_FILE) prog_list(v, e.name, e.ino, seen);
             else if (e.type == MWFS_T_DIR) {
-                for (u32 k = 0; mwfs_dir_nth(v, e.ino, k, &f) == 1; k++) {
+                /* a program's folder (/progs/<name>/): <name>.mwp is the program and is listed under the file's name; without one, the first
+                 * .mwp is, under the folder's name. Whatever else is in the folder is the program's own. */
+                u32 first = 0;
+                int own = 0;
+                for (u32 k = 0; !own && mwfs_dir_nth(v, e.ino, k, &f) == 1; k++) {
                     int n = 0; while (f.name[n]) n++;
-                    if (f.type == MWFS_T_FILE && n > 4 && mwfs_name_eq(f.name + n - 4, ".mwp")) { prog_list(v, e.name, f.ino, seen); break; }
+                    if (f.type != MWFS_T_FILE || n <= 4 || !mwfs_name_eq(f.name + n - 4, ".mwp")) continue;
+                    if (!first) first = f.ino;
+                    f.name[n - 4] = 0;
+                    if (mwfs_name_eq(f.name, e.name)) { f.name[n - 4] = '.'; prog_list(v, f.name, f.ino, seen); own = 1; }
                 }
+                if (!own && first) prog_list(v, e.name, first, seen);
             }
         }
     }

@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **A folder for every program** (1.1-alpha-15-am). The programs live in `/progs/<name>/<name>.mwp`; anything else in the folder is the program's own. Names on screen and in `run` are
+  unchanged (`run hello` and `run hello.mwp` both work), and a program put straight into `/progs` still runs. Shared libraries and larger programs come in the next steps.
+
 * **Lower-case extensions, renaming them, and any file in Notepad** (1.1-alpha-15-al). A file's extension is written and shown in lower case (`NOTEPAD.mwp`, `.lnk`, `.txt`); `.MWP` or `.LNK`
   still work, and a volume made before needs no conversion. **Rename** edits the whole name, extension included, on the desktop too. **Open With** is offered for every file, a `.txt` opens in
   Notepad by a double click from any folder, and a file that is not text or is too long opens as a copy of its first 4 KB.

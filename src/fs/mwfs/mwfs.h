@@ -34,7 +34,7 @@
 #define MWFS_NAME_MAX     31
 #define MWFS_DENT_SIZE    64
 #define MWFS_MAX_INODES   16384
-#define MWFS_MIN_INODES   32
+#define MWFS_MIN_INODES   128         /* a folder per program needs them (1.1-alpha-15-am; was 32) */
 #define MWFS_ROOT_INO     1
 
 #define MWFS_T_FREE 0

@@ -515,8 +515,12 @@ int mwfs_open(mwfs_vol_t *v) {
     v->sectors = total;
     v->inode_count = mwfs_le(b + 12); v->bitmap_lba = mwfs_le(b + 16); v->bitmap_sectors = mwfs_le(b + 20);
     v->itable_lba = mwfs_le(b + 24); v->itable_sectors = mwfs_le(b + 28); v->data_lba = mwfs_le(b + 32);
+    /* The number of inodes is the volume's own (a small volume made before 1.1-alpha-15-am has fewer than mkfs makes now): the rest of
+     * the layout must follow from it. */
     mwfs_vol_t g = *v;
-    if (!mwfs_geometry(&g) || g.inode_count != v->inode_count || g.bitmap_lba != v->bitmap_lba || g.bitmap_sectors != v->bitmap_sectors ||
+    if (!mwfs_geometry(&g) || v->inode_count < 8 || v->inode_count > MWFS_MAX_INODES || (v->inode_count & 7)) return MWFS_E_CORRUPT;
+    g.inode_count = v->inode_count; g.itable_sectors = v->inode_count / 8; g.data_lba = g.itable_lba + g.itable_sectors;
+    if ( g.bitmap_lba != v->bitmap_lba || g.bitmap_sectors != v->bitmap_sectors ||
         g.itable_lba != v->itable_lba || g.itable_sectors != v->itable_sectors || g.data_lba != v->data_lba) return MWFS_E_CORRUPT;
     for (int i = 0; i < 16; i++) v->label[i] = (char)b[48 + i];
     v->label[15] = 0;

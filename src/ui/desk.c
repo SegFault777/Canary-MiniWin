@@ -66,7 +66,11 @@ static int ends_with(const char *s, const char *tail) {
 
 /* "NOTEPAD", "notepad.mwp" or "/progs/NOTEPAD.mwp": which built-in app, else -1 */
 static int app_of(const char *s) {
-    if (s[0] == '/') { char p[8]; copy(p, s, sizeof p); if (!mwfs_name_eq(p, "/progs/")) return -1; s += 7; }
+    if (s[0] == '/') {                                                      /* /progs/x.mwp or /progs/x/x.mwp */
+        char p[8]; copy(p, s, sizeof p); if (!mwfs_name_eq(p, "/progs/")) return -1;
+        for (const char *q = s + 7; *q; q++) if (*q == '/') s = q + 1;
+        if (s[0] == '/') s += 7;
+    }
     char n[16]; copy(n, s, sizeof n);
     u32 k = 0; while (n[k]) k++;
     if (ends_with(n, ".mwp")) n[k - 4] = 0;
@@ -154,8 +158,12 @@ static void first_start(void) {
     vfs_mkdir("/usr"); vfs_mkdir(DESK_DIR);
     for (int i = 0; i < 5; i++) {
         char p[64], t[40];
-        join(t, sizeof t, "/progs", apps[i], ".mwp");
+        char dir[32];
+        u32 k = 0; join(dir, sizeof dir, "/progs", apps[i], "");
+        for (k = 7; dir[k]; k++) if (dir[k] >= 'A' && dir[k] <= 'Z') dir[k] = (char)(dir[k] + 32);
+        join(t, sizeof t, dir, apps[i], ".mwp");
         vfs_node_t n;
+        vfs_mkdir(dir);
         if (vfs_stat(t, &n) != MWFS_OK) put_file(t, "builtin\n");             /* the app is part of the kernel: this stands for it in /progs */
         join(p, sizeof p, DESK_DIR, apps[i], ".mwp.lnk");
         put_file(p, t);

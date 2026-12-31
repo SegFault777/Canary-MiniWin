@@ -150,6 +150,14 @@ static inline int prog_check_slot(int slot, u32 *out_len, u32 *out_entry_offset,
 }
 static inline int prog_find_by_name(const char *name) {
     for (int i = 0; i < PROG_MAX_SLOTS; i++) if (prog_tab[i].used && mwfs_name_eq(prog_names[i], name)) return i;
+    /* "hello" and "hello.mwp" are the same program */
+    for (int i = 0; i < PROG_MAX_SLOTS; i++) {
+        if (!prog_tab[i].used) continue;
+        const char *a = prog_names[i], *b = name;
+        while (*a && *b && ((*a | 32) == (*b | 32))) { a++; b++; }
+        const char *rest = *a ? a : b;
+        if (!(*a && *b) && rest[0] == '.' && (rest[1] | 32) == 'm' && (rest[2] | 32) == 'w' && (rest[3] | 32) == 'p' && !rest[4]) return i;
+    }
     return -1;
 }
 static inline int prog_find_empty_slot(void) {
