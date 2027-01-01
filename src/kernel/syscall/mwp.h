@@ -82,7 +82,7 @@
 #ifndef MW_AARCH64                                           /* (the SDK's constants are x86 addresses; this kernel runs no programs) */
 typedef char mw_assert_mwp_table_addr[(MWP_SYSCALL_TABLE_ADDR == MW_MWP_SYSCALL_ADDR) ? 1 : -1];
 #endif
-typedef char mw_assert_prog_fits_slot[(PROG_MAX_BYTES <= MW_MWP_END - MW_MWP_LOAD_ADDR) ? 1 : -1];     /* a program file never outgrows the loader's slot */
+typedef char mw_assert_prog_fits_slot[(PROG_SLOT_BYTES <= MW_MWP_END - MW_MWP_LOAD_ADDR) ? 1 : -1];     /* a program file never outgrows the loader's slot */
 #ifndef MW_AARCH64
 typedef char mw_assert_mwp_addrs[(MWP_LOAD_ADDR == 0x8F1000u && MWP_SYSCALL_TABLE_ADDR == 0x8F0000u) ? 1 : -1];
 #endif
@@ -106,6 +106,7 @@ void mwp_init(void);
 
 /* The blocks a running program has asked for (mem_alloc). One table per run: the full-screen run uses mwp_mem_legacy, the program in
  * a window carries its own (apps/progwin.h) and points mwp_mem at it while it executes. mwp_api2.h does the allocating. */
+extern u8 *mwp_large_image;                      /* a large program's file, from mwp_load() until it has its own pages */
 #define MWP_ALLOC_MAX 64
 typedef struct { void *p[MWP_ALLOC_MAX]; u32 bytes; } mwp_mem_t;
 extern mwp_mem_t mwp_mem_legacy;

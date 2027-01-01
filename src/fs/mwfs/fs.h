@@ -45,7 +45,8 @@
 #define FS_MAX_FILE_BYTES  4096              /* a document: what Notepad's buffer holds. Bigger files are fine in the filesystem, just not in Notepad */
 #define FS_MAX_FILES       64                /* how many documents the desktop/Notepad/MiniFiles index (more can exist; ls shows all) */
 #define FS_NAME_MAXLEN     MWFS_NAME_MAX
-#define PROG_MAX_BYTES     61440             /* a loadable program file (src/kernel/syscall/mwp.h): code + data + the optional icon/title trailer (tools/mwp_pack.py) = the loader's whole RAM slot, 60 KB (SDK 3.0; was 32 KB) */
+#define PROG_SLOT_BYTES    61440             /* the most a program loaded into the 0x8F1000 slot may be */
+#define PROG_MAX_BYTES     262144            /* the most any program file may be (a large one: MWP_FLAG_LARGE) */
 #define PROG_MAX_SLOTS     32
 #define PROG_NAME_MAXLEN   24
 

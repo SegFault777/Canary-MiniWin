@@ -65,7 +65,9 @@ typedef struct {
     int  abort_code;                           /* MW_SYS_ABORT: the program stopped itself (1 stack smashing, 2 invalid free) */
     int  fullscreen;                           /* started by `run -f`: owns the whole screen, no window, runs once to the end (pw_run_fullscreen) */
     as_t as;                                   /* its address space (ring 3): its own page directory, see paging.h */
-    u32  slot_phys;                            /* the physical pages behind its copy of the loader slot (0x8F1000 ..) */
+    u32  slot_phys;                            /* the physical pages behind its copy of the loader slot (0x8F1000 ..), or of a large program */
+    u32  slot_pages;
+    char app_dir[64];                          /* the folder its file is in */
     u8  *ustack_alloc; u32 ustack_pages;       /* its user stack (ring 3): the pages as allocated, the lowest one is the (unmapped) guard page */
     struct { u32 p, pages, user; } ublk[MWP_ALLOC_MAX]; u32 ubytes;     /* its heap blocks: pages (+ a guard page) from p, and the address handed to the program */
 } pw_t;

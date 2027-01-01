@@ -100,11 +100,21 @@ const char *r3_prepare(u32 loaded_bytes) {
         if (!as_map_page(&pw.as, MWP_SYSCALL_TABLE_ADDR, pw.compat_phys, PG_P | PG_RW | PG_US)) return "Not enough memory to start it.";
         pw.r3_entry = COMPAT_RT_START;
     } else pw.r3_entry = (u32)(unsigned long)pw.entry;
-    pw.slot_phys = (u32)(unsigned long)mm_pages_alloc_zo(R3_SLOT_PAGES, 1, PW_OWNER());
+    u32 base = R3_SLOT_BASE, npages = R3_SLOT_PAGES;
+    const u8 *from = (const u8 *)(unsigned long)R3_SLOT_BASE;
+    if (mwp_loaded_flags & MWP_FLAG_LARGE) {                            /* 256 KB of its own at MWP4_BASE, zeroed, then the file */
+#if defined(MW_X86_64)
+        return "Large programs need the 32-bit MiniWin.";
+#endif
+        base = MWP4_BASE; npages = MWP4_SPACE / MM_PAGE; from = mwp_large_image;
+    }
+    pw.slot_phys = (u32)(unsigned long)mm_pages_alloc_zo(npages, 1, PW_OWNER());
     if (!pw.slot_phys) return "Not enough memory to start it.";
-    mm_copy((void *)(unsigned long)pw.slot_phys, (const void *)(unsigned long)R3_SLOT_BASE, loaded_bytes < R3_SLOT_PAGES * MM_PAGE ? loaded_bytes : R3_SLOT_PAGES * MM_PAGE);
-    for (u32 i = 0; i < R3_SLOT_PAGES; i++)
-        if (!as_map_page(&pw.as, R3_SLOT_BASE + i * MM_PAGE, pw.slot_phys + i * MM_PAGE, PG_P | PG_RW | PG_US)) return "Not enough memory to start it.";
+    pw.slot_pages = npages;
+    mm_copy((void *)(unsigned long)pw.slot_phys, (const void *)from, loaded_bytes < npages * MM_PAGE ? loaded_bytes : npages * MM_PAGE);
+    for (u32 i = 0; i < npages; i++)
+        if (!as_map_page(&pw.as, base + i * MM_PAGE, pw.slot_phys + i * MM_PAGE, PG_P | PG_RW | PG_US)) return "Not enough memory to start it.";
+    if (mwp_large_image) { kfree(mwp_large_image); mwp_large_image = 0; }
     u32 pages = R3_USTACK_BYTES / MM_PAGE + 1;
     pw.ustack_alloc = (u8 *)mm_pages_alloc_zo(pages, 1, PW_OWNER());
     if (!pw.ustack_alloc) return "Not enough memory to start it.";
@@ -124,7 +134,7 @@ void r3_release(void) {
     }
     pw.ubytes = 0;
     if (pw.ustack_alloc) { mm_pages_free_o(pw.ustack_alloc, pw.ustack_pages, PW_OWNER()); pw.ustack_alloc = 0; pw.ustack_pages = 0; }
-    if (pw.slot_phys) { mm_pages_free_o((void *)(unsigned long)pw.slot_phys, R3_SLOT_PAGES, PW_OWNER()); pw.slot_phys = 0; }
+    if (pw.slot_phys) { mm_pages_free_o((void *)(unsigned long)pw.slot_phys, pw.slot_pages, PW_OWNER()); pw.slot_phys = 0; }
     if (pw.compat_phys) { mm_pages_free_o((void *)(unsigned long)pw.compat_phys, 1, PW_OWNER()); pw.compat_phys = 0; }
     as_destroy(&pw.as);
 }
@@ -333,6 +343,7 @@ __attribute__((used)) void mw_syscall_c(u32 *r) {
     case MW_SYS_ERR_TEXT:  ret = r3_copy_out(A1, A2, mwp_sys_err_text((int)A0)); break;
     case MW_SYS_BEEP:      mwp_sys_beep(A0, A1); break;
     case MW_SYS_ARGS:      ret = r3_copy_out(A0, A1, pw.args); break;
+    case MW_SYS_APP_DIR:   ret = r3_copy_out(A0, A1, pw.app_dir); break;
     case MW_SYS_MENU_POPUP:
         sl = r3_str(A2, R3_STR_MAX);
         if (sl < 0) { ret = -1; break; }

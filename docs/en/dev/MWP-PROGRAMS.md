@@ -65,7 +65,7 @@ benchmark) says so with `/* @mwp instances: single */` in its source, or `build_
 starting it again does not start a second copy but brings the running window to the front (restoring it if it is minimised) and says why. `/* @mwp instances: multiple */`
 is the default and is only there to be explicit. This needs a kernel of 1.1-alpha-15-p or newer: an older one does not know the flag and takes the whole trailer as
 damaged (the program then runs without its icon, title and ring-3 mark). The Setting window is not a program in this sense and always stays a single window.
-A program file may be up to 60 KB (`PROG_MAX_BYTES` = 61,440 = the loader's whole slot, SDK 3.0; it was 32 KB) including the trailer.
+A program file may be up to 60 KB (`PROG_SLOT_BYTES` = 61,440 = the loader's whole slot) including the trailer; a large one (`@mwp large`, SDK 4.0, ABI 4) up to 256 KB (`PROG_MAX_BYTES`), code, data and zeroed globals together, loaded at `0xA0000000` in ring 3.
 
 ## Running in a window (alpha-11)
 

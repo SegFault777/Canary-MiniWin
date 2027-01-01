@@ -8,6 +8,7 @@
 #include "gfx/font/font_ko.h"
 #include "kernel/syscall/mwp_trailer.h"
 #include "kernel/types.h"
+#include "mm/heap/mm.h"
 #include "sdk/include/mwp_abi.h"
 
 /* Fills in the syscall table. Called once at boot, well before any
@@ -43,6 +44,8 @@ const char *mwp_load_error = 0;           /* why the last mwp_load() said no, wh
 
 u16 mwp_loaded_flags = 0;                 /* the trailer flags of the program mwp_load() last loaded (MWP_FLAG_RING3 ...) */
 
+u8 *mwp_large_image = 0;
+
 u32 mwp_loaded_bytes = 0;                 /* ... and how many bytes of it are in the slot */
 
 /* Copies program `slot` to MWP_LOAD_ADDR and returns its entry function, or 0 if the slot is empty or anything about it looks wrong
@@ -52,21 +55,33 @@ mwp_entry_fn mwp_load(int slot) {
     if (!prog_check_slot(slot, &len, &entry_offset, 0)) return 0;
     if (len == 0 || entry_offset >= len) return 0;
 
-    u8 *dst = (u8 *)MWP_LOAD_ADDR;
-    u32 got = prog_load_slot(slot, dst, PROG_MAX_BYTES);
-    /* Exactly the whole program or no program at all: the entry point
-     * lives somewhere inside `len` bytes, and jumping into a region that
-     * was only partly filled is how you execute whatever RAM happened to
-     * contain. (prog_load_slot() already returns 0 for any short read;
-     * this check is the belt to that function's suspenders.) */
-    if (got == 0 || got != len) return 0;
-    mwp_load_error = 0; mwp_loaded_flags = 0; mwp_loaded_bytes = got;
+    mwp_load_error = 0; mwp_loaded_flags = 0;
+    if (mwp_large_image) { kfree(mwp_large_image); mwp_large_image = 0; }
+    if (len > PROG_MAX_BYTES) return 0;
+    u8 *img = (u8 *)kmalloc(len);
+    if (!img) { mwp_load_error = "Not enough memory to start it."; return 0; }
+    u32 got = prog_load_slot(slot, img, len);
+    /* Exactly the whole program or no program at all: the entry point lives somewhere inside `len` bytes, and jumping into a region that
+     * was only partly filled is how you execute whatever RAM happened to contain. */
+    if (got == 0 || got != len) { kfree(img); return 0; }
+    u32 payload = len;
     mwp_trailer_t tr;
-    if (mwp_trailer_parse(dst, got, &tr)) {
+    if (mwp_trailer_parse(img, got, &tr)) {
         mwp_loaded_flags = tr.flags;                          /* a program with a trailer: icon/title are the kernel's business, not code */
-        if (tr.min_abi > MWP_ABI_VERSION) { mwp_load_error = "That program needs a newer MiniWin."; return 0; }
-        if (entry_offset >= tr.payload_len) return 0;
+        payload = tr.payload_len;
+        if (tr.min_abi > MWP_ABI_VERSION) { mwp_load_error = "That program needs a newer MiniWin."; kfree(img); return 0; }
+        if (entry_offset >= payload) { kfree(img); return 0; }
     }
+    if (mwp_loaded_flags & MWP_FLAG_LARGE) {                    /* stays in this buffer until r3_prepare() copies it into its own pages */
+        if (!(mwp_loaded_flags & MWP_FLAG_RING3) || payload > MWP4_SPACE) { kfree(img); return 0; }
+        mwp_large_image = img; mwp_loaded_bytes = payload;
+        return (mwp_entry_fn)(MWP4_BASE + entry_offset);
+    }
+    if (len > PROG_SLOT_BYTES) { mwp_load_error = "That program is too big."; kfree(img); return 0; }
+    u8 *dst = (u8 *)MWP_LOAD_ADDR;
+    for (u32 i = 0; i < len; i++) dst[i] = img[i];
+    kfree(img);
+    mwp_loaded_bytes = len;
     return (mwp_entry_fn)(MWP_LOAD_ADDR + entry_offset);
 }
 

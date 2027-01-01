@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* paging.c -- the definitions of arch/i386/mm/paging.h (split from the header in 1.1-alpha-15: the header keeps the types, the macros and the declarations). */
+#include "sdk/include/mwp_abi.h"
 #include "arch/i386/mm/paging.h"
 #include "arch/i386/irq/fatal.h"
 #include "arch/i386/mm/memmap.h"
@@ -149,13 +150,17 @@ int as_create(as_t *as, u32 owner) {
 static u32 *as_pt(as_t *as, u32 addr) {
     if (!as->dir) return 0;
     u32 idx = addr >> 22, pde = as->dir[idx];
-    if (!(pde & PG_P) || (pde & PG_PS)) return 0;
+    /* the large-program window (MWP4_BASE) is outside the RAM's own tables: it gets an empty table of the program's, if no RAM is there */
+    int window = addr >= MWP4_BASE && addr < MWP4_BASE + MWP4_SPACE && idx >= pg_tables;
+    if (!(pde & PG_P) || ((pde & PG_PS) && !window)) return 0;
     for (int k = 0; k < as->npriv; k++) if (as->priv[k].idx == idx) return as->priv[k].pt;
     if (as->npriv >= PG_AS_PT_MAX) return 0;
     u32 *pt = (u32 *)mm_pages_alloc_zo(1, 1, as->owner);
     if (!pt) return 0;
-    const u32 *src = (const u32 *)(pde & ~0xFFFu);
-    for (u32 i = 0; i < 1024; i++) pt[i] = src[i];
+    if (!(pde & PG_PS)) {
+        const u32 *src = (const u32 *)(pde & ~0xFFFu);
+        for (u32 i = 0; i < 1024; i++) pt[i] = src[i];
+    }
     as->dir[idx] = (u32)(unsigned long)pt | PG_P | PG_RW | PG_US;
     as->priv[as->npriv].idx = idx; as->priv[as->npriv].pt = pt; as->npriv++;
     return pt;

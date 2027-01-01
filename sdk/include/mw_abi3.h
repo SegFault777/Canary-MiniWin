@@ -43,6 +43,7 @@ static inline int mw3_sc(int n, int a, int b, int c, int d, int e) {
 MW3_TABLE_STORAGE mwp_syscalls_t mw3_table MW3_TABLE_SECTION;            /* filled in by mw3_init() below; `sys` in miniwin.h is this */
 static char mw3_errbuf[96] = { 'e' };       /* (initialised, so it lives in .data: the linker script has no .bss) */
 static char mw3_argbuf[64]  = { 'a' };
+static char mw3_dirbuf[64] = { '/' };
 
 static void mw3_refresh(void) { mw3_table.screen_w = (u32)mw3_sc(MW_SYS_SCREEN_W, 0, 0, 0, 0, 0); mw3_table.screen_h = (u32)mw3_sc(MW_SYS_SCREEN_H, 0, 0, 0, 0, 0); }
 
@@ -128,6 +129,7 @@ static void __attribute__((no_stack_protector)) mw3_init(void) {
     t->run_flags = (u32)mw3_sc(MW_SYS_RUN_FLAGS, 0, 0, 0, 0, 0);          /* windowed, or full screen when started with `run -f` */
     t->set_title = s3_set_title;
     mw3_sc(MW_SYS_ARGS, (int)mw3_argbuf, (int)sizeof mw3_argbuf, 0, 0, 0); t->args = mw3_argbuf;
+    mw3_sc(MW_SYS_APP_DIR, (int)mw3_dirbuf, (int)sizeof mw3_dirbuf, 0, 0, 0); t->app_dir = mw3_dirbuf;
     t->clipboard_get = s3_clipboard_get; t->clipboard_set = s3_clipboard_set; t->set_size = s3_set_size; t->set_icon = s3_set_icon;
     t->theme_color = s3_theme_color; t->beep = s3_beep; t->menu_popup = s3_menu_popup; t->set_cursor = s3_set_cursor;
     mw3_refresh();

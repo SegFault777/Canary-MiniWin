@@ -30,7 +30,7 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 
-#define MWP_ABI_VERSION 4
+#define MWP_ABI_VERSION 5
 
 typedef struct { u16 year; u8 month, day, hour, minute, second, weekday; } mw_time_t;        /* weekday: 0 = Sunday */
 /* One entry of dir_list: return non-zero to go on, 0 to stop. `size` is 0 for folders. */
@@ -110,6 +110,9 @@ typedef struct {
      * the program sets another, so a program that draws a pen over its canvas must set the arrow again when the pointer leaves it. Elsewhere
      * on screen the system chooses the shape itself (resize arrows on window edges, an I-beam over text fields, a hand over links, ...). */
     void  (*set_cursor)(int kind);
+
+    /* ---- version 5 (SDK 4.0) ---- */
+    const char *app_dir;                          /* the folder the program's file is in ("/progs/name"): its own files go there */
 } mwp_syscalls_t;
 
 /* theme_color ids */
@@ -133,7 +136,8 @@ enum {
     MW_SYS_ERR_TEXT = 36 /* (err, buf, size) */, MW_SYS_BEEP = 37, MW_SYS_ARGS = 38 /* (buf, size) */, MW_SYS_MENU_POPUP = 39,
     MW_SYS_SET_ICON = 40 /* (const u32 argb16[256]) */, MW_SYS_SET_CURSOR = 41,
     MW_SYS_RUN_FLAGS = 42 /* () -> MW_RUN_WINDOWED / MW_RUN_FULLSCREEN (a ring-3 program learns how it was started) */,
-    MW_SYS_ABORT = 43 /* (reason): the program found it is corrupted and stops itself: 1 = stack smashing detected, 2 = invalid free */, MW_SYS_COUNT = 44
+    MW_SYS_ABORT = 43 /* (reason): the program found it is corrupted and stops itself: 1 = stack smashing detected, 2 = invalid free */,
+    MW_SYS_APP_DIR = 44 /* (buf, size) */, MW_SYS_COUNT = 45
 };
 /* Mouse pointer shapes (set_cursor). */
 enum { MW_CURSOR_ARROW = 0, MW_CURSOR_HELP, MW_CURSOR_HAND, MW_CURSOR_IBEAM, MW_CURSOR_WAIT, MW_CURSOR_WAIT_ARROW, MW_CURSOR_MOVE, MW_CURSOR_NO,
@@ -142,6 +146,9 @@ enum { MW_CURSOR_ARROW = 0, MW_CURSOR_HELP, MW_CURSOR_HAND, MW_CURSOR_IBEAM, MW_
 #define MWP_FLAG_SINGLE 16u         /* mwp trailer flag (tools/mwp_pack.py --single, or the source comment "@mwp instances: single"): only ONE copy of this program runs at a time;
                                      * starting it again brings the running window to the front. Without it a program can be started as often as there are free program windows.
                                      * (A kernel before 1.1-alpha-15-p does not know the bit and takes the trailer as damaged: use it only for that kernel or a newer one.) */
+#define MWP_FLAG_LARGE 32u          /* (--large, "@mwp large"; SDK 4.0, ABI 4) a ring-3 program loaded at MWP4_BASE instead of the 60 KB slot */
+#define MWP4_BASE   0xA0000000u     /* the program's own address space: nothing else is there */
+#define MWP4_SPACE  0x40000u        /* 256 KB for its code, data and zeroed globals */
 
 #define MWP_SYSCALL_TABLE_ADDR 0x8F0000u      /* must equal src/arch/i386/mm/memmap.h's MW_MWP_SYSCALL_ADDR (the kernel asserts it) */
 

@@ -2,6 +2,10 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **SDK 4.0, API v5, ABI 4: large programs** (1.1-alpha-15-an). A program marked `@mwp large` is a ring-3 program of up to **256 KB** (code, data and zeroed globals; before: 60 KB and no
+  zeroed globals), loaded at `0xA0000000` in its own address space. **API v5** adds `sys.app_dir`, the folder the program's file is in. Programs built before run as they did. 32-bit only;
+  the 1.44 MB floppy has about 99 KB free, so a bigger file needs a bigger volume.
+
 * **A folder for every program** (1.1-alpha-15-am). The programs live in `/progs/<name>/<name>.mwp`; anything else in the folder is the program's own. Names on screen and in `run` are
   unchanged (`run hello` and `run hello.mwp` both work), and a program put straight into `/progs` still runs. Shared libraries and larger programs come in the next steps.
 

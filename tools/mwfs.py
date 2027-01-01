@@ -117,7 +117,22 @@ class Vol:
                 ino["direct"][idx] = self.alloc(); ino["nblocks"] += 1
             return ino["direct"][idx]
         idx -= NDIRECT
-        assert idx < PTRS, "mwfs.py handles files up to 136 sectors"
+        if idx >= PTRS:                                    # double indirect: a table of tables (files over 68 KB)
+            idx -= PTRS
+            assert idx < PTRS * PTRS, "file too big"
+            if not ino["dind"]:
+                ino["dind"] = self.alloc(); self.wr(ino["dind"], bytearray(512))
+            top = self.rd(ino["dind"])
+            mid = struct.unpack_from("<I", top, (idx // PTRS) * 4)[0]
+            if not mid:
+                mid = self.alloc(); self.wr(mid, bytearray(512))
+                struct.pack_into("<I", top, (idx // PTRS) * 4, mid); self.wr(ino["dind"], top)
+            t = self.rd(mid)
+            p = struct.unpack_from("<I", t, (idx % PTRS) * 4)[0]
+            if not p:
+                p = self.alloc(); ino["nblocks"] += 1
+                struct.pack_into("<I", t, (idx % PTRS) * 4, p); self.wr(mid, t)
+            return p
         if not ino["ind"]:
             ino["ind"] = self.alloc(); self.wr(ino["ind"], bytearray(512))
         t = self.rd(ino["ind"])
@@ -130,8 +145,13 @@ class Vol:
     def block(self, ino, idx):
         if idx < NDIRECT:
             return ino["direct"][idx]
+        idx -= NDIRECT
+        if idx >= PTRS:
+            idx -= PTRS
+            t = self.rd(struct.unpack_from("<I", self.rd(ino["dind"]), (idx // PTRS) * 4)[0])
+            return struct.unpack_from("<I", t, (idx % PTRS) * 4)[0]
         t = self.rd(ino["ind"])
-        return struct.unpack_from("<I", t, (idx - NDIRECT) * 4)[0]
+        return struct.unpack_from("<I", t, idx * 4)[0]
 
     def write_data(self, n, data):
         ino = self.get_ino(n)
@@ -223,6 +243,19 @@ class Vol:
                 if p:
                     self.free_sector(p)
             self.free_sector(ino["ind"])
+        if ino["dind"]:
+            top = self.rd(ino["dind"])
+            for i in range(PTRS):
+                mid = struct.unpack_from("<I", top, i * 4)[0]
+                if not mid:
+                    continue
+                t = self.rd(mid)
+                for k in range(PTRS):
+                    p = struct.unpack_from("<I", t, k * 4)[0]
+                    if p:
+                        self.free_sector(p)
+                self.free_sector(mid)
+            self.free_sector(ino["dind"])
         self.put_ino(ino_n, dict(type=0))
         d = self.get_ino(dino)
         for s_ in range((d["size"] + 511) // 512):

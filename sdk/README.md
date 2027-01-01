@@ -1,6 +1,6 @@
-# MiniWin SDK 3.0
+# MiniWin SDK 4.0
 
-(`sdk/VERSION`; `MW_SDK_VERSION` in `miniwin.h`. The SDK's version is not the ABI's: the ABI is `sys.abi_version` -- the syscall table is **API v4**, and **ABI v3** is the `int 0x80` calling convention of ring-3 programs.
+(`sdk/VERSION`; `MW_SDK_VERSION` in `miniwin.h`. The SDK's version is not the ABI's: the ABI is `sys.abi_version` -- the syscall table is **API v5**; **ABI v3** is the `int 0x80` calling convention of ring-3 programs and **ABI v4** adds large programs loaded at `0xA0000000`.
 **New in SDK 3.0:** programs may be 60 KB (was 32); `mw_libc.h` has a heap (`mw_malloc`/`mw_free`/`mw_realloc`/`mw_calloc`, or your own with `mw_heap_new`), `mw_rand`, `mw_strtol`, `mw_qsort`, `mw_bsearch`; `MW_KEY_UP/DOWN/LEFT/RIGHT`; two bigger examples, `tetris.c` and `mines.c`.)
 
 Everything you need to write a program for MiniWin (a `.MWP` file) lives in this folder and the OS repository around it.
@@ -23,6 +23,11 @@ sdk/
 
 The whole OS image without the demos and examples: `./build.sh && tools/install_all.sh --no-demos`.
 ```
+
+## SDK 4.0: large programs and API v5
+
+Put `/* @mwp large */` in the source (or pass `--large` to `tools/build_mwp.sh`). The program runs in ring 3 (ABI 4), may be up to 256 KB including zeroed globals, and is installed in its own folder, which
+`sys.app_dir` (API v5) names. `sdk/examples/bigapp.c` is the example. Such a program needs a MiniWin of 1.1-alpha-15-an or newer (32-bit, with memory protection).
 
 ## Hello
 

@@ -53,14 +53,15 @@ static void test_trailer(const char *dir) {
     free(sg); free(sb);
     snprintf(path, sizeof path, "%s/plain.mwp", dir); u8 *plain = slurp(path, &len);
     CHECK(parse_exact(plain, len, &t) == 0);                                            /* a program from before alpha-11: no trailer, no meta */
-    /* 1.1-alpha-14: the ring-3 flag (8) is a valid trailer flag on its own; 1.1-alpha-15-p adds the single-instance flag (16); a flag nobody defined (32, 64 ...) still invalidates the trailer */
+    /* 1.1-alpha-14: the ring-3 flag (8) is a valid trailer flag on its own; 1.1-alpha-15-p adds the single-instance flag (16); 1.1-alpha-15-an the large-program flag (32); a flag nobody defined (64 ...) still invalidates the trailer */
     { u8 b[132]; memset(b, 0xAB, sizeof b); u8 *tr = b + 100; memset(tr, 0, 32); memcpy(tr, "MWPX", 4); tr[4] = 1; tr[6] = 8; tr[8] = 100; tr[24] = 4;
       CHECK(parse_exact(b, sizeof b, &t) == 1 && t.flags == 8 && t.payload_len == 100 && t.min_abi == 4 && !t.icon16_off && !t.title_off);
       tr[6] = 8 | 4; CHECK(parse_exact(b, sizeof b, &t) == 0);                          /* title flag with no title offset */
       tr[6] = 16; CHECK(parse_exact(b, sizeof b, &t) == 1 && t.flags == 16 && !t.icon16_off && !t.title_off);       /* single instance, nothing else */
       tr[6] = 16 | 8; CHECK(parse_exact(b, sizeof b, &t) == 1 && t.flags == 24 && t.min_abi == 4);
       tr[6] = 16 | 4; CHECK(parse_exact(b, sizeof b, &t) == 0);                          /* ... and it does not excuse a title flag without a title */
-      tr[6] = 32; CHECK(parse_exact(b, sizeof b, &t) == 0); tr[6] = 64; CHECK(parse_exact(b, sizeof b, &t) == 0);
+      tr[6] = 32 | 8; CHECK(parse_exact(b, sizeof b, &t) == 1 && t.flags == 40);        /* 1.1-alpha-15-an: a large program */
+      tr[6] = 64; CHECK(parse_exact(b, sizeof b, &t) == 0); tr[6] = 128; CHECK(parse_exact(b, sizeof b, &t) == 0);
       tr[6] = 8; tr[7] = 1; CHECK(parse_exact(b, sizeof b, &t) == 0); }
     /* truncations: a file cut anywhere must never parse into something that reads outside it */
     u32 flen; snprintf(path, sizeof path, "%s/full.mwp", dir); u8 *f2 = slurp(path, &flen);

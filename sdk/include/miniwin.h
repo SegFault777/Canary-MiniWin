@@ -17,12 +17,13 @@
  * anything or set up a heap):
  *   1. No uninitialised globals: there is no .bss. Keep state in locals, or in memory from sys.mem_alloc (zero-filled). (A ring-3 program may
  *      have initialised globals: its data pages are writable.)
- *   2. At most 60 KB of code + data (PROG_MAX_BYTES = 61,440, the loader's whole slot). `-Os` and the linker's gc-sections are on; avoid big tables.
+ *   2. At most 60 KB of code + data (the loader's slot), or 256 KB for a large program ("@mwp large", SDK 4.0: ring 3, zeroed globals work; see sdk/examples/bigapp.c).
+ *      `-Os` and the linker's gc-sections are on; avoid big tables.
  *   3. Return from mwp_entry() when done -- the kernel takes the screen back and frees any memory you forgot to free.
  */
 #include "mwp_abi.h"
 
-#define MW_SDK_VERSION 3       /* the SDK itself (this header, mw_libc.h, mw_gfx.h, mw_ui.h, the build tools); sdk/VERSION. Not the ABI: that is sys.abi_version */
+#define MW_SDK_VERSION 4       /* the SDK itself (this header, mw_libc.h, mw_gfx.h, mw_ui.h, the build tools); sdk/VERSION. Not the ABI: that is sys.abi_version */
 
 #ifdef MW_RING3                 /* built with --ring3: the program runs in ring 3 and `sys` is a table of int 0x80 stubs in its own memory (mw_abi3.h) */
 #include "mw_abi3.h"

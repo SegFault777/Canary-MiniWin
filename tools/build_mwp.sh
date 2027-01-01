@@ -29,7 +29,7 @@ if [ $# -lt 1 ]; then
 fi
 
 SRC="$1"; shift
-ICON=""; TITLE=""; ABI=""; RING3=0; SINGLE=0
+ICON=""; TITLE=""; ABI=""; RING3=0; SINGLE=0; LARGE=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --icon)  ICON="$2"; shift 2 ;;
@@ -37,6 +37,7 @@ while [ $# -gt 0 ]; do
         --abi)   ABI="$2"; shift 2 ;;
         --ring3) RING3=1; shift ;;
         --single) SINGLE=1; shift ;;
+        --large)  LARGE=1; shift ;;
         *) echo "build_mwp: unknown option $1"; exit 1 ;;
     esac
 done
@@ -46,7 +47,10 @@ done
 [ -z "$ABI" ] && ABI=$(grep -oP '@mwp abi:\s*\K[0-9]+' "$SRC" | head -1 || true)
 grep -q '@mwp ring3' "$SRC" && RING3=1
 grep -qP '@mwp instances:\s*single' "$SRC" && SINGLE=1
+grep -q '@mwp large' "$SRC" && LARGE=1
+if [ "$LARGE" = "1" ]; then RING3=1; [ -z "$ABI" ] && ABI=5; fi       # SDK 4.0, ABI 4: up to 256 KB, zeroed globals
 [ "$RING3" = "1" ] && [ -z "$ABI" ] && ABI=4
+LD_SCRIPT=linker/i386/mwp_link.ld; [ "$LARGE" = "1" ] && LD_SCRIPT=linker/i386/mwp4_link.ld
 NAME=$(basename "$SRC" .c)
 BUILD="build"
 mkdir -p "$BUILD"
@@ -65,24 +69,25 @@ gcc -m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib -nostdinc \
     ${RING3:+$([ "$RING3" = "1" ] && echo "-DMW_RING3 -fstack-protector-strong -mstack-protector-guard=global")} -I programs -I sdk/include -c "$SRC" -o "$BUILD/$NAME.o"
 
 echo "[2/3] Linking $NAME..."
-ld -m elf_i386 -T linker/i386/mwp_link.ld -nostdlib --gc-sections \
+ld -m elf_i386 -T $LD_SCRIPT -nostdlib --gc-sections \
     -o "$BUILD/$NAME.elf" "$BUILD/$NAME.o"
 objcopy -O binary "$BUILD/$NAME.elf" "$BUILD/$NAME.mwp"
 
 if [ -n "$ICON$TITLE$ABI" ] || [ "$RING3" = "1" ] || [ "$SINGLE" = "1" ]; then
     echo "[+] Packing metadata (icon: ${ICON:-none}, title: ${TITLE:-none}, abi: ${ABI:-1})..."
-    python3 tools/mwp_pack.py "$BUILD/$NAME.mwp" "$BUILD/$NAME.mwp.packed" ${ICON:+--icon "$ICON"} ${TITLE:+--title "$TITLE"} --abi "${ABI:-1}" $([ "$RING3" = "1" ] && echo --ring3) $([ "$SINGLE" = "1" ] && echo --single)
+    python3 tools/mwp_pack.py "$BUILD/$NAME.mwp" "$BUILD/$NAME.mwp.packed" ${ICON:+--icon "$ICON"} ${TITLE:+--title "$TITLE"} --abi "${ABI:-1}" $([ "$RING3" = "1" ] && echo --ring3) $([ "$SINGLE" = "1" ] && echo --single) $([ "$LARGE" = "1" ] && echo --large)
     mv "$BUILD/$NAME.mwp.packed" "$BUILD/$NAME.mwp"
 fi
 
 echo "[3/3] Checking size against PROG_MAX_BYTES..."
-PROG_MAX_BYTES=$(grep -oP '#define\s+PROG_MAX_BYTES\s+\K[0-9]+' src/fs/mwfs/fs.h)
+PROG_MAX_BYTES=$(grep -oP '#define\s+PROG_SLOT_BYTES\s+\K[0-9]+' src/fs/mwfs/fs.h)
+[ "$LARGE" = "1" ] && PROG_MAX_BYTES=$(grep -oP '#define\s+PROG_MAX_BYTES\s+\K[0-9]+' src/fs/mwfs/fs.h)
 ACTUAL_BYTES=$(stat -c%s "$BUILD/$NAME.mwp")
 echo "  $NAME.mwp: $ACTUAL_BYTES / $PROG_MAX_BYTES bytes"
 if [ "$ACTUAL_BYTES" -gt "$PROG_MAX_BYTES" ]; then
     echo "ERROR: $NAME.mwp ($ACTUAL_BYTES bytes) exceeds PROG_MAX_BYTES" \
          "($PROG_MAX_BYTES bytes, see src/fs/mwfs/fs.h). Trim the" \
-         "program: PROG_MAX_BYTES is the loader's whole RAM slot (src/arch/i386/mm/memmap.h), it cannot grow past it."
+         "program, or build it as a large one (\"@mwp large\", up to 256 KB)."
     exit 1
 fi
 
