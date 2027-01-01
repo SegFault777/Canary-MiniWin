@@ -53,6 +53,19 @@ int main(void) {
     CHECK(mwpm_newer("1.0.1", "1.0.0") && mwpm_newer("1.10.0", "1.9.9") && mwpm_newer("2.0.0", "1.99.99"));
     CHECK(!mwpm_newer("1.0.0", "1.0.0") && !mwpm_newer("1.0.0", "1.0.1") && !mwpm_newer("", "") && !mwpm_newer("x", "1.0.0"));
     ngot = 0; CHECK(RUN("{\"schema\":1,\"packages\":[{\"name\":\"a\",\"version\":\"1\",\"path\":\"dist/a\",\"dependencies\":[\"b\",\"c\"]}]}") == 1 && !strcmp(got[0].deps, "b c"));
+    /* extra files (1.1-alpha-15-ap) */
+    CHECK(mwpm_extra_ok("lib/mathlib.slb") && mwpm_extra_ok("words.txt") && mwpm_extra_ok("data/a_b-1.bin"));
+    CHECK(!mwpm_extra_ok("") && !mwpm_extra_ok("/etc/x") && !mwpm_extra_ok("../x") && !mwpm_extra_ok("lib/../x") && !mwpm_extra_ok(".hidden"));
+    CHECK(!mwpm_extra_ok("a/b/c") && !mwpm_extra_ok("lib/") && !mwpm_extra_ok("OTHER.mwp") && !mwpm_extra_ok("x.MWP") && !mwpm_extra_ok("a b") && !mwpm_extra_ok("a\\b"));
+    CHECK(!mwpm_extra_ok("abcdefghijklmnopqrstuvwxyz01"));
+#define ONE(files) "{\"schema\":1,\"packages\":[{\"name\":\"p\",\"version\":\"1.0.0\",\"path\":\"dist/p/1.0.0/P.MWP\",\"files\":" files "}]}"
+    ngot = 0; CHECK(RUN(ONE("[{\"name\":\"lib/m.slb\",\"size\":300,\"sha256\":\"ab\",\"x\":[1]},{\"name\":\"d.txt\",\"size\":5}]")) == 1);
+    CHECK(got[0].nfiles == 2 && !strcmp(got[0].files[0].name, "lib/m.slb") && got[0].files[0].size == 300 && !strcmp(got[0].files[0].sha256, "ab") && !strcmp(got[0].files[1].name, "d.txt"));
+    ngot = 0; CHECK(RUN(ONE("[]")) == 1 && got[0].nfiles == 0);
+    ngot = 0; CHECK(RUN(ONE("[{\"name\":\"../x\",\"size\":1}]")) == 1 && got[0].nfiles == -1);
+    ngot = 0; CHECK(RUN(ONE("[{\"name\":\"x\"}]")) == 1 && got[0].nfiles == -1);
+    ngot = 0; CHECK(RUN(ONE("[{\"name\":\"1\",\"size\":1},{\"name\":\"2\",\"size\":1},{\"name\":\"3\",\"size\":1},{\"name\":\"4\",\"size\":1},{\"name\":\"5\",\"size\":1},{\"name\":\"6\",\"size\":1},{\"name\":\"7\",\"size\":1},{\"name\":\"8\",\"size\":1},{\"name\":\"9\",\"size\":1}]")) == 1 && got[0].nfiles == -1);
+    CHECK(RUN(ONE("[{\"name\":")) == -1); CHECK(RUN(ONE("[5]")) == -1);
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

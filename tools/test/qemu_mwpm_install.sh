@@ -20,6 +20,8 @@ cp build/os-image.img "$IMG"
 repo() {
     mkdir -p "$W/repo/dist/greet/1.0.0" "$W/repo/dist/greet/1.1.0" "$W/repo/dist/libg/1.0.0"
     cp build/greeter.mwp "$W/repo/dist/greet/1.0.0/GREET.MWP"; cp build/hello.mwp "$W/repo/dist/greet/1.1.0/GREET.MWP"; cp build/greeter.mwp "$W/repo/dist/libg/1.0.0/LIBG.MWP"
+    mkdir -p "$W/repo/dist/libg/1.0.0/lib"; tools/build_slb.sh sdk/examples/slb/mathlib.c >/dev/null 2>&1; cp build/mathlib.slb "$W/repo/dist/libg/1.0.0/lib/mathlib.slb"
+    head -c 66000 /dev/zero | tr '\0' 'm' > "$W/repo/dist/libg/1.0.0/blob.dat"
     python3 - "$W/repo" "$1" <<'PY'
 import hashlib, json, sys
 root, gv = sys.argv[1:3]
@@ -27,7 +29,9 @@ def entry(name, version, deps):
     path = "dist/%s/%s/%s.MWP" % (name, version, name.upper()); data = open(root + "/" + path, "rb").read()
     return {"name": name, "version": version, "title": name, "description": "test package", "author": "test", "license": "GPL-3.0-only",
             "file": name.upper() + ".MWP", "dependencies": deps, "path": path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-json.dump({"schema": 1, "packages": [entry("greet", gv, ["libg"]), entry("libg", "1.0.0", [])]}, open(root + "/index.json", "w"), indent=1)
+libg = entry("libg", "1.0.0", [])
+libg["files"] = [{"name": n, "size": len(d), "sha256": hashlib.sha256(d).hexdigest()} for n in ("lib/mathlib.slb", "blob.dat") for d in [open(root + "/dist/libg/1.0.0/" + n, "rb").read()]]
+json.dump({"schema": 1, "packages": [entry("greet", gv, ["libg"]), libg]}, open(root + "/index.json", "w"), indent=1)
 PY
 }
 repo 1.0.0
@@ -44,10 +48,13 @@ boot() { IMG="$IMG" tools/test/qemu_plain.sh "wait 26" "move 50 202" "click" "cl
 
 # same VERSION: /progs/greet/GREET.MWP on the disk is byte for byte that served version
 same() { rm -f "$W/got.mwp"; python3 tools/mwfs.py get "$IMG" "$W/got.mwp" --lba "$LBA" --sectors "$SEC" --path /progs/greet/GREET.MWP >/dev/null 2>&1; cmp -s "$W/got.mwp" "$W/repo/dist/greet/$1/GREET.MWP"; }
+# an extra file of libg on the disk is byte for byte the served one
+extra() { rm -f "$W/got.bin"; python3 tools/mwfs.py get "$IMG" "$W/got.bin" --lba "$LBA" --sectors "$SEC" --path "/progs/libg/$1" >/dev/null 2>&1; cmp -s "$W/got.bin" "$W/repo/dist/libg/1.0.0/$1"; }
 listed() { local out; out=$(have /progs); grep -qw "$1" <<<"$out"; }      # no pipe: with pipefail an early grep -q fails now and then
 
 boot "${FIRST[@]}" "type mwpm update" "key ret" "wait 4" "type mwpm install greet" "key ret" "wait 8" "shot /tmp/mwpmi_1.ppm"
 if same 1.0.0 && listed libg; then ok "install brings the dependency, byte for byte"; else bad "install with a dependency"; fi
+if extra lib/mathlib.slb && extra blob.dat; then ok "the package's other files come with it, one of them over 60 KB"; else bad "extra files"; fi
 
 boot "${LATER[@]}" "type mwpm remove libg" "key ret" "wait 3" "shot /tmp/mwpmi_2.ppm" "type run greet" "key ret" "wait 4" "shot /tmp/mwpmi_3.ppm"
 if same 1.0.0; then ok "kept across a reboot"; else bad "kept across a reboot"; fi

@@ -74,6 +74,19 @@ int mwpm_file_ok(const char *s) {
     return 1;
 }
 
+int mwpm_extra_ok(const char *s) {
+    u32 n = 0, part = 0, slashes = 0;
+    for (; s[n]; n++) {
+        char ch = s[n];
+        if (n >= 47) return 0;
+        if (ch == '/') { if (!part || ++slashes > 1) return 0; part = 0; continue; }
+        if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_' || ch == '.')) return 0;
+        if ((ch == '.' && !part) || ++part > 27) return 0;
+    }
+    if (!part) return 0;
+    return !(n >= 4 && s[n - 4] == '.' && (s[n - 3] | 32) == 'm' && (s[n - 2] | 32) == 'w' && (s[n - 1] | 32) == 'p');
+}
+
 /* "dist/<...>": relative, no "..", nothing that a URL or a path would read differently */
 static int path_ok(const char *s) {
     if (!(s[0] == 'd' && s[1] == 'i' && s[2] == 's' && s[3] == 't' && s[4] == '/')) return 0;
@@ -96,6 +109,31 @@ static void names(rd_t *r, char *out, u32 cap) {
     if (!eat(r, ']')) r->bad = 1;
 }
 
+/* The rest of "files" (after '['): objects of name, size, sha256. */
+static void files(rd_t *r, mwpm_pkg_t *k) {
+    int n = 0, bad = 0;
+    if (eat(r, ']')) return;
+    do {
+        mwpm_file_t f;
+        for (u32 i = 0; i < sizeof f; i++) ((u8 *)&f)[i] = 0;
+        if (!eat(r, '{')) { r->bad = 1; return; }
+        if (!eat(r, '}')) {
+            do {
+                char key[16];
+                if (!str(r, key, sizeof key, 0) || !eat(r, ':')) { r->bad = 1; return; }
+                if (same(key, "name")) str(r, f.name, sizeof f.name, 0);
+                else if (same(key, "sha256")) str(r, f.sha256, sizeof f.sha256, 0);
+                else if (same(key, "size")) f.size = number(r);
+                else skip(r, 4);
+            } while (!r->bad && eat(r, ','));
+            if (!eat(r, '}')) { r->bad = 1; return; }
+        }
+        if (n >= MWPM_FILES_MAX || !mwpm_extra_ok(f.name) || !f.size) bad = 1; else k->files[n++] = f;
+    } while (!r->bad && eat(r, ','));
+    if (!eat(r, ']')) r->bad = 1;
+    k->nfiles = bad ? -1 : n;
+}
+
 static void package(rd_t *r, mwpm_pkg_t *k) {
     for (u32 i = 0; i < sizeof *k; i++) ((u8 *)k)[i] = 0;
     if (!eat(r, '{')) { r->bad = 1; return; }
@@ -108,6 +146,7 @@ static void package(rd_t *r, mwpm_pkg_t *k) {
         FIELD(name); FIELD(version); FIELD(title); FIELD(description); FIELD(author); FIELD(license); FIELD(path); FIELD(sha256); FIELD(file);
         else if (same(key, "keywords") && eat(r, '[')) names(r, k->keywords, sizeof k->keywords);
         else if (same(key, "dependencies") && eat(r, '[')) names(r, k->deps, sizeof k->deps);
+        else if (same(key, "files") && eat(r, '[')) files(r, k);
 #undef FIELD
         else skip(r, 3);
     } while (!r->bad && eat(r, ','));

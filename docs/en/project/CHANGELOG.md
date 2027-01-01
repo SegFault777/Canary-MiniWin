@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Packages with several files, up to 240 KB each** (1.1-alpha-15-ap). A package's index entry may list up to 8 more `files` (a library in `lib/`, data); `mwpm` downloads and checks every one
+  before any replaces what is installed, and `remove` and `upgrade` delete the ones that are gone. One file may be 240 KB (before: 60 KB), so large programs can be packages.
+
 * **Shared libraries, `.slb`** (1.1-alpha-15-ao). `tools/build_slb.sh` makes a library; a program opens it from its folder, its `lib/` or `/lib` with `mw_lib_open()` and calls what `mw_lib_sym()` finds.
   The loader is in the SDK (`mw_slb.h`), so the kernel is unchanged; each program has its own copy in memory. Example: `sdk/examples/slbdemo.c`.
 

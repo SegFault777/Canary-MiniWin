@@ -24,9 +24,10 @@
 #define MWPM_BASE  "/SegFault777/MiniWin-Packages/main/"
 #define MWPM_DIR   "/var/lib/mwpm"
 #define MWPM_INDEX MWPM_DIR "/index.json"
-#define MWPM_DB    MWPM_DIR "/db"                  /* one file per installed package: "version\nfile\n" */
+#define MWPM_DB    MWPM_DIR "/db"                  /* one file per installed package: "version\nfile\n", then one line per extra file */
+#define MWPM_REC_MAX 512u
 #define MWPM_NAME_MAX 24u                          /* a package is listed as a program under its name: PROG_NAME_MAXLEN */
-#define MWPM_PKG_MAX  61440u                       /* PROG_MAX_BYTES */
+#define MWPM_PKG_MAX  245760u                      /* one file: it must fit the 256 KB response buffer with its headers */
 #define MWPM_WAIT_SECONDS 30u
 
 static enum { MP_IDLE, MP_DNS, MP_GET } mp = MP_IDLE;
@@ -34,6 +35,9 @@ static int mp_owner = 0;
 static u32 mp_start = 0;
 static int mp_installing = 0;                      /* 0: the request is for the index, 1: for `want`'s program */
 static mwpm_pkg_t want;
+static int step = 0;                               /* the file being fetched: 0 .. want.nfiles-1 the extras, want.nfiles the program */
+static int staging = 0;                            /* "<file>.new" files exist */
+static void fetch(const char *rel);
 #define MWPM_QUEUE 8
 static char queue[MWPM_QUEUE][MWPM_NAME_MAX + 1];  /* what is still to be installed, dependencies first */
 static int queued = 0, at = 0;
@@ -55,10 +59,34 @@ static void say_num(const char *a, u32 n, const char *c) {
 
 int mwpm_busy(void) { return mp != MP_IDLE; }
 
+/* "/progs/<name>/<file>" of the k-th file of `want` (k == nfiles: the program), with `tail` after it */
+static void wanted_path(char *out, u32 cap, int k, const char *tail) {
+    u32 l = 0; out[0] = 0;
+    append_str(out, &l, cap, "/progs/"); append_str(out, &l, cap, want.name); append_str(out, &l, cap, "/");
+    append_str(out, &l, cap, k < want.nfiles ? want.files[k].name : want.file); append_str(out, &l, cap, tail);
+}
+/* the folder an extra file is in, if it is in one */
+static int wanted_dir(char *out, u32 cap, int k) {
+    wanted_path(out, cap, k, "");
+    int cut = 0, slashes = 0;
+    for (int i = 0; out[i]; i++) if (out[i] == '/') { cut = i; slashes++; }
+    out[cut] = 0;
+    return slashes > 3;
+}
+/* A download that failed leaves what was installed as it was: only the staged files go (and the folders, when they are empty). */
+static void discard(void) {
+    char p[128];
+    int was = vfs_priv; vfs_priv = 1;
+    for (int k = 0; k <= want.nfiles; k++) { wanted_path(p, sizeof p, k, ".new"); vfs_rm(p); if (wanted_dir(p, sizeof p, k)) vfs_rm(p); }
+    u32 l = 0; append_str(p, &l, sizeof p, "/progs/"); append_str(p, &l, sizeof p, want.name); vfs_rm(p);
+    vfs_priv = was; staging = 0;
+}
+
 /* Ends the download with a line in the shell that asked for it (nothing if that shell has been closed). */
 static void finish(const char *a, const char *b) {
     if (mp == MP_GET) { https_client.state = HTTPS_IDLE; http_client.state = HTTP_IDLE; }   /* MiniWeb must not take our answer for its page */
     mp = MP_IDLE;
+    if (staging) discard();
     serial_puts("[MWPM] "); serial_puts(a); serial_puts(b); serial_puts("\n");
     int keep = term_sel; term_sel = mp_owner;
     if (term_session_on) say(a, b, "");
@@ -75,9 +103,9 @@ static void path3(char *out, u32 cap, const char *a, const char *b, const char *
 
 /* The installed record of a package: its version and file name. 0 when it is not installed. */
 static int installed(const char *name, char *version, char *file) {
-    char path[64], rec[64]; u32 len = 0, i = 0, n = 0;
+    char path[64]; static char rec[MWPM_REC_MAX]; u32 len = 0, i = 0, n = 0;
     path3(path, sizeof path, MWPM_DB, "/", name);
-    if (vfs_read(path, (u8 *)rec, sizeof rec - 1, &len, 0) != 0) return 0;
+    if (vfs_read(path, (u8 *)rec, sizeof rec, &len, 0) != 0) return 0;
     while (i < len && rec[i] != '\n' && n < 15) version[n++] = rec[i++];
     version[n] = 0; n = 0; i++;
     while (i < len && rec[i] != '\n' && n < 31) file[n++] = rec[i++];
@@ -101,28 +129,84 @@ static void save_index(const u8 *body, u32 len) {
     finish("mwpm: updated, ", v);
 }
 
-/* The program that was downloaded: written only if it is, byte for byte, the one the index describes. */
+/* Removes the extra files an installed package's record lists, except those `keep` still has; empty folders go too. */
+static void remove_extras(const char *name, const mwpm_pkg_t *keep) {
+    static char rec[MWPM_REC_MAX]; char path[64], p[128]; u32 len = 0, i = 0;
+    path3(path, sizeof path, MWPM_DB, "/", name);
+    if (vfs_read(path, (u8 *)rec, sizeof rec, &len, 0) != 0) return;
+    for (int line = 0; i < len; line++) {
+        char rel[48]; u32 n = 0;
+        while (i < len && rec[i] != '\n') { if (n < sizeof rel - 1) rel[n++] = rec[i]; i++; }
+        rel[n] = 0; i++;
+        if (line < 2 || !mwpm_extra_ok(rel)) continue;
+        int kept = 0;
+        for (int k = 0; keep && k < keep->nfiles; k++) kept |= term_streq(keep->files[k].name, rel);
+        if (kept) continue;
+        u32 l = 0; p[0] = 0;
+        append_str(p, &l, sizeof p, "/progs/"); append_str(p, &l, sizeof p, name); append_str(p, &l, sizeof p, "/"); append_str(p, &l, sizeof p, rel);
+        vfs_rm(p);
+        int cut = 0, slashes = 0;
+        for (int k = 0; p[k]; k++) if (p[k] == '/') { cut = k; slashes++; }
+        if (slashes > 3) { p[cut] = 0; vfs_rm(p); }
+    }
+}
+
+/* Every file is downloaded and checked: put them in place, then the record. */
+static int commit(void) {
+    static char rec[MWPM_REC_MAX]; char from[128], to[128], recpath[64], oldv[16], oldf[32]; u32 l = 0;
+    path3(recpath, sizeof recpath, MWPM_DB, "/", want.name);
+    rec[0] = 0;
+    append_str(rec, &l, sizeof rec, want.version); append_str(rec, &l, sizeof rec, "\n"); append_str(rec, &l, sizeof rec, want.file); append_str(rec, &l, sizeof rec, "\n");
+    for (int k = 0; k < want.nfiles; k++) { append_str(rec, &l, sizeof rec, want.files[k].name); append_str(rec, &l, sizeof rec, "\n"); }
+    int had = installed(want.name, oldv, oldf), e = 0;
+    vfs_mkdir(MWPM_DB);
+    if (had) remove_extras(want.name, &want);
+    for (int k = 0; k <= want.nfiles && !e; k++) {
+        wanted_path(from, sizeof from, k, ".new"); wanted_path(to, sizeof to, k, "");
+        vfs_rm(to);
+        e = vfs_mv(from, to);
+    }
+    if (!e && had && !term_streq(oldf, want.file)) { u32 n = 0; from[0] = 0; append_str(from, &n, sizeof from, "/progs/"); append_str(from, &n, sizeof from, want.name); append_str(from, &n, sizeof from, "/"); append_str(from, &n, sizeof from, oldf); vfs_rm(from); }
+    if (!e) e = vfs_write(recpath, (const u8 *)rec, l, 0);
+    return e;
+}
+
+static void fetch_step(void) {
+    static char rel[160];
+    if (step >= want.nfiles) { fetch(want.path); return; }
+    u32 l = 0, cut = 0; rel[0] = 0;                                 /* the extra files lie beside the program: dist/<name>/<version>/ */
+    append_str(rel, &l, sizeof rel, want.path);
+    for (u32 i = 0; rel[i]; i++) if (rel[i] == '/') cut = i + 1;
+    l = cut; rel[l] = 0;
+    append_str(rel, &l, sizeof rel, want.files[step].name);
+    fetch(rel);
+}
+
+/* A file that was downloaded: kept only if it is, byte for byte, the one the index describes. */
 static void save_package(const u8 *body, u32 len) {
     static const char hex[] = "0123456789abcdef";
-    u8 d[32]; char got[65];
+    u8 d[32]; char got[65], p[128];
     sha256(body, len, d);
     for (int i = 0; i < 32; i++) { got[2 * i] = hex[d[i] >> 4]; got[2 * i + 1] = hex[d[i] & 15]; }
     got[64] = 0;
-    if (len != want.size || !term_streq(got, want.sha256)) { finish("mwpm: bad download, not installed", ""); return; }
-    char dir[64], file[96], rec[64], recpath[64]; u32 l = 0;
-    path3(dir, sizeof dir, "/progs/", want.name, ""); path3(file, sizeof file, dir, "/", want.file);
-    path3(recpath, sizeof recpath, MWPM_DB, "/", want.name);
-    rec[0] = 0; append_str(rec, &l, sizeof rec, want.version); append_str(rec, &l, sizeof rec, "\n"); append_str(rec, &l, sizeof rec, want.file); append_str(rec, &l, sizeof rec, "\n");
+    int extra = step < want.nfiles;
+    if (len != (extra ? want.files[step].size : want.size) || !term_streq(got, extra ? want.files[step].sha256 : want.sha256)) { finish("mwpm: bad download, not installed", ""); return; }
     int was = vfs_priv; vfs_priv = 1;
-    char oldv[16], oldf[32], oldpath[96];
-    int had = installed(want.name, oldv, oldf);
-    vfs_mkdir(dir); vfs_mkdir(MWPM_DB);
-    int e = vfs_write(file, body, len, 0);                         /* a failed write leaves the old file as it was */
-    if (!e) e = vfs_write(recpath, (const u8 *)rec, l, 0);
-    if (e && !had) { vfs_rm(file); vfs_rm(dir); }                  /* no half-installed package */
-    if (!e && had && !term_streq(oldf, want.file)) { path3(oldpath, sizeof oldpath, dir, "/", oldf); vfs_rm(oldpath); }
+    u32 l = 0; p[0] = 0; append_str(p, &l, sizeof p, "/progs/"); append_str(p, &l, sizeof p, want.name);
+    vfs_mkdir(p);
+    if (wanted_dir(p, sizeof p, step)) vfs_mkdir(p);
+    wanted_path(p, sizeof p, step, ".new");
+    staging = 1;
+    int e = vfs_write(p, body, len, 0);
+    if (!e && !extra) { e = commit(); if (!e) staging = 0; }
     vfs_priv = was;
     if (e) { finish("mwpm: cannot write it (disk full?)", ""); return; }
+    if (extra) {                                                    /* the next file, on the same connection slot */
+        if (mp == MP_GET) { https_client.state = HTTPS_IDLE; http_client.state = HTTP_IDLE; }
+        step++;
+        int keep = term_sel; term_sel = mp_owner; fetch_step(); term_sel = keep;
+        return;
+    }
     refresh_programs();
     finish("mwpm: installed. run ", want.name);
     at++;
@@ -229,7 +313,9 @@ static int plan(const char *name, int depth) {
     for (int i = 0; i < queued; i++) if (term_streq(queue[i], name)) return 1;
     if (!find(name, &p)) { say("mwpm: no package called ", name, ""); return 0; }
     if (installed(name, version, file) && !mwpm_newer(p.version, version)) return 1;
-    if (!mwpm_file_ok(p.file) || !p.size || p.size > MWPM_PKG_MAX) { say("mwpm: unusable list entry: ", name, ""); return 0; }
+    int big = p.nfiles < 0;
+    for (int k = 0; k < p.nfiles; k++) big |= p.files[k].size > MWPM_PKG_MAX;
+    if (big || !mwpm_file_ok(p.file) || !p.size || p.size > MWPM_PKG_MAX) { say("mwpm: unusable list entry: ", name, ""); return 0; }
     if (depth > 4) { term_print("mwpm: dependencies go in a circle"); return 0; }
     for (int k = 0; word(p.deps, k, dep, sizeof dep); k++) if (!plan(dep, depth + 1)) return 0;
     if (queued == MWPM_QUEUE) { term_print("mwpm: too many packages at once"); return 0; }
@@ -243,9 +329,9 @@ static void next(void) {
     if (at >= queued) return;
     int keep = term_sel; term_sel = mp_owner;
     if (find(queue[at], &want)) {
-        mp_installing = 1;
+        mp_installing = 1; step = 0;
         say("mwpm: downloading ", want.name, " ...");
-        fetch(want.path);
+        fetch_step();
     }
     term_sel = keep;
 }
@@ -309,6 +395,7 @@ static void remove_package(const char *name) {
     if (scan_index(&s, name) && s.n) { say("mwpm: needed by ", s.names[0], ", not removed"); return; }
     path3(dir, sizeof dir, "/progs/", name, ""); path3(path, sizeof path, dir, "/", file); path3(rec, sizeof rec, MWPM_DB, "/", name);
     int was = vfs_priv; vfs_priv = 1;
+    remove_extras(name, 0);
     vfs_rm(path); vfs_rm(dir);                                     /* the folder stays if something else was put there */
     int e = vfs_rm(rec);
     vfs_priv = was;
