@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Shared libraries, `.slb`** (1.1-alpha-15-ao). `tools/build_slb.sh` makes a library; a program opens it from its folder, its `lib/` or `/lib` with `mw_lib_open()` and calls what `mw_lib_sym()` finds.
+  The loader is in the SDK (`mw_slb.h`), so the kernel is unchanged; each program has its own copy in memory. Example: `sdk/examples/slbdemo.c`.
+
 * **SDK 4.0, API v5, ABI 4: large programs** (1.1-alpha-15-an). A program marked `@mwp large` is a ring-3 program of up to **256 KB** (code, data and zeroed globals; before: 60 KB and no
   zeroed globals), loaded at `0xA0000000` in its own address space. **API v5** adds `sys.app_dir`, the folder the program's file is in. Programs built before run as they did. 32-bit only;
   the 1.44 MB floppy has about 99 KB free, so a bigger file needs a bigger volume.

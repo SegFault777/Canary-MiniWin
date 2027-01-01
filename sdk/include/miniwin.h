@@ -94,6 +94,8 @@ static inline void mw_append(char *dst, int *len, const char *src) { while (*src
 #include "mw_libc.h"
 #include "mw_gfx.h"
 #include "mw_ui.h"
+#define MW_API_H_SYS 1
+#include "mw_slb.h"                 /* shared libraries (.slb) */
 #endif
 
 #endif

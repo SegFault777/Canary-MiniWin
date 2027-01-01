@@ -458,6 +458,17 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `tools/test/host_rd_fuzz.c` | Fuzzer for the HTML engine: random tag soup + random CSS through dom_parse -> rd_layout -> rd_paint, under ASan/UBSan. |
 | `tools/test/host_render.c` | Renders an HTML file through the real engine (dom.h/css.h/layout.h/render.h) into a PPM image: host_render page.html out.ppm [width] [height] The screen is `width` x 480 by default; the... |
 | `tools/test/host_sdk_libc_test.c` | Sdk/include/mw_libc.h (SDK 3.0): the heap (malloc/free/realloc/calloc), rand, strtol, qsort, bsearch, the string helpers. |
+| `sdk/include/mw_slb.h` | Shared libraries (.slb): the format and the loader a program carries (SDK 4.0). |
+| `linker/i386/slb_link.ld` | Links a shared library at 0. |
+| `linker/i386/mwp4_link.ld` | Links a large program at MWP4_BASE. |
+| `tools/mkslb.py` | Turns a linked library into a .slb (relocations and exports). |
+| `tools/build_slb.sh` | Builds a shared library. |
+| `tools/install_slb.py` | Puts a library into a disk image. |
+| `sdk/examples/slb/mathlib.c` | Example shared library. |
+| `sdk/examples/slbdemo.c` | Example program that uses it. |
+| `sdk/examples/bigapp.c` | Example large program. |
+| `tools/test/host_slb_test.c` | Loads and calls a real .slb on the host. |
+| `tools/test/run_host_slb.sh` | Runs that test. |
 | `tools/test/host_storage_test.c` | Src/drivers/storage/storage.h against a fake IDE controller with FOUR positions (two channels x master/slave), each holding a disk image, an ATAPI drive, or nothing. |
 | `tools/test/host_textfield_test.c` | Src/ui/textfield.h (1.1-alpha-14): the shared one-line text field -- typing, deletion, caret keys with Shift, the clipboard keys, the file-name and password flags, UTF-8 boundaries,... |
 | `tools/test/host_tls13_test.c` | The REAL src/net/tls/tls.h (TLS 1.2 and 1.3) talking to a REAL `openssl s_server` over a loopback socket. |

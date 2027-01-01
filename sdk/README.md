@@ -29,6 +29,12 @@ The whole OS image without the demos and examples: `./build.sh && tools/install_
 Put `/* @mwp large */` in the source (or pass `--large` to `tools/build_mwp.sh`). The program runs in ring 3 (ABI 4), may be up to 256 KB including zeroed globals, and is installed in its own folder, which
 `sys.app_dir` (API v5) names. `sdk/examples/bigapp.c` is the example. Such a program needs a MiniWin of 1.1-alpha-15-an or newer (32-bit, with memory protection).
 
+## Shared libraries (.slb)
+
+Build one with `tools/build_slb.sh mylib.c` (every global function and variable is exported, names up to 27 bytes), put it in the program's folder or its `lib/` (`tools/install_slb.py IMAGE name mylib.slb`),
+or in `/lib` for all programs. A program opens it with `mw_lib_open()` and finds things with `mw_lib_sym()` (`mw_slb.h`, included by `miniwin.h`; API v5). The loader is part of the program, so each program
+has its own copy in memory, with its own globals: the file is shared, not the RAM. A library has no `sys`: pass it what it needs. Example: `sdk/examples/slbdemo.c` and `sdk/examples/slb/mathlib.c`.
+
 ## Hello
 
 ```c
