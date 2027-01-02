@@ -219,6 +219,22 @@ static void open_trash(void) {
     files_show(TRASH_DIR);
 }
 
+/* A .mwpkg is installed by MiniWin Setup (/progs/setup, sdk/installer/setup.c): 0 = started */
+const char *desk_open_package(const char *path) {
+    int slot = prog_find_by_name("SETUP.mwp");
+    return slot < 0 ? "Setup is not installed." : pw_launch_args(slot, prog_name_of(slot), path);
+}
+
+/* Is this .mwp a setup program made by tools/mwsetup.py ("MWPO" just before its 32-byte trailer)? Its package can be installed from anywhere. */
+int desk_is_setup(const char *path) {
+    vfs_node_t n;
+    mwfs_ino_t ino;
+    u8 tail[4];
+    if (vfs_stat(path, &n) != MWFS_OK || n.type != MWFS_T_FILE || !mwfs_ino_get(&vfs_vols[n.vol], n.ino, &ino) || ino.size < 40) return 0;
+    if (mwfs_pread(&vfs_vols[n.vol], &ino, ino.size - 36, tail, 4) != 4) return 0;
+    return tail[0] == 'M' && tail[1] == 'W' && tail[2] == 'P' && tail[3] == 'O';
+}
+
 void desk_open_target(const char *t) {
     if (!t[0] || desk_open_app(t)) return;
     vfs_node_t n;
@@ -233,6 +249,8 @@ void desk_open_target(const char *t) {
             if (!ends_with(text, ".lnk")) desk_open_target(text);
             return;
         }
+        if (ends_with(leaf, ".mwpkg")) { const char *why = desk_open_package(t); if (why) status = why; return; }
+        if (ends_with(leaf, ".mwp") && desk_is_setup(t)) { const char *why = desk_open_package(t); if (why) status = why; return; }
         if (ends_with(leaf, ".mwp")) {
             int slot = prog_find_by_name(leaf);
             const char *why = slot >= 0 ? pw_launch(slot, prog_name_of(slot)) : "Programs run from /progs.";

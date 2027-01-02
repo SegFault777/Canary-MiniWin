@@ -23,6 +23,7 @@
  */
 #include "mwp_abi.h"
 
+#define MW_SDK_MINOR 1
 #define MW_SDK_VERSION 4       /* the SDK itself (this header, mw_libc.h, mw_gfx.h, mw_ui.h, the build tools); sdk/VERSION. Not the ABI: that is sys.abi_version */
 
 #ifdef MW_RING3                 /* built with --ring3: the program runs in ring 3 and `sys` is a table of int 0x80 stubs in its own memory (mw_abi3.h) */

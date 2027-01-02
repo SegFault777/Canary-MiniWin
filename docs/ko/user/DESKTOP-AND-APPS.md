@@ -20,6 +20,8 @@
 
 **확장자**는 소문자이며, **Rename**으로 바꿀 수 있습니다(`HELLO.mwp`를 `HELLO.txt`로 바꾸면 두 번 클릭해 Notepad로 엽니다).
 
+**패키지 설치.** `.mwpkg` 파일(또는 설치용 `.mwp`)을 두 번 클릭해 Setup의 안내를 따릅니다. 지우려면 같은 파일을 다시 열고 **Remove**를 누릅니다.
+
 **연결 프로그램(Open With).** MiniFiles에서 파일을 오른쪽 클릭 > **Open With**. `/home/docs` 밖의 파일은 Notepad가 복사본으로 엽니다(저장하면 `/home/docs`에 생김).
 `/progs`의 프로그램은 경로를 인자로 받습니다(프로그램이 읽어야 함). **Search with mwpm**은 MiniShell에 `mwpm search`를 입력해 주므로 검색어를 덧붙이고 Enter를 누릅니다.
 **Choose another app...**은 모든 앱을 보여 주고 선택을 기억할 수 있습니다.

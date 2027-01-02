@@ -85,7 +85,7 @@ static int mwp_under(const char *path, const char *dir) {            /* path is 
 }
 
 static void mwp_resync_if_slot_dir(const char *path) {
-    if (mwp_under(path, "/home/docs") || mwp_under(path, "/progs")) fx_resync_desktop();
+    if (mwp_under(path, "/home/docs") || mwp_under(path, "/progs") || mwp_under(path, "/usr/desk")) fx_resync_desktop();
 }
 
 int mwp_sys_file_size(const char *path) {
@@ -332,7 +332,7 @@ void mwp_api2_init(void) {
     t->draw_icon16 = mwp_sys_icon16; t->draw_icon12 = mwp_sys_icon12; t->text_width = mwp_sys_text_width;
     t->bevel = mwp_sys_bevel; t->button = mwp_sys_button; t->window_frame = mwp_sys_window_frame;
     t->log = mwp_sys_log; t->rand32 = mwp_sys_rand32;
-    t->args = ""; t->app_dir = "/progs"; t->clipboard_get = mwp_sys_clip_get; t->clipboard_set = mwp_sys_clip_set;
+    t->args = ""; t->app_dir = "/progs"; t->api_minor = MWP_API_MINOR; t->app_file = ""; t->clipboard_get = mwp_sys_clip_get; t->clipboard_set = mwp_sys_clip_set;
     t->set_size = mwp_sys_set_size; t->set_icon = mwp_sys_set_icon; t->theme_color = mwp_sys_theme_color; t->beep = mwp_sys_beep;
     mwp_on_start = mwp_api2_start; mwp_on_exit = mwp_api2_release;
     cpu_fault_hook = pw_fault;            /* a CPU exception inside a program in a window stops that program only (apps/progwin.h) */

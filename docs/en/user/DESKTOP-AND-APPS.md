@@ -20,6 +20,8 @@ can and of the empty part of its list. Things in the can still take room on the 
 
 **Extensions** are lower case; **Rename** can change them (`HELLO.mwp` to `HELLO.txt`, which a double click then opens in Notepad).
 
+**Installing a package.** Double-click a `.mwpkg` file (or a setup `.mwp`) and follow Setup. To remove the program, open the same file again and press **Remove**.
+
 **Open With.** Right-click a file in MiniFiles > **Open With**. Notepad opens a copy of a file from outside `/home/docs` (Save puts it in `/home/docs`); a program of `/progs` gets the path as its
 argument (it has to read it). **Search with mwpm** types `mwpm search` in MiniShell: add the word and press Enter. **Choose another app...** lists every app and can remember the choice.
 

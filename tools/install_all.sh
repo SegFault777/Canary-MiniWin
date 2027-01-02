@@ -33,6 +33,10 @@ cp "$IMG" "$FLOPPY"
 python3 tools/install_icons.py "$FLOPPY" third_party/icon-bundle >/dev/null
 truncate -s 1474560 "$FLOPPY"
 
+# MiniWin Setup installs .mwpkg files: part of the system, not a demo.
+tools/build_mwp.sh sdk/installer/setup.c
+python3 tools/install_mwp.py "$IMG" 0 SETUP.mwp build/setup.mwp
+
 if [ "$NO_DEMOS" != "1" ]; then
     # Always rebuild: a .mwp is linked for ONE fixed load address (linker/i386/mwp_link.ld), so a stale build/greeter.mwp
     # from before that address moved would load fine and then jump into garbage. It takes a fraction of a second.

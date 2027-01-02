@@ -35,6 +35,15 @@ Build one with `tools/build_slb.sh mylib.c` (every global function and variable 
 or in `/lib` for all programs. A program opens it with `mw_lib_open()` and finds things with `mw_lib_sym()` (`mw_slb.h`, included by `miniwin.h`; API v5). The loader is part of the program, so each program
 has its own copy in memory, with its own globals: the file is shared, not the RAM. A library has no `sys`: pass it what it needs. Example: `sdk/examples/slbdemo.c` and `sdk/examples/slb/mathlib.c`.
 
+## SDK 4.1: installation packages (.mwpkg) and setup programs
+
+Write a script in the style of Inno Setup (`[Setup]`, `[Files]`, `[Icons]`; see `tools/mwsetup.py` and `sdk/examples/setup/example.iss`) and run `python3 tools/mwsetup.py script.iss`.
+`OutputFormat` gives a `.mwpkg`, a setup `.mwp` that carries the package, or both. On MiniWin a double click on either starts **Setup** (`/progs/setup`): welcome, license, ready, done. It installs into
+`/progs/<name>/`, can put a shortcut on the desktop, and running the setup again offers **Remove**. A setup `.mwp` is limited to 256 KB like any program.
+
+* **API v5.1** adds `sys.api_minor` and `sys.app_file` (the program's own file). Check `sys.abi_version >= 5 && sys.api_minor >= 1`.
+* **ABI v4.1**: a program file may carry data between its code and its trailer; the loader leaves it in the file for the program to read through `sys.app_file`.
+
 ## Hello
 
 ```c

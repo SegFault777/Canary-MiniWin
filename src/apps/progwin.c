@@ -131,17 +131,21 @@ static int pw_pick(int ring0_slot_user) {
 }
 
 /* "/progs/<folder>" of the folder that holds the program's file, "/progs" for one put straight in there */
-static void pw_app_dir(int slot, char *out) {
+static void pw_app_dir(int slot, char *out, char *file) {
     vfs_node_t d;
     u32 l = 0;
     append_str(out, &l, 64, "/progs");
+    file[0] = 0;
     if (slot < 0 || vfs_stat("/progs", &d) != MWFS_OK) return;
     mwfs_vol_t *v = &vfs_vols[d.vol];
     mwfs_dirent_t e, in;
     for (u32 i = 0; mwfs_dir_nth(v, d.ino, i, &e) == 1; i++) {
         if (e.type != MWFS_T_DIR) continue;
         for (u32 k = 0; mwfs_dir_nth(v, e.ino, k, &in) == 1; k++)
-            if (in.ino == prog_tab[slot].ino) { append_str(out, &l, 64, "/"); append_str(out, &l, 64, e.name); return; }
+            if (in.ino == prog_tab[slot].ino) {
+                append_str(out, &l, 64, "/"); append_str(out, &l, 64, e.name);
+                u32 f = 0; append_str(file, &f, 96, out); append_str(file, &f, 96, "/"); append_str(file, &f, 96, in.name); return;
+            }
     }
 }
 
@@ -181,7 +185,7 @@ const char *pw_launch_args(int slot, const char *name, const char *args) {
     pw.mem.bytes = 0;
     pw.entry = entry;
     pw.slot = slot; pw.has_icon = 0; pw.fixed_icon = 0;
-    pw_app_dir(slot, pw.app_dir);
+    pw_app_dir(slot, pw.app_dir, pw.app_file);
     { int k = 0; if (args) while (args[k] && k < (int)sizeof(pw.args) - 1) { pw.args[k] = args[k]; k++; } pw.args[k] = 0; }
     pw.used = 1; pw.finished = 0; pw.faulted = 0; pw.kh = pw.kt = 0; pw.spin = 0;
     pw.sid = pw.fullscreen ? -1 : pw_task_new();
@@ -258,7 +262,7 @@ static void pw_switch_in(void) {
     mw_irq_enable();   /* (it gave the CPU back from inside an interrupt gate: a system call or the timer) */
     if (pw.ring3) { as_leave(); r3_kernel_segs(); }     /* the desktop's own directory again; a fault or an exit left ds/es at the program's selectors */
     mw_bb_ptr = saved; pw_cur = 0; mwp_mem = &mwp_mem_legacy;
-    if (!pw.ring3) { mwp_syscalls.screen_w = VGA_WIDTH; mwp_syscalls.screen_h = VGA_HEIGHT; mwp_syscalls.run_flags = 0; mwp_syscalls.args = ""; mwp_syscalls.app_dir = "/progs"; }
+    if (!pw.ring3) { mwp_syscalls.screen_w = VGA_WIDTH; mwp_syscalls.screen_h = VGA_HEIGHT; mwp_syscalls.run_flags = 0; mwp_syscalls.args = ""; mwp_syscalls.app_dir = "/progs"; mwp_syscalls.app_file = ""; }
 }
 
 /* THE FILE LOCK (1.1-alpha-15-ac). A program's FILE_READ / FILE_WRITE can be preempted between two sectors of its data, so it is in the middle of the file
@@ -329,7 +333,7 @@ static const char *pw_step_one(int mx, int my, int left, int right) {
 
     if (!pw.ring3) {                           /* a ring-0 program reads the kernel's own table; a ring-3 one asks (screen size, run flags, args are system calls) */
         mwp_syscalls.screen_w = (u32)pw_cw(); mwp_syscalls.screen_h = (u32)pw_ch();
-        mwp_syscalls.run_flags = MW_RUN_WINDOWED; mwp_syscalls.args = pw.args; mwp_syscalls.app_dir = pw.app_dir;
+        mwp_syscalls.run_flags = MW_RUN_WINDOWED; mwp_syscalls.args = pw.args; mwp_syscalls.app_dir = pw.app_dir; mwp_syscalls.app_file = pw.app_file;
     }
     pw_switch_in();
     const char *notice = 0;

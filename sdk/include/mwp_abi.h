@@ -31,6 +31,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 
 #define MWP_ABI_VERSION 5
+#define MWP_API_MINOR 1             /* API 5.1 */
 
 typedef struct { u16 year; u8 month, day, hour, minute, second, weekday; } mw_time_t;        /* weekday: 0 = Sunday */
 /* One entry of dir_list: return non-zero to go on, 0 to stop. `size` is 0 for folders. */
@@ -113,6 +114,10 @@ typedef struct {
 
     /* ---- version 5 (SDK 4.0) ---- */
     const char *app_dir;                          /* the folder the program's file is in ("/progs/name"): its own files go there */
+
+    /* ---- version 5.1 (SDK 4.1) ---- */
+    u32 api_minor;                                /* 1: the field below is there */
+    const char *app_file;                         /* the program's own file ("/progs/name/NAME.mwp") */
 } mwp_syscalls_t;
 
 /* theme_color ids */
@@ -137,7 +142,7 @@ enum {
     MW_SYS_SET_ICON = 40 /* (const u32 argb16[256]) */, MW_SYS_SET_CURSOR = 41,
     MW_SYS_RUN_FLAGS = 42 /* () -> MW_RUN_WINDOWED / MW_RUN_FULLSCREEN (a ring-3 program learns how it was started) */,
     MW_SYS_ABORT = 43 /* (reason): the program found it is corrupted and stops itself: 1 = stack smashing detected, 2 = invalid free */,
-    MW_SYS_APP_DIR = 44 /* (buf, size) */, MW_SYS_COUNT = 45
+    MW_SYS_APP_DIR = 44 /* (buf, size) */, MW_SYS_APP_FILE = 45 /* (buf, size) */, MW_SYS_COUNT = 46
 };
 /* Mouse pointer shapes (set_cursor). */
 enum { MW_CURSOR_ARROW = 0, MW_CURSOR_HELP, MW_CURSOR_HAND, MW_CURSOR_IBEAM, MW_CURSOR_WAIT, MW_CURSOR_WAIT_ARROW, MW_CURSOR_MOVE, MW_CURSOR_NO,

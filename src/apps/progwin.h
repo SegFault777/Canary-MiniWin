@@ -68,6 +68,7 @@ typedef struct {
     u32  slot_phys;                            /* the physical pages behind its copy of the loader slot (0x8F1000 ..), or of a large program */
     u32  slot_pages;
     char app_dir[64];                          /* the folder its file is in */
+    char app_file[96];                         /* the file itself */
     u8  *ustack_alloc; u32 ustack_pages;       /* its user stack (ring 3): the pages as allocated, the lowest one is the (unmapped) guard page */
     struct { u32 p, pages, user; } ublk[MWP_ALLOC_MAX]; u32 ubytes;     /* its heap blocks: pages (+ a guard page) from p, and the address handed to the program */
 } pw_t;

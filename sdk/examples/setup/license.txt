@@ -1,0 +1,2 @@
+An example license.
+This demo program is free software (GPL-3.0-only).

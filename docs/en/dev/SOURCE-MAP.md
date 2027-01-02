@@ -468,6 +468,12 @@ For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the 
 | `sdk/examples/slbdemo.c` | Example program that uses it. |
 | `sdk/examples/bigapp.c` | Example large program. |
 | `tools/test/host_slb_test.c` | Loads and calls a real .slb on the host. |
+| `sdk/include/mw_pkg.h` | The .mwpkg format: reading and checking. |
+| `sdk/installer/setup.c` | MiniWin Setup, which installs packages. |
+| `tools/mwsetup.py` | Makes .mwpkg and setup .mwp from a script. |
+| `sdk/examples/setup/example.iss` | Example setup script. |
+| `tools/test/host_mwpkg_test.c` | Checks the package format. |
+| `tools/test/run_host_mwpkg.sh` | Runs that test. |
 | `tools/test/run_host_slb.sh` | Runs that test. |
 | `tools/test/host_storage_test.c` | Src/drivers/storage/storage.h against a fake IDE controller with FOUR positions (two channels x master/slave), each holding a disk image, an ATAPI drive, or nothing. |
 | `tools/test/host_textfield_test.c` | Src/ui/textfield.h (1.1-alpha-14): the shared one-line text field -- typing, deletion, caret keys with Shift, the clipboard keys, the file-name and password flags, UTF-8 boundaries,... |

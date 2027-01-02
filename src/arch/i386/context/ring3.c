@@ -344,6 +344,7 @@ __attribute__((used)) void mw_syscall_c(u32 *r) {
     case MW_SYS_BEEP:      mwp_sys_beep(A0, A1); break;
     case MW_SYS_ARGS:      ret = r3_copy_out(A0, A1, pw.args); break;
     case MW_SYS_APP_DIR:   ret = r3_copy_out(A0, A1, pw.app_dir); break;
+    case MW_SYS_APP_FILE:  ret = r3_copy_out(A0, A1, pw.app_file); break;
     case MW_SYS_MENU_POPUP:
         sl = r3_str(A2, R3_STR_MAX);
         if (sl < 0) { ret = -1; break; }

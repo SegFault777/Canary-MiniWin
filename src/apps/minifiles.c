@@ -627,6 +627,7 @@ void fx_open_row(int ri) {
     fx_row_path(r, p);
     if (fx_cwd_is(TRASH_DIR) || trash_under(p)) { files_set_msg("Restore it first."); return; }
     if (fx_ext_is(r->name, "lnk")) { desk_open_target(p); return; }
+    if (fx_ext_is(r->name, "mwpkg")) { const char *why = desk_open_package(p); files_set_msg(why ? why : "Setup started."); return; }
     /* a program is in /progs or in its own folder there; the slot is the one holding this very file */
     char head[8]; u32 h = 0; while (h < 7 && p[h]) { head[h] = p[h]; h++; } head[h] = 0;
     int in_progs = mwfs_name_eq(head, "/progs/");
@@ -635,6 +636,7 @@ void fx_open_row(int ri) {
         vfs_node_t pn; int slot = -1;
         if (in_progs && vfs_stat(p, &pn) == MWFS_OK && pn.vol == 0)
             for (int i = 0; i < PROG_MAX_SLOTS; i++) if (prog_tab[i].used && prog_tab[i].ino == pn.ino) { slot = i; break; }
+        if (slot < 0 && desk_is_setup(p)) { const char *why = desk_open_package(p); files_set_msg(why ? why : "Setup started."); return; }
         if (slot < 0) { files_set_msg("Programs run from /progs."); return; }
         if (!prog_verify_slot(slot)) { files_set_msg("That program is damaged."); return; }
         const char *why = pw_launch(slot, prog_name_of(slot));               /* in a window, like `run` */

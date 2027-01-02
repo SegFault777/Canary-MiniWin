@@ -28,6 +28,8 @@ int  desk_is_lnk(int n);
 void desk_copy_shortcut(int n);               /* a second shortcut to the same thing, on the desktop */
 void desk_delete(int n);                      /* moves the thing to the Trash Can */
 void desk_empty_trash(void);
+const char *desk_open_package(const char *path);  /* a .mwpkg: MiniWin Setup; 0 = started */
+int  desk_is_setup(const char *path);              /* a setup .mwp that carries its package */
 int  desk_is_app(const char *name);              /* is this /progs name one of MiniWin's own apps? */
 void desk_rename(int n);                      /* opens the name box of an icon */
 int  desk_editing(void);

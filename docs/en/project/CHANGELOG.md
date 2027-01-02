@@ -2,6 +2,9 @@
 
 ## MiniWin 1.1-alpha-15 (2026-12, in progress)
 
+* **Installation packages** (1.1-alpha-15-aq; SDK 4.1, API v5.1, ABI v4.1). `tools/mwsetup.py` turns an Inno Setup style script into a `.mwpkg` or a setup `.mwp`; double-clicking either starts
+  **MiniWin Setup**: welcome, license, shortcut choice, install, and **Remove** when run again. Programs get `sys.app_file`.
+
 * **Packages with several files, up to 240 KB each** (1.1-alpha-15-ap). A package's index entry may list up to 8 more `files` (a library in `lib/`, data); `mwpm` downloads and checks every one
   before any replaces what is installed, and `remove` and `upgrade` delete the ones that are gone. One file may be 240 KB (before: 60 KB), so large programs can be packages.
 
